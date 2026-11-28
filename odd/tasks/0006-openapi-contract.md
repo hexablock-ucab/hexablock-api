@@ -2,7 +2,7 @@
 
 - **Status:** Verifying
 - **Owner:** Ali Dahouk
-- **Branch / PR:** `docs/openapi-contract` · pending
+- **Branch / PR:** `docs/openapi-contract` · #25
 - **Requirements:** C-08, C-13, C-22, C-26, C-33, FR-12, FR-13, FR-14, FR-20, FR-21, FR-22, FR-23, FR-24, FR-25, NFR-02, NFR-06
 - **ADRs:** ADR-0002, ADR-0003, ADR-0004, ADR-0005, ADR-0006
 
@@ -97,18 +97,18 @@ node tool/check-test-names.mjs
 node tool/check-levels.mjs
 ```
 
-| Spec | Evidence | Verdict |
-|---|---|---|
-| S1 | `docs/openapi.yaml` declares `openapi: 3.1.0`, `/api/v1` base path, HTTPS production server, MIT license URL, and `/api/docs` Swagger UI note; passes `redocly lint`. | PASS |
-| S2 | All 9 operations use `success: true` (`*ResponseEnvelope`) for `2xx` and `ErrorResponseEnvelope` with closed `ErrorCode` enum for `4xx`/`5xx`. | PASS |
-| S3 | `POST /auth/register` (`201`, `400`, `409`) and `POST /auth/login` (`200`, `400`, `401`) enforce email/username/password (`12..128` without composition rules), `additionalProperties: false`, and 7-day Bearer JWT issuance. | PASS |
-| S4 | `GET /progress` and `PUT /progress/sync` require `bearerAuth`, use generic `gameId`/`progressMode`, document commutative/idempotent merge rules and 5-minute clock skew rejection. | PASS |
-| S5 | `GET /leaderboards/{gameId}` is public, paginated (`limit` 1..100, `offset` >= 0, `meta.pagination`), documents RANK-1 (endless), RANK-2 (one entry per user) and RANK-3 (level-based) with `userId` ASC tie-breaker. | PASS |
-| S6 | `GET /leaderboards/{gameId}/levels/{levelId}` is public, paginated, documents RANK-1 & RANK-2 for `hexa-fit`/`hexa-sort`, and documents `400 GAME_HAS_NO_LEVELS` and `404`. | PASS |
-| S7 | `GET /levels` is public, supports `gameId` and `updatedAfter`, returns `data.syncedAt` and `$ref: './schemas/level.schema.json'`, validated via Redocly external `$ref` resolution. | PASS |
-| S8 | `POST /levels` and `PUT /levels/{levelId}` require `bearerAuth` (`ADMIN` role; `401`/`403`), `$ref` `level.schema.json`, document L1/L2/F1–F5/S1/S2 validation, `409 LEVEL_ALREADY_EXISTS` and `409 LEVEL_VERSION_NOT_GREATER`. | PASS |
-| S9 | Every operation includes schema-validated request (where applicable) and response (success + error) examples; `no-invalid-media-type-examples: error` passed with 0 errors. | PASS |
-| S10 | `@redocly/cli` `^2.84.0` installed, `npm run check:openapi` passed (0 errors, 0 warnings), `.github/workflows/ci.yml` runs `OpenAPI contract`, and `check-architecture`, `check-test-names`, `check-levels` all passed. | PASS |
+| Spec | Evidence                                                                                                                                                                                                                        | Verdict |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| S1   | `docs/openapi.yaml` declares `openapi: 3.1.0`, `/api/v1` base path, HTTPS production server, MIT license URL, and `/api/docs` Swagger UI note; passes `redocly lint`.                                                           | PASS    |
+| S2   | All 9 operations use `success: true` (`*ResponseEnvelope`) for `2xx` and `ErrorResponseEnvelope` with closed `ErrorCode` enum for `4xx`/`5xx`.                                                                                  | PASS    |
+| S3   | `POST /auth/register` (`201`, `400`, `409`) and `POST /auth/login` (`200`, `400`, `401`) enforce email/username/password (`12..128` without composition rules), `additionalProperties: false`, and 7-day Bearer JWT issuance.   | PASS    |
+| S4   | `GET /progress` and `PUT /progress/sync` require `bearerAuth`, use generic `gameId`/`progressMode`, document commutative/idempotent merge rules and 5-minute clock skew rejection.                                              | PASS    |
+| S5   | `GET /leaderboards/{gameId}` is public, paginated (`limit` 1..100, `offset` >= 0, `meta.pagination`), documents RANK-1 (endless), RANK-2 (one entry per user) and RANK-3 (level-based) with `userId` ASC tie-breaker.           | PASS    |
+| S6   | `GET /leaderboards/{gameId}/levels/{levelId}` is public, paginated, documents RANK-1 & RANK-2 for `hexa-fit`/`hexa-sort`, and documents `400 GAME_HAS_NO_LEVELS` and `404`.                                                     | PASS    |
+| S7   | `GET /levels` is public, supports `gameId` and `updatedAfter`, returns `data.syncedAt` and `$ref: './schemas/level.schema.json'`, validated via Redocly external `$ref` resolution.                                             | PASS    |
+| S8   | `POST /levels` and `PUT /levels/{levelId}` require `bearerAuth` (`ADMIN` role; `401`/`403`), `$ref` `level.schema.json`, document L1/L2/F1–F5/S1/S2 validation, `409 LEVEL_ALREADY_EXISTS` and `409 LEVEL_VERSION_NOT_GREATER`. | PASS    |
+| S9   | Every operation includes schema-validated request (where applicable) and response (success + error) examples; `no-invalid-media-type-examples: error` passed with 0 errors.                                                     | PASS    |
+| S10  | `@redocly/cli` `^2.84.0` installed, `npm run check:openapi` passed (0 errors, 0 warnings), `.github/workflows/ci.yml` runs `OpenAPI contract`, and `check-architecture`, `check-test-names`, `check-levels` all passed.         | PASS    |
 
 ## Open questions
 
@@ -123,3 +123,4 @@ Open a pull request from `docs/openapi-contract` into `main` for team review bef
 - 2026-11-28 13:53 — Ali Dahouk (prompt): "Vamos a trabajar en el repositorio `hexablock-api` sobre la rama `docs/openapi-contract`. Tarea: D5 — redactar `docs/openapi.yaml` completo, su tarea ODD y el validador OpenAPI en CI. ..."
 - 2026-11-28 17:04 — Ali Dahouk (decision): Approved plan, selected the ERS response envelope for C1, authorized reading `AI_USAGE.md`, `docs/schemas/examples/*.json`, `LICENSE` and `hexablock-app/docs/game-rules.md`, and delegated the JWT TTL decision (3b) to fit the project (set to 7 days / 604800 s, no refresh token).
 - 2026-11-28 17:13 — Antigravity (verification): `npm run check:openapi` passed with 0 errors and 0 warnings (`docs/openapi.yaml: validated in 63ms`); `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, and `node tool/check-levels.mjs` all passed. All specs S1–S10 marked PASS.
+- 2026-11-28 17:34 — Ali Dahouk (PR): Opened pull request #25 (`docs/openapi-contract` -> `main`).
