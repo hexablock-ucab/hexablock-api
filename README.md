@@ -4,27 +4,27 @@
 ![Tests](https://img.shields.io/badge/tests-unit%20%7C%20integration%20%7C%20contract-blue)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-> Semester project — *Desarrollo de Software*, Universidad Católica Andrés Bello (UCAB), 2026-2.
+> Semester project — _Desarrollo de Software_, Universidad Católica Andrés Bello (UCAB), 2026-2.
 > Team: Valentina Maza · Ali Dahouk · Eduard Velasco — see [Team](#team).
 
-> **Project status:** foundation stage. Requirements, architecture decisions (*Accepted* once the three members agree in [#22](https://github.com/hexablock-ucab/hexablock-api/pull/22)) and quality gates are in place; development starts with the NestJS scaffold (task 0001). Sections marked *TODO* are filled as the work lands.
+> **Project status:** foundation stage. Requirements, architecture decisions (_Accepted_ once the three members agree in [#22](https://github.com/hexablock-ucab/hexablock-api/pull/22)) and quality gates are in place; development starts with the NestJS scaffold (task 0001). Sections marked _TODO_ are filled as the work lands.
 
 ## Description
 
 REST API of [HexaBlock Suite](https://github.com/hexablock-ucab/hexablock-app): user accounts with JWT, progress sync, global leaderboards and level definitions for the four game variants. `gameId` is a dimension of one generic model, so a new variant needs configuration, not new endpoints or tables.
 
-Stack: NestJS, TypeScript, PostgreSQL with Prisma, and Argon2id for passwords ([ADR-0002](docs/adr/0002-nestjs-and-postgresql.md)). The contract is the OpenAPI document `docs/openapi.yaml`, written first and served as Swagger UI at `/api/docs` ([ADR-0004](docs/adr/0004-contract-first-generic-gameid-model.md), task 0001).
+Stack: NestJS, TypeScript, PostgreSQL with Prisma, and Argon2id for passwords ([ADR-0002](docs/adr/0002-nestjs-and-postgresql.md)). The contract is the OpenAPI 3.1 document [docs/openapi.yaml](docs/openapi.yaml), written first and served as Swagger UI at `/api/docs` ([ADR-0004](docs/adr/0004-contract-first-generic-gameid-model.md)).
 
 ## Documentation
 
-| Document | Holds |
-|---|---|
+| Document                                     | Holds                                                                                        |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | [docs/requirements.md](docs/requirements.md) | Requirement catalog: constraints, functional and non-functional requirements with stable IDs |
-| [docs/adr/](docs/adr/) | Architecture Decision Records |
-| `docs/openapi.yaml` | The API contract (task 0001) |
-| [docs/diagrams/](docs/diagrams/) | Class and Clean layers diagrams (image and editable source) |
-| [odd/](odd/) | One document per substantial task: specs, verification and log |
-| [AGENTS.md](AGENTS.md) | Rules every contributor and AI agent follows |
+| [docs/adr/](docs/adr/)                       | Architecture Decision Records                                                                |
+| [docs/openapi.yaml](docs/openapi.yaml)       | The OpenAPI 3.1 API contract (base path `/api/v1`, validated in CI)                          |
+| [docs/diagrams/](docs/diagrams/)             | Class and Clean layers diagrams (image and editable source)                                  |
+| [odd/](odd/)                                 | One document per substantial task: specs, verification and log                               |
+| [AGENTS.md](AGENTS.md)                       | Rules every contributor and AI agent follows                                                 |
 
 ## Architecture
 
@@ -32,21 +32,21 @@ Stack: NestJS, TypeScript, PostgreSQL with Prisma, and Argon2id for passwords ([
 
 Clean Architecture (Martin, 2017) inside NestJS, organized by module first and by layer inside each module ([ADR-0003](docs/adr/0003-clean-architecture-in-nestjs.md)). The framework, the database and HTTP stay in the two outer layers. One deployable service with three business modules (C-29):
 
-| Module | Folder | Owns |
-|---|---|---|
-| Accounts | `src/modules/accounts` | Users, registration, sign-in and roles (`users`) |
-| Progress | `src/modules/progress` | Progress sync and the leaderboards (`game_progress`, `level_progress`) |
-| Levels | `src/modules/levels` | Level definitions and the level-schema validator per `gameId` (`levels`, `games`) |
-| Shared | `src/shared` | The generic use-case interface, the aspects, common value objects, the error filter, Prisma and configuration |
+| Module   | Folder                 | Owns                                                                                                          |
+| -------- | ---------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Accounts | `src/modules/accounts` | Users, registration, sign-in and roles (`users`)                                                              |
+| Progress | `src/modules/progress` | Progress sync and the leaderboards (`game_progress`, `level_progress`)                                        |
+| Levels   | `src/modules/levels`   | Level definitions and the level-schema validator per `gameId` (`levels`, `games`)                             |
+| Shared   | `src/shared`           | The generic use-case interface, the aspects, common value objects, the error filter, Prisma and configuration |
 
 Each module and `src/shared` have the same four layers:
 
-| Layer | Folder in each module | Contents | Must not depend on |
-|---|---|---|---|
-| Entities | `domain/` | TODO | Any other layer; NestJS, Prisma, Express, JWT or hashing libraries |
-| Use cases | `application/` | TODO | `interface-adapters/`, `frameworks/`; NestJS, Prisma, Express, JWT or hashing libraries |
-| Interface adapters | `interface-adapters/` | TODO | `frameworks/` |
-| Frameworks & drivers | `frameworks/` | TODO | — (outermost layer) |
+| Layer                | Folder in each module | Contents | Must not depend on                                                                      |
+| -------------------- | --------------------- | -------- | --------------------------------------------------------------------------------------- |
+| Entities             | `domain/`             | TODO     | Any other layer; NestJS, Prisma, Express, JWT or hashing libraries                      |
+| Use cases            | `application/`        | TODO     | `interface-adapters/`, `frameworks/`; NestJS, Prisma, Express, JWT or hashing libraries |
+| Interface adapters   | `interface-adapters/` | TODO     | `frameworks/`                                                                           |
+| Frameworks & drivers | `frameworks/`         | TODO     | — (outermost layer)                                                                     |
 
 `tool/check-architecture.mjs` checks, in the `pre-push` hook and in CI, the Dependency Rule in every module, that a module uses another one only through its `index.ts`, and the `gameId` rule.
 
@@ -60,19 +60,27 @@ Placements that are not obvious:
 
 ## API Overview
 
-> TODO: one row per endpoint. Contract-first rules: [ADR-0004](docs/adr/0004-contract-first-generic-gameid-model.md).
+> Base path: `/api/v1`. Full schemas, ranking rules (`RANK-1`–`RANK-3`), response envelopes (`FR-25`) and examples live in [docs/openapi.yaml](docs/openapi.yaml) (served as Swagger UI at `/api/docs`, `FR-24`). Contract-first rules: [ADR-0004](docs/adr/0004-contract-first-generic-gameid-model.md).
 
-| Method | Path | Auth | Success | Errors | Requirement |
-|---|---|---|---|---|---|
-| TODO | | | | | |
+| Method | Path                                      | Auth                        | Success                             | Errors                                   | Requirement     |
+| ------ | ----------------------------------------- | --------------------------- | ----------------------------------- | ---------------------------------------- | --------------- |
+| `POST` | `/auth/register`                          | Public                      | `201` (`user` + JWT)                | `400`, `409`, `500`                      | FR-20, NFR-06   |
+| `POST` | `/auth/login`                             | Public                      | `200` (`user` + JWT)                | `400`, `401`, `500`                      | FR-20, NFR-06   |
+| `GET`  | `/progress`                               | Bearer (`PLAYER` / `ADMIN`) | `200` (`progress[]`)                | `400`, `401`, `404`, `500`               | FR-21           |
+| `PUT`  | `/progress/sync`                          | Bearer (`PLAYER` / `ADMIN`) | `200` (merged `GameProgress`)       | `400`, `401`, `404`, `500`               | FR-12, FR-21    |
+| `GET`  | `/leaderboards/{gameId}`                  | Public                      | `200` (paginated `RANK-1`/`RANK-3`) | `400`, `404`, `500`                      | FR-13, FR-22    |
+| `GET`  | `/leaderboards/{gameId}/levels/{levelId}` | Public                      | `200` (paginated `RANK-1`)          | `400`, `404`, `500`                      | FR-13, FR-22    |
+| `GET`  | `/levels`                                 | Public                      | `200` (`syncedAt` + `levels[]`)     | `400`, `404`, `500`                      | FR-14, FR-23    |
+| `POST` | `/levels`                                 | Bearer (`ADMIN`)            | `201` (`LevelDefinition`)           | `400`, `401`, `403`, `409`, `500`        | FR-23, ADR-0006 |
+| `PUT`  | `/levels/{levelId}`                       | Bearer (`ADMIN`)            | `200` (`LevelDefinition`)           | `400`, `401`, `403`, `404`, `409`, `500` | FR-23, ADR-0006 |
 
 ## Design Patterns
 
 > TODO: one row per implemented pattern, with the justification and a code excerpt.
 
-| Pattern | Category | Where | Why here |
-|---|---|---|---|
-| Strategy | Behavioral | TODO (level-schema validators by `gameId`) | TODO |
+| Pattern  | Category   | Where                                      | Why here |
+| -------- | ---------- | ------------------------------------------ | -------- |
+| Strategy | Behavioral | TODO (level-schema validators by `gameId`) | TODO     |
 
 ## SOLID Principles
 
@@ -104,11 +112,11 @@ The API and its database run on a public cloud host, reachable from the internet
 
 Values live in the host's secret settings and, for local work, in a `.env` created from `.env.example`. Real values are never committed.
 
-| Variable | Purpose | Required |
-|---|---|---|
-| `DATABASE_URL` | PostgreSQL connection string | Yes |
-| `JWT_SECRET` | Secret that signs the JWTs | Yes |
-| `PORT` | HTTP port the server listens on | No |
+| Variable       | Purpose                         | Required |
+| -------------- | ------------------------------- | -------- |
+| `DATABASE_URL` | PostgreSQL connection string    | Yes      |
+| `JWT_SECRET`   | Secret that signs the JWTs      | Yes      |
+| `PORT`         | HTTP port the server listens on | No       |
 
 The final list is fixed in task 0001.
 
@@ -122,11 +130,11 @@ Conventional Commits, branch naming, quality gates and the pull request process:
 
 ## Team
 
-| Member | GitHub | Main areas |
-|---|---|---|
-| Eduard Velasco | [Eduardvs13](https://github.com/Eduardvs13) | Generic engine, Hexa Lines, client architecture |
-| Valentina Maza | [valenmaza](https://github.com/valenmaza) | User interface, Hexa Fit, Hexa Sort, level design |
-| Ali Dahouk | [AS18DC](https://github.com/AS18DC) | API: authentication, progress, leaderboards, levels, deployment |
+| Member         | GitHub                                      | Main areas                                                      |
+| -------------- | ------------------------------------------- | --------------------------------------------------------------- |
+| Eduard Velasco | [Eduardvs13](https://github.com/Eduardvs13) | Generic engine, Hexa Lines, client architecture                 |
+| Valentina Maza | [valenmaza](https://github.com/valenmaza)   | User interface, Hexa Fit, Hexa Sort, level design               |
+| Ali Dahouk     | [AS18DC](https://github.com/AS18DC)         | API: authentication, progress, leaderboards, levels, deployment |
 
 The areas follow the current work plan and say who leads each part; every member can explain any part of the project.
 

@@ -15,3 +15,6 @@ pre-push:
     levels:
       glob: "{levels/**,docs/schemas/**,tool/check-levels.mjs,tool/fixtures/invalid-levels/**}"
       run: node tool/check-levels.mjs
+    openapi:
+      glob: "{docs/openapi.yaml,docs/schemas/level.schema.json,redocly.yaml}"
+      run: npm run check:openapi

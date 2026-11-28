@@ -76,6 +76,8 @@ ADR-0004 commits the project to a contract-first API where `docs/openapi.yaml` i
 - `redocly.yaml`
 - `package.json`
 - `.github/workflows/ci.yml`
+- `lefthook.yml`
+- `README.md`
 - `AI_USAGE.md`
 
 ## Tasks
@@ -124,3 +126,4 @@ Open a pull request from `docs/openapi-contract` into `main` for team review bef
 - 2026-11-28 17:04 — Ali Dahouk (decision): Approved plan, selected the ERS response envelope for C1, authorized reading `AI_USAGE.md`, `docs/schemas/examples/*.json`, `LICENSE` and `hexablock-app/docs/game-rules.md`, and delegated the JWT TTL decision (3b) to fit the project (set to 7 days / 604800 s, no refresh token).
 - 2026-11-28 17:13 — Antigravity (verification): `npm run check:openapi` passed with 0 errors and 0 warnings (`docs/openapi.yaml: validated in 63ms`); `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, and `node tool/check-levels.mjs` all passed. All specs S1–S10 marked PASS.
 - 2026-11-28 17:34 — Ali Dahouk (PR): Opened pull request #25 (`docs/openapi-contract` -> `main`).
+- 2026-11-28 17:37 — Ali Dahouk (decision): Approved adding the `API Overview` table and contract links to `README.md` and the `pre-push` OpenAPI lint hook to `lefthook.yml`.
