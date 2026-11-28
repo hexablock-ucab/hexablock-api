@@ -1,0 +1,12 @@
+extends:
+  - recommended-strict
+
+rules:
+  # Every object schema in docs/openapi.yaml and docs/schemas/level.schema.json
+  # explicitly sets additionalProperties: false. Setting allowAdditionalProperties: true
+  # prevents Redocly from injecting synthetic unevaluatedProperties: false into
+  # JSON Schema 2020-12 if/then conditional subschemas while keeping schema validation strict.
+  no-invalid-media-type-examples:
+    severity: error
+    allowAdditionalProperties: true
+  no-server-example.com: off
