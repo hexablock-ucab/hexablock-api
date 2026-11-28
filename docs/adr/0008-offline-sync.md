@@ -1,0 +1,95 @@
+# ADR-0008: Offline play, server-side progress merge, and incremental level sync
+
+- **Status:** Proposed
+- **Date:** 2026-11-28
+- **Proposed by:** Ali Dahouk, Eduard Velasco
+- **Deciders:** Pending (Eduard Velasco, Ali Dahouk, Valentina Maza)
+- **Requirements:** C-05, C-22, C-24, C-26, FR-04, FR-11, FR-12, FR-14, FR-15, FR-20, FR-21, FR-22, FR-23, FR-25, NFR-02, NFR-03, NFR-05, NFR-06
+
+## Context
+
+HexaBlock Suite is an offline-first mobile suite: every variant must remain fully playable without a network connection and without an account (FR-11, FR-15), using levels bundled inside the app (FR-04). When a player signs in or reconnects, the client must synchronize offline progress across all variants with one generic contract (FR-12, FR-21, ADR-0004) and download new or updated level definitions without requiring an app update (FR-14, FR-23).
+
+Offline play introduces four concrete design problems that both repositories must resolve consistently:
+
+1. **Conflict resolution across sessions and devices:** a player can complete levels or beat high scores offline on one device while older or newer progress already exists on the server. Replacing one side with the other would lose progress.
+2. **Timestamps recorded offline:** tie-breaking rules (`RANK-1`, `RANK-3`) depend on when a result was achieved, which may be hours or days before the request reaches the API, yet the API must defend against fabricated future dates.
+3. **Incremental level delivery:** clients need only levels created or updated since their last sync, without suffering from client clock skew or breaking progression when new levels arrive.
+4. **Session lifecycle without data loss:** guests must be able to register or sign in later and keep their local progress, and an expired JWT (`401`) must never wipe local records.
+
+This ADR defines the backend contract and domain rules for offline synchronization, paired with `hexablock-app` ADR-0009 (client-side storage, triggers, and fault isolation) and aligned with the OpenAPI contract (`docs/openapi.yaml`).
+
+## Decision
+
+### 1. Client-side local state and sync lifecycle (paired with `hexablock-app` ADR-0009)
+
+- The API assumes clients operate offline-first, storing per-variant progress, a per-`gameId` pending-sync marker, downloaded level definitions, and the level sync cursor (`updatedAfter`) locally in SQLite (drift), while keeping the Bearer JWT in OS secure storage (`flutter_secure_storage`) and device-only preferences in `shared_preferences`.
+- Clients trigger progress sync (`PUT /api/v1/progress/sync`) only when both a token and connectivity are available: immediately after registration or sign-in, when connectivity returns, in the background after finishing a game or level, and on demand.
+- Level sync (`GET /api/v1/levels`) is public and independent of authentication; clients may run it on launch, sign-in, connectivity recovery, or on demand.
+
+### 2. Idempotent and commutative merge exclusively in the API (`PUT /api/v1/progress/sync`)
+
+- **Single source of merge logic:** cross-session and cross-device progress merging lives exclusively in the API, inside a pure, deterministic domain class (`ProgressMerger`) in `src/modules/progress/domain/` with no I/O or framework dependencies (C-05, NFR-03, ADR-0004). The client never duplicates server merge logic; it sends its local progress for a `gameId`, receives the merged state in `200 OK`, persists that response as its new local truth, and clears its pending flag (FR-12, FR-21).
+- **Generic over `gameId`:** one endpoint (`PUT /api/v1/progress/sync`) and one use case (`SyncProgressUseCase`) serve all variants (C-22). `gameId` determines the progress mode (`ENDLESS` or `LEVELS`) through variant configuration, never through per-game controllers or tables.
+- **Endless variants (`ENDLESS`: `hexa-lines`, `hexa-merge`):**
+  - Accepts `highScore` and `highScoreAt` as a required pair, or neither (pull-only sync to retrieve existing remote progress without overwriting). Rejects `levels` with `400 VALIDATION_ERROR`.
+  - Merge rule: keep the strictly higher `highScore`. On equal `highScore`, keep the earlier `highScoreAt` (matching `RANK-1`).
+- **Level-based variants (`LEVELS`: `hexa-fit`, `hexa-sort`):**
+  - Accepts `levels`, an array of completed level records (presence implies completion; there is no `completed` boolean). Rejects `highScore` or `highScoreAt` with `400 VALIDATION_ERROR`.
+  - Validates that every `levelId` exists (`404 LEVEL_NOT_FOUND` if unknown) and belongs to `gameId` (`400 VALIDATION_ERROR` otherwise). Enforces variant metrics: `hexa-fit` requires `seconds` and forbids `score`; `hexa-sort` allows optional informative `score` (`SCORE-1`) and forbids `seconds`.
+  - Merge rule: take the set union of completed levels (never deletes a completed level). When a `levelId` exists on both sides, keep the better record under **`RANK-1`**:
+    - `hexa-fit`: `stars` DESC, `moves` ASC, `seconds` ASC, `achievedAt` ASC.
+    - `hexa-sort`: `stars` DESC, `moves` ASC, `achievedAt` ASC (`score` does not alter ordering and is preserved with the winning record).
+- **Commutativity and idempotency:** `merge(A, B) = merge(B, A)` and `merge(A, A) = A`. Network retries, duplicate submissions, or out-of-order syncs from multiple devices never corrupt or duplicate progress.
+- **Leaderboard alignment:** global leaderboards for `LEVELS` variants (`GET /api/v1/leaderboards/{gameId}`, `RANK-3`) aggregate directly over each user's merged best per-level records (`RANK-2`), so totals are never stored redundantly and never drift out of sync with merged progress.
+
+### 3. Client achievement timestamps and future-date rejection
+
+- Results carry the device's UTC timestamp (`highScoreAt`, `achievedAt`) recorded at the moment the player achieved the score or completed the level, so offline results keep their true achievement time for `RANK-1` and `RANK-3` tie-breaking.
+- The API validates every incoming `highScoreAt` and `achievedAt` against its own injected `Clock` port (never `Date.now()` directly in the domain, supporting deterministic tests per NFR-03/NFR-05).
+- Any timestamp more than **5 minutes (300 seconds)** ahead of server UTC time is rejected with `400 VALIDATION_ERROR` (`details` naming the offending field), and no part of the sync payload is persisted.
+
+### 4. Incremental level delivery (`GET /api/v1/levels`)
+
+- `GET /api/v1/levels` is public (`security: []`, FR-23, ADR-0006) and accepts optional `gameId` and optional `updatedAfter` (ISO-8601 UTC). Requesting an endless `gameId` fails with `400 GAME_HAS_NO_LEVELS`.
+- Before executing the query, the API captures a server UTC timestamp from its `Clock` port and returns it in `data.syncedAt` alongside `data.levels`.
+- When `updatedAfter` is provided, the API returns all levels with `updatedAt >= updatedAfter`, ordered by `gameId` ASC, `number` ASC.
+  - Using server-issued `syncedAt` as the client's next `updatedAfter` cursor eliminates client clock-skew gaps.
+  - Using inclusive `>=` ensures a level written at the exact cursor timestamp is never skipped; any boundary duplicate is harmlessly absorbed by the client via `version` comparison (`remote.version > local.version`).
+- Each item in `data.levels` is the exact level document defined by `docs/schemas/level.schema.json` (ADR-0004); `updatedAt` stays in persistence metadata and is not added to the level document.
+- New levels carry monotonically increasing `number` values so clients append them at the end of the variant's progression list (`LEVEL-1`), while updates to existing levels require an ADMIN `PUT` with a strictly greater `version` (ADR-0006).
+
+### 5. Guest-to-account transition and `401` handling
+
+- Both `POST /api/v1/auth/register` (`201`) and `POST /api/v1/auth/login` (`200`) immediately issue a signed Bearer JWT containing `sub` (`UserId`), `role` (`PLAYER` or `ADMIN`), `iat`, and `exp` (FR-20, NFR-06d).
+- Default JWT lifetime is **7 days (`604800` seconds)**, configurable by environment variable, with no refresh-token endpoint. This keeps the auth surface small for an offline-first mobile app while limiting token exposure.
+- Because `PUT /api/v1/progress/sync` merges local progress into an empty or existing server record without overwriting, a guest who registers or signs in immediately syncs all accumulated offline progress with zero loss.
+- If a token expires or is invalid, protected endpoints (`GET /api/v1/progress`, `PUT /api/v1/progress/sync`) return `401 UNAUTHORIZED` in the standard error envelope (FR-25a). Clients clear only the stored token, keep all local progress and pending markers intact, continue working offline, and sync once the user signs in again.
+
+## Alternatives considered
+
+| Option | Why not |
+|---|---|
+| Last-write-wins (replace server progress with client payload) | Playing offline on one device would overwrite higher scores or completed levels synced earlier from another device, violating FR-12 and FR-21. |
+| Duplicate merge logic in both client and API | Two implementations of `RANK-1` tie-breaking can diverge over time; keeping merge exclusively in the API's `ProgressMerger` preserves a single source of truth (ADR-0004). |
+| Server-assigned timestamps (`now()` on sync) instead of device timestamps | Offline records synced days later would receive the sync time instead of the achievement time, distorting `RANK-1` tie-breakers when a player reconnects. |
+| Strict `timestamp <= serverNow` with zero skew margin | Minor clock drift (seconds to a couple of minutes) on mobile phones would cause legitimate sync requests to fail with `400`. A 5-minute margin absorbs benign drift while blocking arbitrary future dates. |
+| Short-lived JWTs with refresh tokens | Adds token rotation, revocation state, and extra endpoints outside project scope; a 7-day JWT with clean `401` recovery that never loses local data fits offline-first play. |
+| Strict `updatedAt > updatedAfter` or client-clock cursor for level sync | Client clocks can drift ahead of the server and miss updates; strict `>` can skip levels modified within the same timestamp tick. Server-issued `syncedAt` with `>=` and `version` deduplication is gap-free. |
+
+## Consequences
+
+- `ProgressMerger` in `src/modules/progress/domain/` becomes the single, unit-tested authority for progress conflict resolution, with dedicated tests verifying commutativity, idempotency, `RANK-1` tie-breaks, and rejection of future timestamps beyond 5 minutes (C-24a).
+- Both progress validation and `listLevels` (`syncedAt`) require an injected `Clock` port in layer 2 so all time-dependent behavior is deterministic in unit and integration tests (NFR-03).
+- `GET /api/v1/progress` remains available for read-only inspection, while `PUT /api/v1/progress/sync` is the standard write/reconciliation path for clients (including empty-payload pull syncs).
+- Clients must treat `data.syncedAt` as an opaque server cursor and must never synthesize `updatedAfter` from the device clock.
+- Contract tests against `docs/openapi.yaml` (C-26) verify the request/response examples for `PUT /api/v1/progress/sync`, `GET /api/v1/levels`, `400 VALIDATION_ERROR` on future timestamps, and `401 UNAUTHORIZED`.
+
+## References
+
+- `docs/openapi.yaml` — REST API contract (D5): `/auth/*`, `/progress`, `/progress/sync`, `/levels`, `/leaderboards/*`.
+- `docs/adr/0004-contract-first-generic-gameid-model.md` — contract-first model by `gameId` and server-only progress merge.
+- `docs/adr/0006-admin-only-level-changes.md` — public level reads and ADMIN-only level writes.
+- `hexablock-app` `docs/adr/0009-offline-sync.md` — paired client ADR (local storage, sync triggers, `LevelBuilder` fault isolation, and `401` handling).
+- `docs/level-format.md` and `docs/schemas/level.schema.json` — canonical level document format and `version` rules.
+- Martin, *Clean Architecture* (2017), chapter 20 (Entities) and chapter 22 (The Clean Architecture).

@@ -8,6 +8,7 @@ This file documents every significant use of AI tools in this repository, as the
 |---|---|---|
 | Claude Code | 2.1.312 — Sonnet 5.5 (main session, exploration, verification, review), Opus (implementation sub-agent) | Coding agent in the terminal: exploration, test-first implementation, independent verification and design review. |
 | Claude (claude.ai, agent session) | Configured model: Claude Opus 5.5 | Course research, requirement analysis, repository and tooling setup, documentation drafts. |
+| Antigravity (Google) | Gemini 4 | Architecture decision drafting, cross-repo contract alignment, and local check verification. |
 | Context7 MCP | — | Up-to-date library documentation (NestJS, Jest, Pact). |
 
 ## Workflow
@@ -47,6 +48,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-11-25 | [Requirements baseline](#2026-11-25--requirements-baseline-docs-no-task-document-pr-21) |
 | 2026-11-25 | [Domain model rules without DDD](#2026-11-25--domain-model-rules-without-ddd-docs-no-task-document) |
 | 2026-11-28 | [Level fixes from the review of #19 and #20](#2026-11-28--level-fixes-from-the-review-of-19-and-20-oddtasks0004-level-checkmd) |
+| 2026-11-28 | [Offline play and synchronization ADR (D6)](#2026-11-28--offline-play-and-synchronization-adr-d6-docs-no-task-document) |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
 
@@ -187,6 +189,21 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Errors and corrections:** The generator of task 0003 counted rotation steps but did not check that a piece symmetric under 180° ends up different from its solved position — detected by Eduard's review; fixed in the levels and now checked in CI. The seed search started at `1000 + number` and could land on the next level's seed — detected by the same review; the check now rejects repeated seeds.
 - **Verification:** `node tool/check-levels.mjs` passes; putting back the old level 7, a repeated seed or a broken file each makes it fail with one clear line.
 - **Lessons:** Every review finding became a rule in CI, so it cannot come back.
+
+### 2026-11-28 — Offline play and synchronization ADR (D6, docs; no task document)
+
+- **Author:** Ali Dahouk
+- **Pull request:** paired `docs/offline-sync-adr` pull requests in `hexablock-api` and `hexablock-app`
+- **Tool / model:** Antigravity (Google), model Gemini 4.
+- **Task:** Draft the paired Architecture Decision Record for offline play, server-side progress merge, client timestamps with future-date rejection, incremental level download, and guest-to-account / `401` session handling (`docs/adr/0008-offline-sync.md`, leaving `0007` free for D11), aligned with the D5 OpenAPI contract (`origin/docs/openapi-contract:docs/openapi.yaml`) and `docs/requirements.md` (C-05, C-22, C-24, C-26, FR-04, FR-11 to FR-15, FR-20 to FR-23, FR-25, NFR-02, NFR-03, NFR-05, NFR-06).
+- **Prompts (faithful paraphrase; originals in Spanish):**
+  - "Work on deliverable D6 — paired offline play and synchronization ADR in `hexablock-api` (`0008-offline-sync.md`, leaving `0007` free for D11) and `hexablock-app` (`0009-offline-sync.md`) on branch `docs/offline-sync-adr` from `main`. Read only the specified sources (including D5 `openapi.yaml` from `origin/docs/openapi-contract` without merging it), present a brief plan with the files and key ADR decisions first, wait for approval, do not commit or touch `main`, and run `tool/` checks in both repositories when done."
+  - "estado proposed de que ?" / "si" (clarification and approval of `Proposed` ADR status and plan).
+- **Result:** Created `docs/adr/0008-offline-sync.md` in `Proposed` status using `docs/adr/0000-template.md`, covering local storage and sync triggers (paired with `hexablock-app` ADR-0009), server-only commutative/idempotent merge in `ProgressMerger` (`PUT /api/v1/progress/sync`, `RANK-1`), device timestamps with > 5-minute server-side rejection, incremental level sync (`GET /api/v1/levels?updatedAfter=...` with server-issued `data.syncedAt` and `updatedAt >= updatedAfter`), and guest-to-account transition plus `401` handling without losing local data.
+- **Team modifications:** Ali reviewed and approved the plan and confirmed `Proposed` status before files were written. Open until merge: the three members (Eduard Velasco, Ali Dahouk, Valentina Maza) review both paired ADRs and record their agreement before transitioning the status to `Accepted`.
+- **Errors and corrections:** None detected.
+- **Verification:** Cross-checked all endpoint paths, schemas, error codes, `syncedAt` cursor semantics, 5-minute skew threshold, and 7-day JWT lifetime directly against `origin/docs/openapi-contract:docs/openapi.yaml`, `docs/requirements.md`, and ADR-0004/ADR-0006; ran `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/check-levels.mjs`, and `node --test "tool/test/*.test.mjs"`.
+- **Lessons:** Reading the D5 OpenAPI contract directly from its remote branch without merging it kept the ADR branch cleanly rooted on `main` while preventing any drift between contract details (`syncedAt`, 5-minute skew, 7-day JWT, error codes) and architectural decisions.
 
 ## Critical evaluation
 
