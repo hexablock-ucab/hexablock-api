@@ -1,6 +1,6 @@
 # Domain model and data model — HexaBlock Suite API
 
-**Status:** Draft for review (task [0007](../odd/tasks/0007-data-model.md), deliverable D4).
+**Status:** Draft for review (task [0007](../odd/tasks/0007-data-model.md), deliverable D4, PR #27).
 **Requirements:** C-05, C-22, C-29, C-31, C-32, C-33, FR-20 to FR-23, FR-25, NFR-02, NFR-03, NFR-06.
 **ADRs:** [0002](adr/0002-nestjs-and-postgresql.md), [0003](adr/0003-clean-architecture-in-nestjs.md), [0004](adr/0004-contract-first-generic-gameid-model.md), [0006](adr/0006-admin-only-level-changes.md); ADR-0008 (offline sync, _Proposed_) and `docs/openapi.yaml` (D5) for the merge, timestamp and ranking rules.
 
@@ -341,7 +341,6 @@ The FKs `game_progress.game_id` and `levels.game_id` need no extra index: `games
 
 ## 5. Entity-relationship diagram
 
-Source: [`diagrams/er-diagram.puml`](diagrams/er-diagram.puml) (PlantUML). The PNG export (`diagrams/er-diagram.png`) is pending (task 0007, T6).
 Source: [`diagrams/er-diagram.puml`](diagrams/er-diagram.puml) (PlantUML) · Export: [`diagrams/er-diagram.png`](diagrams/er-diagram.png) (2x, 192 DPI).
 
 ![HexaBlock Suite API — PostgreSQL data model](diagrams/er-diagram.png)

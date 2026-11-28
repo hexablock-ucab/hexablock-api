@@ -2,7 +2,7 @@
 
 - **Status:** Verifying
 - **Owner:** Ali Dahouk
-- **Branch / PR:** `docs/data-model` · PR pending
+- **Branch / PR:** `docs/data-model` · #27
 - **Requirements:** C-05, C-11, C-22, C-29, C-31, C-32, C-33, FR-20, FR-21, FR-22, FR-23, FR-25, NFR-02, NFR-03, NFR-06
 - **ADRs:** 0002, 0003, 0004, 0006; 0008 (_Proposed_, branch `docs/offline-sync-adr`) and the contract `docs/openapi.yaml` (branch `docs/openapi-contract`) read as references, not merged
 
@@ -16,8 +16,7 @@ The team's architecture document proposes table names and indexes but leaves the
 
 ## Scope
 
-- In scope: the domain classes of `shared`, `accounts`, `progress` and `levels` with their roles (no DDD building blocks); the glossary; the tables, columns, constraints and indexes; how the leaderboards are computed without duplicated data; how the modules ask each other for data; the ER diagram source; the row of the ER diagram in `docs/diagrams/README.md`; the `AI_USAGE.md` entry.
-- Out of scope: code, the Prisma schema and migrations (task 0001 and the module tasks); the class diagram and the layers diagram (C-11a, C-11b); changes to the contract or to ADR-0008; the PNG export of the ER diagram (pending, see _Open questions_).
+- In scope: the domain classes of `shared`, `accounts`, `progress` and `levels` with their roles (no DDD building blocks); the glossary; the tables, columns, constraints and indexes; how the leaderboards are computed without duplicated data; how the modules ask each other for data; the ER diagram source and its 2x PNG export; the row of the ER diagram in `docs/diagrams/README.md`; the `AI_USAGE.md` entry.
 - Out of scope: code, the Prisma schema and migrations (task 0001 and the module tasks); the class diagram and the layers diagram (C-11a, C-11b); changes to the contract or to ADR-0008.
 
 ## Specs
@@ -31,13 +30,12 @@ The team's architecture document proposes table names and indexes but leaves the
 - **S7** (FR-23, ADR-0004): `levels` stores the whole level document in a `definition JSONB` column and copies `level_id`, `game_id`, `number` and `version` into indexed columns; `updated_at` is set by the API from its `Clock` port and is not part of the document.
 - **S8** (C-29, ADR-0003): each table has one owner module; a repository uses only the tables of its module. The leaderboard gets usernames from `accounts` and the level ids of a `gameId` from `levels` through their `index.ts`, never with a SQL join to a table of another module.
 - **S9** (NFR-06): `users` stores only an Argon2id hash (`password_hash`), `role` is limited to `PLAYER` and `ADMIN` by a `CHECK`, `email` is unique and stored lower-case, `username` is unique case-insensitively.
-- **S10** (C-11, `docs/diagrams/README.md`): `docs/diagrams/er-diagram.puml` draws the five tables with their columns, types, PK, FK and unique keys, the owner module of each table and the cardinality of each relationship; everything is in English.
+- **S10** (C-11, `docs/diagrams/README.md`): `docs/diagrams/er-diagram.puml` draws the five tables with their columns, types, PK, FK and unique keys, the owner module of each table and the cardinality of each relationship; everything is in English, and `docs/diagrams/er-diagram.png` is exported at 2x scale.
 - **S11** (C-10): `AI_USAGE.md` has an entry for this task that cites the team's architecture document as reviewed on 2026-11-24.
 
 ## Allowed edit surfaces
 
 - `docs/domain-model.md` (new)
-- `docs/diagrams/er-diagram.puml` (new), `docs/diagrams/README.md` (the table of diagrams only)
 - `docs/diagrams/er-diagram.puml` (new), `docs/diagrams/er-diagram.png` (new), `docs/diagrams/README.md` (the table of diagrams only)
 - `odd/tasks/0007-data-model.md` (this file)
 - `AI_USAGE.md`
@@ -49,7 +47,6 @@ The team's architecture document proposes table names and indexes but leaves the
 - [x] **T3** (S5–S9) Tables, constraints, indexes, query plan of each leaderboard and module ownership.
 - [x] **T4** (S10) ER diagram source and its row in `docs/diagrams/README.md`.
 - [x] **T5** (S11) `AI_USAGE.md` entry.
-- [ ] **T6** Export `docs/diagrams/er-diagram.png` at 2x (needs PlantUML).
 - [x] **T6** (S10) Export `docs/diagrams/er-diagram.png` at 2x (`skinparam dpi 192`) and inspect it visually.
 
 ## Verification
@@ -65,7 +62,7 @@ node --test "tool/test/*.test.mjs"
 ```
 
 | Spec | Evidence                                                                                            | Verdict                    |
-| ---- | --------------------------------------------------------------------------------------------------- | -------------------------- |
+| ---- | --------------------------------------------------------------------------------------------------- | -------------              |
 | S1   | `docs/domain-model.md` §2, role column of every table                                               | Pass (review)              |
 | S2   | `docs/domain-model.md` §1 and §2.5                                                                  | Pass (review)              |
 | S3   | `docs/domain-model.md` §2.3 (`ProgressMerger`)                                                      | Pass (review)              |
@@ -75,18 +72,16 @@ node --test "tool/test/*.test.mjs"
 | S7   | `docs/domain-model.md` §4.2 (`levels`)                                                              | Pass (review)              |
 | S8   | `docs/domain-model.md` §4.1 and §4.3                                                                | Pass (review)              |
 | S9   | `docs/domain-model.md` §4.2 (`users`)                                                               | Pass (review)              |
-| S10  | `docs/diagrams/er-diagram.puml`                                                                     | Pass (review); PNG pending |
 | S10  | `docs/diagrams/er-diagram.puml` and `docs/diagrams/er-diagram.png` (2x, 192 DPI, visually verified) | Pass                       |
 | S11  | `AI_USAGE.md`, entry of 2026-11-28                                                                  | Pass                       |
 
 ## Open questions
 
-- PNG export of the ER diagram (T6): PlantUML is not installed in the environment that wrote this task; export it with the PlantUML extension or `plantuml -tpng -Sdpi=192` before the PR is merged.
 - ADR-0008 is still _Proposed_: if the team changes the merge or timestamp rules when accepting it, §2.3 and §2.4 of `docs/domain-model.md` change in the same PR.
 
 ## Next step
 
-Open the PR of `docs/data-model` and ask the other two members to review `docs/domain-model.md` (§2 and §4) and `docs/diagrams/er-diagram.png`.
+Ask the other two members to review PR #27 (`docs/domain-model.md` §2 and §4, and `docs/diagrams/er-diagram.png`).
 
 ## Log
 
@@ -98,3 +93,5 @@ Append-only. User prompts verbatim, decisions with who decided, delegations, ver
 - 2026-11-28 — Decisions (Ali Dahouk): the leaderboard asks `accounts` for usernames and `levels` for the level ids of a `gameId` through their `index.ts` (no cross-module join); the result metrics per `gameId` are exposed by the level-schema validator (`LevelResultRules`), no new column in `games`; the PNG stays pending because the agent cannot run the editor extension.
 - 2026-11-28 19:12 — Ali Dahouk (prompt): "termina las tareas pendientes" / "termina las tareas pendientes de D4"
 - 2026-11-28 19:15 — Agent: verified `docs/openapi.yaml` (`origin/docs/openapi-contract`) leaderboard examples match S3 (`score` is display-only in `hexa-sort` leaderboards); exported `docs/diagrams/er-diagram.png` at 2x (`skinparam dpi 192`) via Kroki PlantUML; visually inspected the PNG and refined legend mark (`•`) and layout (`linetype polyline`, `nodesep`/`ranksep`) so no label overlaps; embedded the PNG in `docs/domain-model.md` §5 and closed T6.
+- 2026-11-28 19:21 — Ali Dahouk (prompt): "el pr es el #27, actualiza lo que tengas que actualizar"
+- 2026-11-28 19:22 — Agent: recorded PR #27 (commit `584d95e` on `docs/data-model`) across `odd/tasks/0007-data-model.md`, `docs/domain-model.md` and `AI_USAGE.md`, and removed stale duplicate lines left from the previous T6 edit.

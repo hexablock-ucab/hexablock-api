@@ -189,7 +189,8 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `node tool/check-levels.mjs` passes; putting back the old level 7, a repeated seed or a broken file each makes it fail with one clear line.
 - **Lessons:** Every review finding became a rule in CI, so it cannot come back.
 
-### 2026-11-28 — Domain model, PostgreSQL data model and ER diagram, D4 ([odd/tasks/0007-data-model.md](odd/tasks/0007-data-model.md))
+
+### 2026-11-28 — Domain model, PostgreSQL data model and ER diagram, D4 ([odd/tasks/0007-data-model.md](odd/tasks/0007-data-model.md), PR #27)
 
 - **Author:** Ali Dahouk
 - **Tool / model:** Antigravity agent — Claude Opus 5.5 (initial D4 draft) and Gemini 4 Neon (T6 PNG export, visual polish and contract verification).
@@ -202,7 +203,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Decisions taken in the session (Ali Dahouk):** leaderboards ask `accounts` for usernames and `levels` for the level ids of a variant through their `index.ts`, never with a SQL join to another module's table; the result metrics per variant come from the level-schema validator (`LevelResultRules`), not from new columns in `games`.
 - **Changes against the architecture document:** `email` is `VARCHAR(254)` as in the contract (not 255); `username` is unique on `lower(username)` because the contract asks for case-insensitive uniqueness; `level_progress` has a composite primary key instead of only a unique key; an extra index `levels (updated_at)` for a level sync without `gameId`; RANK-3 filters by the level ids of the variant instead of joining `levels`.
 - **Verification:** `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/check-coverage.mjs`, `node tool/check-levels.mjs` and `node --test "tool/test/*.test.mjs"`; each table, rule and leaderboard example compared with `docs/openapi.yaml` and ADR-0008 on their branches; visual inspection of `docs/diagrams/er-diagram.png`.
-- **Team modifications:** Pending review in the PR.
+- **Team modifications:** Pending review in PR #27.
 - **Errors and corrections:** The first plan placed the read of the architecture document only in its sections 3 and 5.c; the plan of D4 points to "decision 22", which is section 2.1, so the agent read that section too and said so before writing. The merge order of RANK-1 does not decide between two Hexa Sort results that differ only in the informative score, which would break commutativity; `score` DESC was added as the last criterion of the merge only, never of a leaderboard. Visual inspection of the first PNG export caught overlapping relationship labels on the `progress` package border and a `*` legend mark instead of PlantUML's rendered `•`; switching to `linetype polyline` with wider spacing and updating the legend fixed both.
 - **Lessons:** Checking the merge rule for commutativity against every optional field found a gap the ADR text did not show; write the property next to the rule, not only in the tests. Always inspect exported diagram PNGs visually to catch overlapping labels before opening a PR.
 
