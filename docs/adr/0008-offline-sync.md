@@ -29,7 +29,7 @@ This ADR defines the backend contract and domain rules for offline synchronizati
 
 ### 2. Idempotent and commutative merge exclusively in the API (`PUT /api/v1/progress/sync`)
 
-- **Single source of merge logic:** cross-session and cross-device progress merging lives exclusively in the API, inside a pure, deterministic domain class (`ProgressMerger`) in `src/modules/progress/domain/` with no I/O or framework dependencies (C-05, NFR-03, ADR-0004). The client never duplicates server merge logic; it sends its local progress for a `gameId`, receives the merged state in `200 OK`, persists that response as its new local truth, and clears its pending flag (FR-12, FR-21).
+- **Single source of merge logic:** cross-session and cross-device progress merging lives exclusively in the API, inside a pure, deterministic domain operation (`PlayerProgress.mergeWith`) in `src/modules/progress/domain/` with no I/O or framework dependencies (C-05, NFR-03, ADR-0004). The client never duplicates server merge logic; it sends its local progress for a `gameId`, receives the merged state in `200 OK`, reconciles it locally through `IProgressModel` without regressing newer in-flight records, and clears its pending flag only when nothing local is better than the response (FR-12, FR-21; `hexablock-app` ADR-0009).
 - **Generic over `gameId`:** one endpoint (`PUT /api/v1/progress/sync`) and one use case (`SyncProgressUseCase`) serve all variants (C-22). `gameId` determines the progress mode (`ENDLESS` or `LEVELS`) through variant configuration, never through per-game controllers or tables.
 - **Endless variants (`ENDLESS`: `hexa-lines`, `hexa-merge`):**
   - Accepts `highScore` and `highScoreAt` as a required pair, or neither (pull-only sync to retrieve existing remote progress without overwriting). Rejects `levels` with `400 VALIDATION_ERROR`.
@@ -37,16 +37,17 @@ This ADR defines the backend contract and domain rules for offline synchronizati
 - **Level-based variants (`LEVELS`: `hexa-fit`, `hexa-sort`):**
   - Accepts `levels`, an array of completed level records (presence implies completion; there is no `completed` boolean). Rejects `highScore` or `highScoreAt` with `400 VALIDATION_ERROR`.
   - Validates that every `levelId` exists (`404 LEVEL_NOT_FOUND` if unknown) and belongs to `gameId` (`400 VALIDATION_ERROR` otherwise). Enforces variant metrics: `hexa-fit` requires `seconds` and forbids `score`; `hexa-sort` allows optional informative `score` (`SCORE-1`) and forbids `seconds`.
-  - Merge rule: take the set union of completed levels (never deletes a completed level). When a `levelId` exists on both sides, keep the better record under **`RANK-1`**:
+  - Merge rule: take the set union of completed levels (never deletes a completed level). When a `levelId` exists on both sides, `LevelResult.isBetterThan` keeps the better record under **`RANK-1`**:
     - `hexa-fit`: `stars` DESC, `moves` ASC, `seconds` ASC, `achievedAt` ASC.
-    - `hexa-sort`: `stars` DESC, `moves` ASC, `achievedAt` ASC (`score` does not alter ordering and is preserved with the winning record).
-- **Commutativity and idempotency:** `merge(A, B) = merge(B, A)` and `merge(A, A) = A`. Network retries, duplicate submissions, or out-of-order syncs from multiple devices never corrupt or duplicate progress.
+    - `hexa-sort`: `stars` DESC, `moves` ASC, `achievedAt` ASC (`score` does not alter leaderboard ranking per `SCORE-1`, and is preserved with the winning record).
+  - **Final tie-breaker for commutativity:** `LevelResult.isBetterThan` uses higher `score` as its final tie-breaker (matching D4) after `stars`, `moves`, `seconds`, and `achievedAt`, guaranteeing a strict total order even when two `hexa-sort` submissions tie on every `RANK-1` field but carry different `score` values.
+- **Commutativity and idempotency:** `PlayerProgress.mergeWith` satisfies `merge(A, B) = merge(B, A)` and `merge(A, A) = A`. Network retries, duplicate submissions, or out-of-order syncs from multiple devices never corrupt or duplicate progress.
 - **Leaderboard alignment:** global leaderboards for `LEVELS` variants (`GET /api/v1/leaderboards/{gameId}`, `RANK-3`) aggregate directly over each user's merged best per-level records (`RANK-2`), so totals are never stored redundantly and never drift out of sync with merged progress.
 
 ### 3. Client achievement timestamps and future-date rejection
 
 - Results carry the device's UTC timestamp (`highScoreAt`, `achievedAt`) recorded at the moment the player achieved the score or completed the level, so offline results keep their true achievement time for `RANK-1` and `RANK-3` tie-breaking.
-- The API validates every incoming `highScoreAt` and `achievedAt` against its own injected `Clock` port (never `Date.now()` directly in the domain, supporting deterministic tests per NFR-03/NFR-05).
+- The API validates every incoming `highScoreAt` and `achievedAt` in `PlayerProgress.fromSubmission` using `ClockSkewTolerance` against its own injected `Clock` port (never `Date.now()` directly in the domain, supporting deterministic tests per NFR-03/NFR-05).
 - Any timestamp more than **5 minutes (300 seconds)** ahead of server UTC time is rejected with `400 VALIDATION_ERROR` (`details` naming the offending field), and no part of the sync payload is persisted.
 
 ### 4. Incremental level delivery (`GET /api/v1/levels`)
@@ -71,7 +72,7 @@ This ADR defines the backend contract and domain rules for offline synchronizati
 | Option | Why not |
 |---|---|
 | Last-write-wins (replace server progress with client payload) | Playing offline on one device would overwrite higher scores or completed levels synced earlier from another device, violating FR-12 and FR-21. |
-| Duplicate merge logic in both client and API | Two implementations of `RANK-1` tie-breaking can diverge over time; keeping merge exclusively in the API's `ProgressMerger` preserves a single source of truth (ADR-0004). |
+| Duplicate merge logic in both client and API | Two implementations of `RANK-1` tie-breaking can diverge over time; keeping merge exclusively in the API's `PlayerProgress.mergeWith` preserves a single source of truth (ADR-0004). |
 | Server-assigned timestamps (`now()` on sync) instead of device timestamps | Offline records synced days later would receive the sync time instead of the achievement time, distorting `RANK-1` tie-breakers when a player reconnects. |
 | Strict `timestamp <= serverNow` with zero skew margin | Minor clock drift (seconds to a couple of minutes) on mobile phones would cause legitimate sync requests to fail with `400`. A 5-minute margin absorbs benign drift while blocking arbitrary future dates. |
 | Short-lived JWTs with refresh tokens | Adds token rotation, revocation state, and extra endpoints outside project scope; a 7-day JWT with clean `401` recovery that never loses local data fits offline-first play. |
@@ -79,7 +80,8 @@ This ADR defines the backend contract and domain rules for offline synchronizati
 
 ## Consequences
 
-- `ProgressMerger` in `src/modules/progress/domain/` becomes the single, unit-tested authority for progress conflict resolution, with dedicated tests verifying commutativity, idempotency, `RANK-1` tie-breaks, and rejection of future timestamps beyond 5 minutes (C-24a).
+- `PlayerProgress.mergeWith` in `src/modules/progress/domain/` becomes the single, unit-tested authority for progress conflict resolution, with dedicated tests verifying commutativity, idempotency, and `RANK-1` tie-breaks (including `LevelResult.isBetterThan` with `score` as final tie-breaker).
+- `PlayerProgress.fromSubmission` with `ClockSkewTolerance` is unit- and integration-tested separately for validating incoming submissions and rejecting future timestamps beyond 5 minutes (C-24a).
 - Both progress validation and `listLevels` (`syncedAt`) require an injected `Clock` port in layer 2 so all time-dependent behavior is deterministic in unit and integration tests (NFR-03).
 - `GET /api/v1/progress` remains available for read-only inspection, while `PUT /api/v1/progress/sync` is the standard write/reconciliation path for clients (including empty-payload pull syncs).
 - Clients must treat `data.syncedAt` as an opaque server cursor and must never synthesize `updatedAfter` from the device clock.
