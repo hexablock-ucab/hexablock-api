@@ -8,8 +8,8 @@ This file documents every significant use of AI tools in this repository, as the
 | --------------------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Claude Code                       | 2.1.312 — Sonnet 5.5 (main session, exploration, verification, review), Opus (implementation sub-agent) | Coding agent in the terminal: exploration, test-first implementation, independent verification and design review. |
 | Claude (claude.ai, agent session) | Configured model: Claude Opus 5.5                                                                       | Course research, requirement analysis, repository and tooling setup, documentation drafts.                        |
+| Antigravity                       | Claude Opus 5.5 (analysis & plan), Gemini 4 Neon (implementation & verification)                        | OpenAPI 3.1 contract authoring, ODD task documentation, ADR drafting and CI validation setup.                     |
 | Context7 MCP                      | —                                                                                                       | Up-to-date library documentation (NestJS, Jest, Pact).                                                            |
-| Antigravity                       | Gemini 4 Neon                                                                                           | Architecture documentation, ADR drafting and local repository verification.                                       |
 
 ## Workflow
 
@@ -48,6 +48,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-11-25               | [Requirements baseline](#2026-11-25--requirements-baseline-docs-no-task-document-pr-21)                                                                                                                     |
 | 2026-11-25               | [Domain model rules without DDD](#2026-11-25--domain-model-rules-without-ddd-docs-no-task-document)                                                                                                         |
 | 2026-11-28               | [Level fixes from the review of #19 and #20](#2026-11-28--level-fixes-from-the-review-of-19-and-20-oddtasks0004-level-checkmd)                                                                              |
+| 2026-11-28               | [OpenAPI 3.1 contract and CI validator (D5)](#2026-11-28--openapi-31-contract-and-ci-validator-d5-oddtasks0006-openapi-contractmd-pr-25)                                                                    |
 | 2026-11-28               | [Cloud deployment provider ADR, D11](#2026-11-28--cloud-deployment-provider-adr-d11-docs-no-task-document-pr-28)                                                                                            |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
@@ -191,6 +192,22 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `node tool/check-levels.mjs` passes; putting back the old level 7, a repeated seed or a broken file each makes it fail with one clear line.
 - **Lessons:** Every review finding became a rule in CI, so it cannot come back.
 
+### 2026-11-28 — OpenAPI 3.1 contract and CI validator (D5, [odd/tasks/0006-openapi-contract.md](odd/tasks/0006-openapi-contract.md), PR #25)
+
+- **Author:** Ali Dahouk
+- **Tool / model:** Antigravity — Claude Opus 5.5 for reading the sources, identifying contradictions and drafting the plan; Gemini 4 Neon for writing the ODD task, `docs/openapi.yaml`, `redocly.yaml`, CI integration and running local verification.
+- **Task:** Complete design task D5 before NestJS scaffolding: create `odd/tasks/0006-openapi-contract.md`, write the full OpenAPI 3.1 contract in `docs/openapi.yaml` (auth, progress sync, global and per-level leaderboards under RANK-1..RANK-3, public/ADMIN level endpoints referencing `docs/schemas/level.schema.json`, FR-25 envelopes, Bearer JWT security and examples), and add an automated OpenAPI validator to `package.json` and `.github/workflows/ci.yml` (FR-20 to FR-25, NFR-02, NFR-06, C-08, C-13, C-22, C-26, ADR-0004, ADR-0006). Consulted the team's consolidated `ers.md` (§4, §5, §8) and `das.md` (§2.1, §5.c, §9) reviewed on 2026-11-24 alongside `hexablock-api`'s authoritative docs (`AGENTS.md`, `docs/requirements.md`, ADR-0004, ADR-0006, `docs/level-format.md`, `docs/schemas/level.schema.json`) and `hexablock-app/docs/game-rules.md`.
+- **Prompts (faithful paraphrase; original in Spanish, recorded in the task log):**
+  - "Work in `hexablock-api` on branch `docs/openapi-contract` for task D5: read the listed repository files plus `ers.md` (§4, §5, §8) and `das.md` (§2.1, §5.c, §9), flag any contradiction in favor of `hexablock-api`, present a brief plan first, and after approval create `odd/tasks/0006-openapi-contract.md`, `docs/openapi.yaml` (OpenAPI 3.1), the OpenAPI CI validator and the `AI_USAGE.md` entry without committing or touching `main`."
+  - "Follow that plan: use the ERS response envelope for C1, read the additional reference files, and choose the best JWT policy for 3b based on the project."
+- **Result:** `odd/tasks/0006-openapi-contract.md` (specs S1–S10 and all D5 contract decisions), `docs/openapi.yaml` (OpenAPI 3.1.0 with 9 operations across Auth, Progress, Leaderboards and Levels, `$ref` to `./schemas/level.schema.json`, strict `additionalProperties: false` schemas, and request/response examples for every operation), `redocly.yaml` (`recommended-strict` with example validation), `@redocly/cli` (`^2.84.0`) and `check:openapi` in `package.json`, the `OpenAPI contract` step in `.github/workflows/ci.yml`, the `pre-push` OpenAPI hook in `lefthook.yml`, and the `API Overview` endpoint table and contract links in `README.md`.
+- **Team modifications:** Ali reviewed the contradiction report (C1–C3) and D5 proposals before any file was written, confirmed the ERS success/error envelope over RFC 9457, authorized the extra reads (`docs/schemas/examples/`, `LICENSE`, `hexablock-app/docs/game-rules.md`), and delegated the JWT TTL choice (7-day Bearer JWT without refresh token to fit an offline-first mobile app). Open until merge: team review on PR #25 (`docs/openapi-contract`).
+- **Errors and corrections:**
+  - The initial `package.json` script passed `--fail-on-warning`, which `@redocly/cli` v2.84.0 does not support — caught on the first `npm run check:openapi` run; replaced with `extends: [recommended-strict]` in `redocly.yaml`.
+  - One YAML description contained an unquoted `Authorization: Bearer` colon sequence — caught by Redocly's YAML parser; wrapped in single quotes.
+  - Redocly's `no-invalid-media-type-examples` rule injects synthetic `unevaluatedProperties: false` into JSON Schema 2020-12 `if/then` branches inside `level.schema.json` — caught by `npm run check:openapi`; fixed by setting `allowAdditionalProperties: true` in `redocly.yaml` (while keeping explicit `additionalProperties: false` in every schema).
+- **Verification:** `npm run check:openapi` (`docs/openapi.yaml` valid in 63 ms, 0 errors, 0 warnings), `node tool/check-architecture.mjs` (OK), `node tool/check-test-names.mjs` (OK), `node tool/check-levels.mjs` (27 valid files, 10 invalid fixtures rejected).
+- **Lessons:** Referencing `docs/schemas/level.schema.json` directly via `$ref` keeps a single source of truth for levels and immediately surfaces JSON Schema 2020-12 / OpenAPI 3.1 tooling interactions in CI before any backend code is written.
 
 ### 2026-11-28 — Cloud deployment provider ADR, D11 (docs; no task document; PR #28)
 
@@ -224,6 +241,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-10-28 | Commit bodies over 100 characters                                                                                | The `commits` check in CI                                                     | Tooling      |
 | 2026-10-28 | Dependabot commits rejected by commitlint                                                                        | CI                                                                            | Tooling      |
 | 2026-11-08 | Could not run speech recognition on the meeting audio; corrected the existing transcription from context instead | The AI reported the limitation itself and listed the passages to check by ear | Tooling      |
+| 2026-11-28 | Used unsupported `--fail-on-warning` flag for `@redocly/cli` v2 and left an unquoted colon in a YAML description | Caught immediately when running `npm run check:openapi` locally               | Tooling      |
 
 - **Impact on productivity and quality:** TODO.
 
