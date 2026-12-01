@@ -39,6 +39,9 @@ jobs:
       - name: Level files
         run: node tool/check-levels.mjs
 
+      - name: OpenAPI contract
+        run: npm run check:openapi
+
       - name: Detect NestJS app
         id: detect
         run: echo "present=$([ -d src ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
