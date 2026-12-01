@@ -49,7 +49,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-11-25               | [Domain model rules without DDD](#2026-11-25--domain-model-rules-without-ddd-docs-no-task-document)                                                                                                         |
 | 2026-11-28               | [Level fixes from the review of #19 and #20](#2026-11-28--level-fixes-from-the-review-of-19-and-20-oddtasks0004-level-checkmd)                                                                              |
 | 2026-11-28               | [OpenAPI 3.1 contract and CI validator (D5)](#2026-11-28--openapi-31-contract-and-ci-validator-d5-oddtasks0006-openapi-contractmd-pr-25)                                                                    |
-| 2026-12-01               | [Client without value objects, tactical DDD in the API and the test rules](#2026-12-01--client-without-value-objects-tactical-ddd-in-the-api-and-the-test-rules-oddtasks0008-client-without-value-objectsmd) |
+| 2026-12-01               | [Client without value objects, tactical DDD in the API and the test rules](#2026-12-01--client-without-value-objects-tactical-ddd-in-the-api-and-the-test-rules-oddtasks0008-client-without-value-objectsmd-pr-29) |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
 
@@ -209,7 +209,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `npm run check:openapi` (`docs/openapi.yaml` valid in 63 ms, 0 errors, 0 warnings), `node tool/check-architecture.mjs` (OK), `node tool/check-test-names.mjs` (OK), `node tool/check-levels.mjs` (27 valid files, 10 invalid fixtures rejected).
 - **Lessons:** Referencing `docs/schemas/level.schema.json` directly via `$ref` keeps a single source of truth for levels and immediately surfaces JSON Schema 2020-12 / OpenAPI 3.1 tooling interactions in CI before any backend code is written.
 
-### 2026-12-01 — Client without value objects, tactical DDD in the API and the test rules ([odd/tasks/0008-client-without-value-objects.md](odd/tasks/0008-client-without-value-objects.md))
+### 2026-12-01 — Client without value objects, tactical DDD in the API and the test rules ([odd/tasks/0008-client-without-value-objects.md](odd/tasks/0008-client-without-value-objects.md), PR #29)
 
 - **Author:** Eduard Velasco
 - **Tool / model:** Claude Code (VS Code extension), model Claude Opus 5.5; context7 for the PGlite, Prisma and Pact JS documentation.

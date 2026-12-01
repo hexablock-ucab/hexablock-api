@@ -2,7 +2,7 @@
 
 - **Status:** Verifying
 - **Owner:** Eduard Velasco
-- **Branch / PR:** `feat/client-without-value-objects` · PR pending; paired with the pull request of the same slug in `hexablock-app`
+- **Branch / PR:** `feat/client-without-value-objects` · #29; paired with the pull request of the same slug in `hexablock-app`
 - **Requirements:** C-17, C-19a, C-23, C-24, C-26, C-32, C-13, C-08
 - **ADRs:** 0002, 0003, 0004, 0006; new 0009 (_Proposed_)
 
@@ -67,7 +67,7 @@ git diff <app-branch>:docs/requirements.md -- docs/requirements.md   # S1, once 
 | S2 | `docs/adr/0009-tactical-ddd-in-the-api-domain.md` | Pass (review) |
 | S3 | `AGENTS.md` §4, `docs/diagrams/README.md` | Pass (review) |
 | S4 | `AGENTS.md` §5 | Pass (review) |
-| S5 | Review comments on #27 | Pass |
+| S5 | Review on #27: https://github.com/hexablock-ucab/hexablock-api/pull/27#pullrequestreview-6138577088 | Pass |
 
 ## Open questions
 
@@ -86,3 +86,4 @@ Append-only. User prompts verbatim, decisions with who decided, delegations, ver
 - 2026-12-01 — Agent decision, delegated by the prompt ("decide y justifica"): integration tests run on PGlite (PostgreSQL in memory) served by `pglite-socket`, with `prisma migrate deploy`; SQLite, `pg-mem`, `@prisma/dev` and Testcontainers rejected (reasons in `AGENTS.md` §5). APIs checked with context7 (PGlite socket server, Prisma local Postgres, Pact JS `Verifier`).
 - 2026-12-01 — Agent decision: ADR number 0009, because 0007 and 0008 are taken by the open pull requests #28 and #26. Pact stays on top of the `openapi.yaml` examples, as ADR-0002 allows, not instead of them.
 - 2026-12-01 — Review of the open pull requests: #25 is merged; #26 and #28 do not contradict these decisions; #27 does (its modeling rules exclude aggregates and its spec S1 forbids the word), so it gets review comments.
+- 2026-12-01 — Agent: opened #29 (not merged); posted a review with three comments in Spanish on #27 (`docs/domain-model.md` lines 19 and 24, `odd/tasks/0007-data-model.md` line 24). The paired app pull request does not exist yet (T7).
