@@ -4,7 +4,7 @@
 - **Date:** 2026-11-28
 - **Proposed by:** Ali Dahouk
 - **Deciders:** Pending (Eduard Velasco, Ali Dahouk, Valentina Maza)
-- **Requirements:** C-28, C-29, C-31, NFR-02, NFR-06
+- **Requirements:** C-28, C-29, C-31, FR-25, NFR-02, NFR-06
 
 ## Context
 
@@ -14,37 +14,37 @@ As an academic project with zero infrastructure budget, both the API host and th
 
 ## Decision
 
-Deploy the API as a single web service on **Render (Free tier)** connected to a decoupled **Neon (Free tier)** managed PostgreSQL database, with automated deployment from `main`, explicit environment variables, a database-free liveness endpoint and compile-time URL injection in `hexablock-app`.
+Deploy the API as a single web service on **Render (Free tier)** connected to a decoupled **Neon (Free tier)** managed PostgreSQL database, with automated deployment from `main`, explicit environment variables, contract-documented health endpoints under `/api/v1` and compile-time URL injection in `hexablock-app`.
 
 ### 1. API hosting: Render (Free Web Service)
 
 - **Single modular service (C-29):** One Render Web Service runs the compiled NestJS application on Node.js LTS (native Node runtime or Dockerfile), fully supporting native addons such as `argon2`.
 - **HTTPS only (NFR-06f):** Render provisions and renews TLS certificates automatically on `*.onrender.com` and redirects plain HTTP traffic to HTTPS. The API trusts the reverse proxy headers (`trust proxy`) when needed and never exposes an unencrypted production endpoint.
-- **Free-tier limits and spin-down analysis:** Render provides 750 free instance hours per month (512 MB RAM, 0.1 CPU) with no credit card required. However, Free Web Services spin down after **15 minutes of inactivity**, causing a **30–50 second cold start** on the next incoming request.
+- **Free-tier limits and spin-down analysis:** Render provides 750 free instance hours per month (512 MB RAM, 0.1 CPU) with no credit card required (limits verified 2026-11-28). However, Free Web Services spin down after **15 minutes of inactivity**, causing a **30–50 second cold start** on the next incoming request.
 - **Cold-start mitigation:**
-  - Expose an unauthenticated, lightweight `GET /health` endpoint (see §4) configured as Render's health check path.
-  - Before notifying the professor of the delivery and before the live defense, warm the service by requesting `GET /health` (and verifying `GET /health/ready`).
-  - During active testing or grading windows, an external uptime monitor (e.g., UptimeRobot or a scheduled ping every 10–14 minutes) may ping `GET /health` to prevent spin-down. Because a 31-day month has 744 hours, one continuously warm service stays within Render's 750 free monthly hours.
+  - Expose an unauthenticated, lightweight `GET /api/v1/health` endpoint (see §4) configured as Render's health check path.
+  - Configure an external uptime monitor (e.g., UptimeRobot or a scheduled ping every 10–14 minutes) targeting `GET /api/v1/health`. This keep-alive monitor is **mandatory from project delivery through the end of the grading period** — not only before the live defense — because the professor may test the delivered app at any time. Because a 31-day month has 744 hours, one continuously warm service stays within Render's 750 free monthly hours.
+  - Before notifying the professor of the delivery and before the live defense, also verify database connectivity via `GET /api/v1/health/ready`.
 
 ### 2. Managed PostgreSQL: Neon (Free Tier)
 
 - **Decoupled database (C-31, NFR-02):** Hosting PostgreSQL on Neon instead of coupling it to the compute provider keeps persistence independent of the web host. Changing the database provider requires updating only connection environment variables, with zero changes to domain or application code.
-- **Free-tier behavior:** Neon offers a permanent free tier with 0.5 GB storage, 191.9 compute hours per month, no credit card requirement, no 30-day database expiration and no 7-day manual project pause. Compute scales to zero after 5 minutes of inactivity and resumes automatically in ~0.5–1 second on the first query.
+- **Free-tier behavior (verified 2026-11-28):** Neon offers a permanent free tier with 0.5 GB storage, 191.9 compute hours per month, no credit card requirement, no 30-day database expiration and no 7-day manual project pause. Compute scales to zero after 5 minutes of inactivity and resumes automatically in ~0.5–1 second on the first query.
 - **Encrypted connection via environment variables:** Prisma connects over TLS (`sslmode=require`) using two environment variables:
   - `DATABASE_URL`: Neon pooled connection string (PgBouncer) for runtime queries.
   - `DIRECT_URL`: Neon direct connection string for `prisma migrate deploy`, which requires non-pooled advisory locks.
 
 ### 3. Deployment strategy from `main`
 
-- **Automated deploy from `main`:** Merges into `main` (which is protected and requires green CI per C-03 and C-13) trigger an automated production deployment — either via Render's GitHub auto-deploy with CI check gating enabled, or via a GitHub Actions workflow calling a Render deploy hook stored in GitHub Secrets after all CI checks pass.
-- **Release and startup sequence:**
-  1. **Build:** `npm ci && npx prisma generate && npm run build`.
-  2. **Migrations:** Execute `npx prisma migrate deploy` before starting the new release. Production never uses `prisma db push` or automatic schema synchronization (consistent with ADR-0002).
-  3. **Idempotent seeding:** Execute `npm run seed` after migrations. The seed script must be safe to run on every deploy and perform three idempotent actions:
+- **Automated deploy from `main`:** Merges into `main` (which is protected and requires green CI per C-03 and C-13) trigger a GitHub Actions deployment workflow once all CI checks pass.
+- **Primary release sequence (GitHub Actions + Render deploy hook):**
+  1. **Migrations (GitHub Actions):** Run `npx prisma migrate deploy` against `DIRECT_URL` stored in GitHub Actions Secrets. Production never uses `prisma db push` or automatic schema synchronization (consistent with ADR-0002).
+  2. **Idempotent seeding (GitHub Actions):** Run `npm run seed` immediately after migrations using `DATABASE_URL` and the `ADMIN_*` secrets from GitHub Actions Secrets. The seed script must be safe to run on every deploy and perform three idempotent actions:
      - **Game catalog (`games`):** Upsert the registered variants (`hexa-lines`, `hexa-fit`, `hexa-sort`, `hexa-merge`) and their progress modes.
      - **Level definitions (`levels/`):** Read all JSON files from the repository's `levels/` directory (the single source of truth). Insert levels that do not yet exist in the database, and update an existing level **only when** the file's `version` is strictly greater than the `version` currently stored in PostgreSQL. This guarantees that higher-version level updates submitted by an `ADMIN` via `PUT` are never overwritten by a redeploy.
      - **Initial `ADMIN` account (ADR-0006):** Read `ADMIN_EMAIL`, `ADMIN_USERNAME` and `ADMIN_PASSWORD` from environment variables. If no user with `ADMIN_EMAIL` exists, hash the password with Argon2id and insert the user with role `ADMIN`. If the account already exists, leave it unchanged.
-  4. **Start:** Launch the NestJS server (`node dist/main.js`) bound to `0.0.0.0` on `PORT`.
+  3. **Trigger Render deploy:** After migrations and seeding succeed, the workflow calls Render's deploy hook URL (stored in GitHub Actions Secrets). Render runs the build (`npm ci && npx prisma generate && npm run build`) and starts only the NestJS server (`node dist/main.js` bound to `0.0.0.0` on `PORT`).
+- **Why migrations and seeding run in GitHub Actions rather than Render's `startCommand`:** Render's native `preDeployCommand` is a paid-tier feature. Running `prisma migrate deploy` and `npm run seed` in GitHub Actions keeps Render's `startCommand` limited to `node dist/main.js`, avoiding extra database/migration latency on top of Render's 30–50 second cold start if the instance ever wakes from spin-down.
 
 ### 4. Production environment variables and health endpoints
 
@@ -63,10 +63,12 @@ All secrets are stored exclusively in Render's environment variable dashboard an
 | `ADMIN_PASSWORD` | Yes | Password for initial `ADMIN` account (12–128 chars, NFR-06b) | `<generated-passphrase>` |
 | `CORS_ORIGINS` | No | Comma-separated allowed origins (for browser clients / Swagger UI) | `https://<service>.onrender.com` |
 
-**Health endpoints:**
+**Health endpoints (contract-first, ADR-0004 & FR-25):**
 
-- `GET /health` (**liveness**): Public, lightweight endpoint returning `200 OK` with `{ "status": "ok" }` and **no database query**. Keeping it free of SQL queries lets Render health checks and optional keep-alive pings keep the web service warm without waking Neon or exhausting Neon's 191.9 monthly compute hours.
-- `GET /health/ready` (**readiness**, optional on-demand check): Executes a lightweight database check (`SELECT 1`) and returns `200 OK` when PostgreSQL is reachable (`503 Service Unavailable` otherwise). Used for post-deploy smoke testing and pre-defense verification, not for continuous keep-alive polling.
+Both health endpoints will be added to `docs/openapi.yaml` before implementation (ADR-0004) under the versioned `/api/v1` base path (`/api/v1/health` and `/api/v1/health/ready`), and both use the standard **FR-25** JSON success and error envelopes (no contract exception is introduced):
+
+- `GET /api/v1/health` (**liveness**): Public, lightweight endpoint returning `200 OK` in the FR-25 success envelope (`{ "success": true, "data": { "status": "ok" }, "meta": { "timestamp": "..." } }`) with **no database query**. Keeping it free of SQL queries lets Render health checks and the mandatory external keep-alive monitor keep the web service warm without waking Neon or exhausting Neon's 191.9 monthly compute hours.
+- `GET /api/v1/health/ready` (**readiness**, on-demand check): Public endpoint that executes a lightweight database check (`SELECT 1`) and returns `200 OK` in the FR-25 success envelope (`{ "success": true, "data": { "status": "ready", "database": "up" }, "meta": { "timestamp": "..." } }`) when PostgreSQL is reachable, or `503 Service Unavailable` in the FR-25 error envelope (`{ "success": false, "error": { "code": "SERVICE_UNAVAILABLE", "message": "...", "details": [] }, "meta": { "timestamp": "..." } }`) otherwise. Used for post-deploy smoke testing and pre-defense verification, never for continuous keep-alive polling.
 
 ### 5. Base URL configuration in `hexablock-app`
 
@@ -93,22 +95,26 @@ All secrets are stored exclusively in Render's environment variable dashboard an
 - **Easier:**
   - Zero-cost, credit-card-free public HTTPS deployment reachable by Android and iOS builds from any network (C-28, NFR-06f).
   - Clean separation between compute (Render) and database (Neon) validates low-level portability (C-31, NFR-02).
-  - Automated migrations and idempotent seeding ensure every merge to `main` brings schema, game catalog, levels and `ADMIN` bootstrap up to date reliably.
+  - Running `prisma migrate deploy` and `npm run seed` in a GitHub Actions job after CI keeps Render's startup command (`node dist/main.js`) lean and prevents migration overhead from adding to Render's 30–50 second cold start.
 - **Harder / trade-offs:**
-  - Render's 15-minute spin-down introduces a 30–50 second delay on the first request after idle periods unless warmed up or kept alive.
-  - Neon's 191.9 monthly compute hours require discipline: continuous keep-alive monitors must target `GET /health` (no SQL), never `GET /health/ready` or API data endpoints.
-  - Render's free tier runs migrations/seed via the start command (or a CI release step) since Render's dedicated `preDeployCommand` feature is reserved for paid plans; the startup script (`prisma migrate deploy && npm run seed && node dist/main.js`) must therefore remain fast and strictly idempotent.
+  - Render's 15-minute spin-down introduces a 30–50 second delay on the first request after idle periods if the mandatory keep-alive monitor is paused or interrupted.
+  - Neon's 191.9 monthly compute hours (verified 2026-11-28) require discipline: continuous keep-alive monitors must target `GET /api/v1/health` (no SQL), never `GET /api/v1/health/ready` or API data endpoints.
+  - Because migrations and seeding run in GitHub Actions rather than Render's paid `preDeployCommand`, database and `ADMIN_*` secrets must be maintained in GitHub Actions Secrets alongside Render's runtime environment variables (and both scripts must remain strictly idempotent).
 - **What we must keep true:**
   - Never commit `.env` files, connection strings, JWT secrets or `ADMIN` credentials (NFR-06e).
-  - Keep `GET /health` free of database calls so keep-alive pings do not consume Neon compute hours.
+  - Add `GET /api/v1/health` and `GET /api/v1/health/ready` to `docs/openapi.yaml` with FR-25 envelopes before implementing them (ADR-0004, FR-25).
+  - Keep `GET /api/v1/health` free of database calls so keep-alive pings do not consume Neon compute hours.
+  - Keep the external uptime monitor on `GET /api/v1/health` active continuously from project delivery until grading finishes, and verify `GET /api/v1/health/ready` prior to delivery submission and the defense.
+  - Configure the HTTP client in `hexablock-app` with a timeout greater than Render's 30–50 second cold start (or retry with backoff) so requests still succeed if an instance ever wakes from spin-down (linked with `hexablock-app` ADR-0009).
   - Document the deployed production base URL and Swagger UI link (`/api/docs`) in `README.md` once Task 0001 deploys the service.
-  - Warm up `GET /health` and verify `GET /health/ready` prior to delivery submission and the defense.
 
 ## References
 
-- [Requirements Catalog](../requirements.md) — C-28, C-29, C-31, NFR-02, NFR-06
+- [Requirements Catalog](../requirements.md) — C-28, C-29, C-31, FR-25, NFR-02, NFR-06
 - [ADR-0002: NestJS (TypeScript) and PostgreSQL for the backend](0002-nestjs-and-postgresql.md)
+- [ADR-0004: Contract-first API with a generic model by gameId](0004-contract-first-generic-gameid-model.md)
 - [ADR-0006: Only an ADMIN creates or changes levels](0006-admin-only-level-changes.md)
+- `hexablock-app` ADR-0009 (offline play and synchronization — client timeout/retry behavior)
 - Render Free Web Services documentation: https://render.com/docs/free
 - Neon Free Tier & Prisma connection guide: https://neon.tech/docs/guides/prisma
 - Prisma `migrate deploy` documentation: https://www.prisma.io/docs/orm/prisma-migrate/workflows/development-and-production
