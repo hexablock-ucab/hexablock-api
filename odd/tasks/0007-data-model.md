@@ -61,19 +61,19 @@ node tool/check-levels.mjs
 node --test "tool/test/*.test.mjs"
 ```
 
-| Spec | Evidence                                                                                            | Verdict                    |
-| ---- | --------------------------------------------------------------------------------------------------- | -------------              |
-| S1   | `docs/domain-model.md` §2, role column of every table                                               | Pass (review)              |
-| S2   | `docs/domain-model.md` §1 and §2.5                                                                  | Pass (review)              |
-| S3   | `docs/domain-model.md` §2.3 (`PlayerProgress.mergeWith`)                                            | Pass (review)              |
-| S4   | `docs/domain-model.md` §2.1 and §2.4 (`LevelResultRules`, `resultRules()`)                          | Pass (review)              |
-| S5   | `docs/domain-model.md` §4.3                                                                         | Pass (review)              |
-| S6   | `docs/domain-model.md` §4.4                                                                         | Pass (review)              |
-| S7   | `docs/domain-model.md` §4.2 (`levels`)                                                              | Pass (review)              |
-| S8   | `docs/domain-model.md` §4.1 and §4.3                                                                | Pass (review)              |
-| S9   | `docs/domain-model.md` §4.2 (`users`)                                                               | Pass (review)              |
-| S10  | `docs/diagrams/er-diagram.puml` and `docs/diagrams/er-diagram.png` (2x, 192 DPI, visually verified) | Pass                       |
-| S11  | `AI_USAGE.md`, entry of 2026-11-28                                                                  | Pass                       |
+| Spec | Evidence                                                                                            | Verdict       |
+| ---- | --------------------------------------------------------------------------------------------------- | ------------- |
+| S1   | `docs/domain-model.md` §2, role column of every table                                               | Pass (review) |
+| S2   | `docs/domain-model.md` §1 and §2.5                                                                  | Pass (review) |
+| S3   | `docs/domain-model.md` §2.3 (`PlayerProgress.mergeWith`)                                            | Pass (review) |
+| S4   | `docs/domain-model.md` §2.1 and §2.4 (`LevelResultRules`, `resultRules()`)                          | Pass (review) |
+| S5   | `docs/domain-model.md` §4.3                                                                         | Pass (review) |
+| S6   | `docs/domain-model.md` §4.4                                                                         | Pass (review) |
+| S7   | `docs/domain-model.md` §4.2 (`levels`)                                                              | Pass (review) |
+| S8   | `docs/domain-model.md` §4.1 and §4.3                                                                | Pass (review) |
+| S9   | `docs/domain-model.md` §4.2 (`users`)                                                               | Pass (review) |
+| S10  | `docs/diagrams/er-diagram.puml` and `docs/diagrams/er-diagram.png` (2x, 192 DPI, visually verified) | Pass          |
+| S11  | `AI_USAGE.md`, entry of 2026-11-28                                                                  | Pass          |
 
 ## Open questions
 

@@ -189,7 +189,6 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `node tool/check-levels.mjs` passes; putting back the old level 7, a repeated seed or a broken file each makes it fail with one clear line.
 - **Lessons:** Every review finding became a rule in CI, so it cannot come back.
 
-
 ### 2026-11-28 — Domain model, PostgreSQL data model and ER diagram, D4 ([odd/tasks/0007-data-model.md](odd/tasks/0007-data-model.md), PR #27)
 
 - **Author:** Ali Dahouk
