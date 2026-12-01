@@ -21,9 +21,9 @@ The team's architecture document proposes table names and indexes but leaves the
 
 ## Specs
 
-- **S1** (C-05, C-29, NFR-03): `docs/domain-model.md` groups the domain classes by `shared`, `accounts`, `progress` and `levels`. Each class has exactly one role from `AGENTS.md` §4: _Value object_, _Class with identity_, _Strategy_ or _Domain class_ (a stateless rule object such as `ProgressMerger`). The words "aggregate", "domain service" and "domain event" appear only in the sentence that says they are not used.
+- **S1** (C-05, C-29, NFR-03): `docs/domain-model.md` groups the domain classes by `shared`, `accounts`, `progress` and `levels`. Each class has exactly one role from `AGENTS.md` §4: _Value object_, _Class with identity_ or _Strategy_. The words "aggregate", "domain service" and "domain event" appear only in the sentence that says they are not used. Pagination (`PageRequest`) and leaderboard entry/rank types (`Rank`, `EndlessLeaderboardEntry`, `LevelLeaderboardEntry`, `LevelBasedLeaderboardEntry`) live in `application/`, not `domain/`.
 - **S2** (C-32): every value object is immutable, validates itself when created and compares by value with `equals`; every class with identity compares by its identity value object, has no setter and is rebuilt by a static `restore(...)`. Every primitive that stays primitive is listed with its justification.
-- **S3** (FR-21, C-33): the merge rule is in `ProgressMerger` (domain of `progress`) and is commutative and idempotent: the highest `highScore`, earlier `highScoreAt` on a tie; the union of completed levels; the best `LevelResult` per level by RANK-1 (`stars` DESC, `moves` ASC, `seconds` ASC, `achievedAt` ASC, then `score` DESC so two results that differ only in the informative score still merge the same way in both orders).
+- **S3** (FR-21, C-33): the merge rule lives in `PlayerProgress.mergeWith(incoming)` (domain of `progress`) and is commutative and idempotent: the highest `highScore`, earlier `highScoreAt` on a tie; the union of completed levels; the best `LevelResult` per level by RANK-1 (`stars` DESC, `moves` ASC, `seconds` ASC, `achievedAt` ASC, then `score` DESC so two results that differ only in the informative score still merge the same way in both orders).
 - **S4** (C-22, C-29): no table, class or column is specific to one `gameId`. The metrics a level result requires (`elapsedTime` required in Hexa Fit, `score` optional in Hexa Sort) come from the level-schema validator registered for the `gameId` (`LevelResultRules`), never from an `if` on the `gameId` outside `src/modules/levels/domain`.
 - **S5** (FR-22): no table stores leaderboard totals. RANK-1 (endless) reads `game_progress`; RANK-1 per level and RANK-2 read `level_progress`; RANK-3 aggregates `level_progress` per user over the levels of the `gameId`.
 - **S6** (FR-22, FR-14): each ranking order (RANK-1 endless, RANK-1 per level, RANK-3) and the incremental level query (`updatedAt >= updatedAfter`, with and without `gameId`) names the index that serves it, or says why no index can serve it.
@@ -65,7 +65,7 @@ node --test "tool/test/*.test.mjs"
 | ---- | --------------------------------------------------------------------------------------------------- | -------------              |
 | S1   | `docs/domain-model.md` §2, role column of every table                                               | Pass (review)              |
 | S2   | `docs/domain-model.md` §1 and §2.5                                                                  | Pass (review)              |
-| S3   | `docs/domain-model.md` §2.3 (`ProgressMerger`)                                                      | Pass (review)              |
+| S3   | `docs/domain-model.md` §2.3 (`PlayerProgress.mergeWith`)                                            | Pass (review)              |
 | S4   | `docs/domain-model.md` §2.1 and §2.4 (`LevelResultRules`, `resultRules()`)                          | Pass (review)              |
 | S5   | `docs/domain-model.md` §4.3                                                                         | Pass (review)              |
 | S6   | `docs/domain-model.md` §4.4                                                                         | Pass (review)              |
@@ -77,11 +77,11 @@ node --test "tool/test/*.test.mjs"
 
 ## Open questions
 
-- ADR-0008 is still _Proposed_: if the team changes the merge or timestamp rules when accepting it, §2.3 and §2.4 of `docs/domain-model.md` change in the same PR.
+- ADR-0008 is still _Proposed_: if the team changes the merge or timestamp rules when accepting it, §2.3 and §2.4 of `docs/domain-model.md` change in the same PR (and ADR-0008's reference to `ProgressMerger` should align with `PlayerProgress.mergeWith`).
 
 ## Next step
 
-Ask the other two members to review PR #27 (`docs/domain-model.md` §2 and §4, and `docs/diagrams/er-diagram.png`).
+Request re-review from Eduard Velasco and review from Valentina Maza on PR #27.
 
 ## Log
 
@@ -95,3 +95,5 @@ Append-only. User prompts verbatim, decisions with who decided, delegations, ver
 - 2026-11-28 19:15 — Agent: verified `docs/openapi.yaml` (`origin/docs/openapi-contract`) leaderboard examples match S3 (`score` is display-only in `hexa-sort` leaderboards); exported `docs/diagrams/er-diagram.png` at 2x (`skinparam dpi 192`) via Kroki PlantUML; visually inspected the PNG and refined legend mark (`•`) and layout (`linetype polyline`, `nodesep`/`ranksep`) so no label overlaps; embedded the PNG in `docs/domain-model.md` §5 and closed T6.
 - 2026-11-28 19:21 — Ali Dahouk (prompt): "el pr es el #27, actualiza lo que tengas que actualizar"
 - 2026-11-28 19:22 — Agent: recorded PR #27 (commit `584d95e` on `docs/data-model`) across `odd/tasks/0007-data-model.md`, `docs/domain-model.md` and `AI_USAGE.md`, and removed stale duplicate lines left from the previous T6 edit.
+- 2026-12-01 13:28 — Ali Dahouk (prompt): "Eduard revisó el PR #27 (D4) y pidió los siguientes cambios. Aplícalos sobre la rama `docs/data-model` de `hexablock-api`: 1. Bloqueante (`docs/domain-model.md` líneas 26 y 76): Elimina la clase `ProgressMerger` y el rol `Domain class` de la tabla de §1; mueve la lógica de fusión directamente a `PlayerProgress.mergeWith(incoming)` (§2.3); actualiza glosario y `odd/tasks/0007-data-model.md`. 2. Sugerencia aceptada (`docs/domain-model.md` §2.3): Mueve `PageRequest`, `Rank`, `EndlessLeaderboardEntry`, `LevelLeaderboardEntry` y `LevelBasedLeaderboardEntry` de `domain/` a `application/`. 3. Actualiza `AI_USAGE.md`, verifica consistencia, ejecuta checks de `tool/` y haz commit y push a `origin/docs/data-model`."
+- 2026-12-01 13:30 — Decisions (Eduard Velasco review on PR #27, accepted by Ali Dahouk): removed `ProgressMerger` and the `Domain class` role, keeping merge behavior inside `PlayerProgress.mergeWith(incoming)` ("Behavior lives with its data", `AGENTS.md` §4); moved `PageRequest` (`src/shared/application/`) and `Rank`, `EndlessLeaderboardEntry`, `LevelLeaderboardEntry`, `LevelBasedLeaderboardEntry` (`src/modules/progress/application/`) out of `domain/` while keeping `isBetterThan` in `domain/`.
