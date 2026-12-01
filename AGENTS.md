@@ -81,7 +81,7 @@ Low-level details are replaceable: a low-level detail such as the database may c
 - Everything in the repository is **English**: code, identifiers, comments, docs, commit messages, PR text. Team chat and `odd/tasks` logs may be Spanish.
 - TypeScript `strict` mode. No `any` without a comment that justifies it.
 - Names say what a thing is in the domain: `PlayerProgress`, `LeaderboardEntry`, `LevelDefinition`. No `Manager`, `Helper`, `Util` or `Data` suffix without a real reason.
-- **No primitive obsession** (C-32): the domain and the use cases model their concepts as value objects, not as bare numbers or strings: coordinates, identifiers, scores, colors, tile values, `gameId`. Booleans are acceptable, and so is an integer the team justifies as needing no value object of its own (C-32). Primitives appear only at the boundaries (DTOs, persistence, UI) and the mappers in layer 3 convert them. A value object validates itself when created and compares by value.
+- **Value objects where they add a rule** (C-32, ADR-0009): in the domain and the use cases, a concept with a rule of its own (a format, a range, an order or an operation) is a value object, not a bare number or string: identifiers, `gameId`, scores, star counts, versions. A primitive stays only where no rule applies to it (a boolean answer, a loop index), and `docs/domain-model.md` lists each one with its reason. At the boundaries (DTOs, persistence) values are primitives, and the mappers in layer 3 convert them. A value object validates itself when created and compares by value.
 - **Names say the role and the layer** (course convention): input ports are interfaces named after the use case (`SyncProgressUseCase`, `GetLeaderboardUseCase`); the application class that implements them is a service (`ProgressService`); output ports name what the inner layer needs (`ProgressRepository`, `TokenService`, `Clock`); adapters name the technology and the role (`PostgresProgressRepository`, `JwtTokenService`); presentation classes name their screen (`ProgressController`). Repositories, factories, builders and value objects carry those names too.
 - One reason to change per class (SRP). Small interfaces (ISP). Depend on abstractions (DIP).
 - Use bounded generics when a use case needs a capability of its input (for example `TLevel extends LevelDefinition`). Document each bound in the README.
@@ -92,42 +92,114 @@ Low-level details are replaceable: a low-level detail such as the database may c
 
 ### Domain model
 
-Sources: Martin, *Clean Architecture* (2017), chapter 20 (entities hold the critical business rules); Esposito, *Clean Architecture with .NET* (2024), chapter 6 (the anemic model). `docs/domain-model.md` (deliverable D4) lists every domain class with its role; update it in the same PR as the code.
+Sources: Martin, *Clean Architecture* (2017), chapter 20 (entities hold the critical business rules); Esposito, *Clean Architecture with .NET* (2024), chapter 2 (strategic and tactical design) and chapter 6 (the domain layer, aggregates and the anemic model). `docs/domain-model.md` (deliverable D4) lists every domain class with its role and its aggregate; update it in the same PR as the code.
 
-Why these rules and no others: the scope has no invariant that spans several objects and no other part of the system that reacts to domain events, so aggregates, domain services and domain events would add structure without meeting any requirement. Each rule below has its own reason: value objects come from C-32; behavior in the domain comes from the Dependency Rule and the isolated tests of entities and use cases (NFR-03, C-23a).
+The domain uses **tactical DDD without strategic DDD** (C-32, ADR-0009): entities, aggregates that protect their rules, one repository per aggregate, and value objects where they add a rule. There are no bounded contexts, context maps or anti-corruption layers. The modules of ADR-0003 package the code; they are not bounded contexts, and the whole API shares one glossary. Domain services and domain events are not used today: every rule belongs to one aggregate, and no part of the API reacts to an event. Adding one needs a rule that requires it and a change to ADR-0009 first. Behavior in the domain also serves the Dependency Rule and the isolated tests of entities and use cases (NFR-03, C-23a).
+
+- **Aggregates protect their rules.** An aggregate is a cluster of domain objects with one root, an entity that is the only way into it. The aggregates are `UserAccount` (`accounts`), `PlayerProgress` (`progress`, one per user and `gameId`, holding its level results and record) and `LevelDefinition` (`levels`). Every change goes through an operation of the root, which checks the rules of the whole aggregate before it changes anything.
+- **One repository per aggregate.** The port (`ProgressRepository`) lives in the module's `application/ports/` and loads and saves a whole aggregate in one transaction. No repository exists for a value object or for an entity inside an aggregate. The leaderboards are queries: a query port returns application read models and changes nothing.
+- **Between aggregates, only identities.** An aggregate holds the identity of another one (`UserId`, `LevelId`, `GameId`), never the object. A use case saves one aggregate; it may read others through their ports.
 
 - **One name per concept.** Every concept has one name, recorded in the glossary of `docs/domain-model.md` with its Spanish term. Code, tests, diagrams and documents use that name and no synonym; renaming a concept renames the code in the same PR.
 - **Behavior lives with its data.** The business rules live in domain classes, which expose operations named after the business intent (`recordLevelCompleted`, `mergeWith(incoming)`) and questions the rules ask (`bestStarsFor(levelId)`, `hasCompleted(levelId)`). Each operation checks its rules before it changes anything. Use cases load, call, save and respond; they never decide a business rule. When a use case reads a domain object, decides and writes the result back, the decision belongs inside the domain object (*tell, don't ask*). This is how the code avoids the anemic model.
 - **No setters.** State changes only through named operations. No setters and no public fields that can change; fields are `private readonly` where they never change.
 - **Read-only getters.** A read-only getter is allowed where something outside needs the value (a mapper, a presenter, a test) and cannot change the object through it. Whoever reads a value never takes a decision that belongs to the domain; if it does, move the decision into the domain.
 - **Value objects** are immutable (an operation returns a new value: `score.add(points)`), compare by value with an `equals` method, validate themselves when created, and carry the behavior of their concept.
-- **Classes with identity** (a user account, a player's progress, a level definition) compare by their identity, which is a value object (`UserId`, `LevelId`).
+- **Entities** (every aggregate root, and any entity inside an aggregate) compare by their identity, which is a value object (`UserId`, `LevelId`).
 - **Persistence stays outside the model.** The Prisma models live in the outer layers (ADR-0002). The repository adapter converts them and rebuilds the domain object through a named static method (`PlayerProgress.restore(...)`), so the domain needs no public setter or empty constructor for the ORM.
 - **Label each class with the role it really plays**, in code names, docs and diagrams:
 
 | Class or kind | Role |
 |---|---|
 | `UserId`, `GameId`, `LevelId`, `Score` | Value object |
-| User account, `PlayerProgress`, `LevelDefinition` | Class with identity |
+| `UserAccount`, `PlayerProgress`, `LevelDefinition` | Entity, root of its aggregate |
+| A class with identity inside an aggregate | Entity, reached only through its root |
 | Level-schema validator per `gameId` | GoF Strategy selected by `gameId` |
 | `ProgressService` | Service that implements a use case (layer 2) |
-| `ProgressRepository` | Repository: the port lives in layer 2, where it is used (section 3); its adapter in layer 3 |
+| `ProgressRepository` | Repository of one aggregate: the port lives in layer 2, where it is used (section 3); its adapter in layer 3 |
+| Leaderboard query and its read models | Query port and application types (layer 2); not an aggregate |
 | Logging, error policy or authorization decorator (C-08) | Aspect (GoF Decorator around a use case) |
 | DTOs, controllers, presenters, mappers, Prisma models | Boundary types of layers 3 and 4 |
 
-In the class diagram, value objects and classes with identity carry their stereotype and every other class keeps its own role, as `docs/diagrams/README.md` states.
+In the class diagram, aggregate roots, entities and value objects carry their stereotype and every other class keeps its own role, as `docs/diagrams/README.md` states.
 
 ## 5. Tests
 
-- Test first when a deterministic, runnable test exists: RED, then GREEN, then REFACTOR.
-- Name: `should_<expected result>_when_<condition>`, for example `should_return_404_when_level_does_not_exist`.
-- Structure every test as Arrange – Act – Assert, with a blank line between the parts.
-- Test behavior through public interfaces, never private state. No fragile tests.
-- **Unit:** domain and use cases with in-memory fakes for ports.
-- Avoid structural coupling: a test exercises one behavior through the public API of a use case or an endpoint, not one test per class or method. Use real domain objects; replace only what sits behind a port.
-- Integration tests create the database the way production does, by running the migrations; never rely on the ORM synchronizing the schema.
-- **Integration:** use cases with real repositories on an in-memory or containerized database; endpoints with `supertest`, including the `gameId` filter, validation errors and authorization.
-- **Contract (recommended):** verify the API against the client's expectations from `docs/openapi.yaml`.
+Sources: assignment §3.6 (C-23 to C-26); Khorikov, *Unit Testing: Principles, Practices, and Patterns* (2020), chapters 4, 5, 7, 8 and 10; Martin, *Clean Architecture* (2017), chapter 28. A test protects a behavior someone can observe. It must survive a refactoring that keeps that behavior.
+
+### What is tested, and how
+
+| Code | Test |
+|---|---|
+| Aggregates and their value objects (layer 1) | Unit tests of each rule through the operations of the aggregate root, for example `PlayerProgress.mergeWith(incoming)`. A value object is covered through the rule that uses it; one with an algorithm of its own gets its own tests. |
+| Use cases and services (layer 2) | Unit tests through the input port, with every output port replaced (see *Test doubles*). |
+| Aspects (C-08) | Unit tests of the decorator around a stub of the generic use-case interface: what the aspect adds (the log entry, the mapped error, the rejected call). |
+| Repository adapters, Prisma schema and migrations | Integration tests: use cases with the real repositories on an in-memory PostgreSQL. |
+| Controllers, DTOs, validation, guards, the exception filter | Endpoint tests with an HTTP test client. |
+| The contract with the client | Contract tests. |
+| Nest modules, getters, trivial constructors and DTOs, private methods, the folder structure | Not tested on their own. |
+
+Each entity, use case and service is covered by a test of its behavior (C-23a), entering through the public API of the aggregate root, the use case or the endpoint. Do not write one test per class or per method.
+
+### Test architecture: Test → Testing API → Object Mother
+
+1. **The test** (`it`) tells one story in the language of the domain. It sees no constructor, no `jest.fn()`, no fake and no Nest testing module.
+2. **The Testing API** (`XxxTestApi`, one per use case or aggregate, in `test/support/`) builds the system under test with its doubles. It exposes `given...` methods that return `this`, one `when...` method that runs the single act and keeps the result or the error, and `then...` methods that assert. When a constructor changes, only this file changes.
+3. **The Object Mother** (`ProgressMother.withBestScore(1200)`) builds valid domain objects in named states, with static methods and optional parameters. When an entity's constructor changes, only the Mother changes.
+
+### Arrange – Act – Assert and names
+
+- Every test has three blocks, Arrange – Act – Assert, separated by a blank line. Given – When – Then is the same structure: the Testing API may name its methods `given...`, `when...` and `then...`, and the test still reads as three AAA blocks.
+- The act is one line. An `if` inside a test, or an act longer than one line, means the Testing API is missing a method.
+- Name every test `should_<expected_result>_when_<condition>` in business language, without the name of a method: `should_keep_the_best_result_when_a_worse_one_is_synced`. `tool/check-test-names.mjs` rejects any other name.
+- Expected values are written by hand, never computed with the algorithm under test.
+
+### Test doubles
+
+- Unit tests of use cases and services replace **every output port** (repository, password hasher, token service, clock, id generator) with a hand-written fake in `test/support/`, shared by every test that needs it. Clock, ids and random values are fixed.
+- A repository fake acts as a **stub**: it returns the aggregates it was given and keeps the aggregate the system under test saves. The test asserts that **saved state**, never how many times or in what order a port was called.
+- Verify a call only where the call itself is the observable result: the logger of an aspect, a third-party API.
+- Never replace a domain class or a use case under test. Never verify calls on a stub. No state shared between tests (`beforeEach` that mutates shared objects), no switches in production code for tests.
+
+### Integration tests on an in-memory PostgreSQL
+
+- Use cases run with the **real repository adapters** on **PGlite** (`@electric-sql/pglite`). PGlite is PostgreSQL compiled to WebAssembly, and it runs in memory inside the test process, with no files and no Docker (C-24a).
+- The test setup starts a PGlite instance and serves it on a free local port with `PGLiteSocketServer` (`@electric-sql/pglite-socket`). It then runs `prisma migrate deploy` against that URL and builds the same Prisma client and adapters that production uses. The schema comes only from the migrations, never from `prisma db push` or a schema sync (ADR-0002).
+- The socket server accepts one connection at a time. The Prisma client of the tests therefore uses a pool of one connection, and the integration suites run serially. Each test starts from empty tables.
+- Why PGlite: it is the PostgreSQL engine itself. JSONB, `CHECK` constraints, expression indexes and the SQL of the leaderboards behave as in production, and the production migrations run unchanged.
+- Alternatives the team rejected:
+  - SQLite in memory: another dialect, and Prisma would need a second schema, so the production migrations would not run.
+  - `pg-mem`: an incomplete emulation of PostgreSQL.
+  - `startPrismaDevServer` from `@prisma/dev`: the Prisma documentation marks it undocumented and unstable.
+  - Testcontainers: real PostgreSQL, but not in memory, and it needs Docker on every laptop and in CI.
+- The save-and-recover flow of progress runs end to end for each variant (C-24c).
+
+### Endpoint tests
+
+- `supertest` drives the real Nest application on the in-memory PostgreSQL above, with a fixed clock (C-24b). These tests check what the contract publishes: route, status code, envelope and body.
+- Every endpoint that takes a `gameId` has a test that stores data of two variants and gets only the requested one back, and a test for an unknown `gameId`.
+- Every endpoint also has tests for a validation error (`400`, error envelope of FR-25a) and, where it applies, for a missing token (`401`) and a missing role (`403`, ADR-0006).
+- Keep endpoint tests few: the rules are already covered by the unit tests.
+
+### Contract tests
+
+- The request and response examples of `docs/openapi.yaml` are validated against the running API (ADR-0002, ADR-0004).
+- On top of them, the API verifies the client's **Pact** (C-26). The app's consumer tests produce the pact file, and a pull request copies it into `test/contract/pacts/`, so no broker is needed. A provider test runs `Verifier` from `@pact-foundation/pact` against the API on the in-memory PostgreSQL, with one state handler per provider state; each handler seeds data through the use cases.
+- Both run in CI on every pull request (C-13).
+
+### TDD workflow for backend code
+
+The backend code is test-driven: every domain rule, use case and aspect.
+
+1. **Story.** Start from a spec `S#` of the task document. Its Given – When – Then is the story of the test.
+2. **Red.** Write the test in business language, calling a Testing API that does not exist yet.
+3. **Red for the right reason.** Create the Testing API, the Mother and the empty use case (its input port), so the test compiles and fails because the behavior is missing.
+4. **Green.** Write the minimum code in the aggregate or the service, and nothing for the next case.
+5. **Refactor** with the test green. If a refactoring that keeps the behavior breaks a test, the test was fragile: fix the test.
+6. **Next case** of the same rule (edges, errors), back to step 2.
+7. **Edges last.** Controller, DTO, mapper and module wiring are not test-driven. They get the endpoint and contract tests above.
+
+Coverage is an alarm, not a goal: the 90 % gate of `tool/check-coverage.mjs` stays, and no test is written only to raise it.
 
 ## 6. Git workflow
 
