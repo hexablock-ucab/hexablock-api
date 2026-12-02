@@ -50,6 +50,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-11-28               | [Level fixes from the review of #19 and #20](#2026-11-28--level-fixes-from-the-review-of-19-and-20-oddtasks0004-level-checkmd)                                                                              |
 | 2026-11-28               | [OpenAPI 3.1 contract and CI validator (D5)](#2026-11-28--openapi-31-contract-and-ci-validator-d5-oddtasks0006-openapi-contractmd-pr-25)                                                                    |
 | 2026-11-28               | [Cloud deployment provider ADR, D11](#2026-11-28--cloud-deployment-provider-adr-d11-docs-no-task-document-pr-28)                                                                                            |
+| 2026-12-01               | [Hexa Sort levels retuned with the SORT-8 tray](#2026-12-01--hexa-sort-levels-retuned-with-the-sort-8-tray-oddtasks0003-hand-designed-levelsmd) |
 | 2026-12-01               | [Client without value objects, tactical DDD in the API and the test rules](#2026-12-01--client-without-value-objects-tactical-ddd-in-the-api-and-the-test-rules-oddtasks0008-client-without-value-objectsmd-pr-29) |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
@@ -227,6 +228,18 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   - Replaced escaped currency symbols in the alternatives table with `USD` notation for clean Markdown rendering across viewers.
   - The initial draft left the external keep-alive monitor optional ("may ping"), did not tie health endpoints to `docs/openapi.yaml` / `/api/v1` / FR-25 envelopes, ran migrations and seeding inside Render's `startCommand` (adding startup overhead to cold starts), and omitted the verification date on Neon's free-tier limits — all caught by Eduard Velasco's review of PR #28 and fixed on `docs/deployment-provider`.
 - **Lessons:** Pairing a free web host (Render) with a separate serverless PostgreSQL provider (Neon) requires keeping `GET /api/v1/health` free of SQL queries so the mandatory keep-alive monitor keeps Render warm without exhausting Neon's monthly compute hours, while keeping migrations and seeding in CI avoids penalizing cold-start latency. Every infrastructure probe must still respect the contract-first and envelope rules (ADR-0004, FR-25).
+### 2026-12-01 — Hexa Sort levels retuned with the SORT-8 tray ([odd/tasks/0003-hand-designed-levels.md](odd/tasks/0003-hand-designed-levels.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5).
+- **Task:** The app's domain model (hexablock-app #30, §9) fixes how the tray draws a stack (SORT-8) and gives a test vector. The 10 Hexa Sort levels had been tuned with the simulator's own generator, which `levels/README.md` marked as provisional; retune them with the real one.
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "Review everything and see what we can do next."
+- **Result:** `tool/simulate-sort.mjs` (the SORT-8 tray exactly as §9 describes it, and the greedy simulator of task 0003); `tool/test/simulate-sort.test.mjs` (the test vector of §9 and a check that every level's seed is won within its 3★ threshold); new thresholds for the 10 levels, new parameters for levels 5–10 (at most five colors) and new seeds for levels 2, 7, 8 and 10; `docs/level-format.md` describes the tray and quotes the test vector; `levels/README.md` updated; `npm run simulate:sort`.
+- **Team modifications:** Pending review.
+- **Errors and corrections:** The thresholds of task 0003 were computed with a tray generator that does not match SORT-8 (one to three single-color runs per stack instead of one color per tile) — detected while reviewing the domain model of #30; with SORT-8, levels 8–10 were won in 0–4% of the greedy games, and the stored seeds of levels 6, 9 and 10 lost. Fixed by retuning with the real generator and by the new test, so the levels cannot drift from the app again.
+- **Verification:** the generator gives the three rows of the test vector; `node --test "tool/test/*.test.mjs"` passes (21 tests); `node tool/check-levels.mjs` passes (27 files, 10 fixtures rejected); `node tool/simulate-sort.mjs` gives the stored thresholds for every level.
+- **Lessons:** A threshold tuned against a stand-in generator is only as good as the stand-in; the shared test vector now ties the levels to the app's code.
 ### 2026-12-01 — Client without value objects, tactical DDD in the API and the test rules ([odd/tasks/0008-client-without-value-objects.md](odd/tasks/0008-client-without-value-objects.md), PR #29)
 
 - **Author:** Eduard Velasco
@@ -254,6 +267,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-10-28 | Dependabot commits rejected by commitlint                                                                        | CI                                                                            | Tooling      |
 | 2026-11-08 | Could not run speech recognition on the meeting audio; corrected the existing transcription from context instead | The AI reported the limitation itself and listed the passages to check by ear | Tooling      |
 | 2026-11-28 | Used unsupported `--fail-on-warning` flag for `@redocly/cli` v2 and left an unquoted colon in a YAML description | Caught immediately when running `npm run check:openapi` locally               | Tooling      |
+| 2026-12-01 | Hexa Sort thresholds tuned with a stand-in tray generator that SORT-8 later contradicted | Reviewing the app's domain model (#30) and its test vector | Design |
 
 - **Impact on productivity and quality:** TODO.
 
