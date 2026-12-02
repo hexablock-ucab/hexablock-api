@@ -38,22 +38,23 @@ Each piece reaches the tray turned 1 to 3 rotation steps away from its place in 
 
 | # | Difficulty | Goal (blocks of 10) | Colors | Stack size | Move thresholds (2★ / 3★) |
 |---|---|---|---|---|---|
-| 1 | 1 | 1 | 3 | 1–4 | 15 / 10 |
-| 2 | 1 | 2 | 3 | 2–4 | 16 / 11 |
-| 3 | 2 | 2 | 4 | 2–4 | 23 / 15 |
-| 4 | 2 | 3 | 4 | 2–5 | 23 / 16 |
-| 5 | 3 | 3 | 5 | 2–5 | 29 / 20 |
-| 6 | 3 | 4 | 5 | 2–5 | 33 / 23 |
-| 7 | 4 | 5 | 5 | 3–6 | 30 / 21 |
-| 8 | 4 | 5 | 6 | 3–6 | 34 / 23 |
-| 9 | 5 | 6 | 6 | 3–6 | 38 / 27 |
-| 10 | 5 | 8 | 6 | 3–7 | 41 / 29 |
+| 1 | 1 | 1 | 3 | 1–4 | 16 / 11 |
+| 2 | 1 | 2 | 3 | 2–4 | 17 / 12 |
+| 3 | 2 | 2 | 4 | 2–4 | 26 / 17 |
+| 4 | 2 | 3 | 4 | 2–5 | 29 / 20 |
+| 5 | 3 | 5 | 4 | 2–5 | 38 / 27 |
+| 6 | 3 | 2 | 5 | 1–3 | 46 / 31 |
+| 7 | 4 | 3 | 5 | 2–4 | 41 / 28 |
+| 8 | 4 | 4 | 5 | 2–5 | 43 / 30 |
+| 9 | 5 | 5 | 5 | 3–5 | 43 / 30 |
+| 10 | 5 | 8 | 5 | 2–5 | 60 / 44 |
 
-How the thresholds were set: a simulator that follows SORT-1 to SORT-5 played each level 400 times with a greedy player (it tries every empty cell and keeps the best result).
+How the thresholds were set: `node tool/simulate-sort.mjs` plays each level 400 times with a greedy player (it tries every empty cell and keeps the best result), drawing the stacks exactly as the app does (SORT-8; the generator and its test vector are in [`docs/level-format.md`](../docs/level-format.md#how-the-tray-draws-a-stack)).
 The 3★ threshold is the median number of moves of its winning games; the 2★ threshold is 1.3 times the 70th percentile, so most players earn 2 stars.
-The greedy player wins 100% of levels 1–4 and about 80% of levels 9–10.
+The greedy player wins every game of levels 1–4, 99% of level 5 and fewer as the levels go on (91%, 73%, 61%, 46% and 34% for levels 6–10); a person plans ahead, so these are upper bounds of the moves a good game needs.
+Each level's seed is one the greedy player wins within the 3★ threshold; `tool/test/simulate-sort.test.mjs` checks it in CI, with the generator's test vector.
 
-**Provisional:** the simulator draws stacks with its own generator (sizes uniform in the range, 1 to 3 runs of different colors). The engine's tray generator (SORT-6) is not written yet, so the thresholds must be checked again once it exists, with the same simulation over the real generator.
+With SORT-8 every tile takes its color on its own, so stacks arrive more mixed than with one block per color. Six colors left a board of 19 cells almost unwinnable (the greedy player won 0–4% of the games), so the levels use at most five.
 
 ## Change a level
 
