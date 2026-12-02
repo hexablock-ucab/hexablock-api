@@ -82,3 +82,14 @@ test('should_pass_when_low_coverage_is_outside_the_gated_areas', () => {
 
   assert.equal(code, 0, output);
 });
+
+test('should_fail_when_production_code_exists_and_no_coverage_is_found', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'check-coverage-'));
+  trees.push(root);
+  mkdirSync(path.join(root, 'src'));
+
+  const { code, output } = runCheck(root);
+
+  assert.equal(code, 1);
+  assert.match(output, /No coverage data found while production code exists/);
+});

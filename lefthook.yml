@@ -1,5 +1,10 @@
 # Git hooks shared by the team. Installed by `npm install` (see CONTRIBUTING.md).
-# Task 0001 adds a pre-commit Prettier check once Prettier is installed.
+pre-commit:
+  commands:
+    format:
+      glob: "{src,test}/**/*.ts"
+      run: npx --no -- prettier --check {staged_files}
+
 commit-msg:
   commands:
     commitlint:

@@ -95,13 +95,40 @@ Placements that are not obvious:
 
 ## Getting Started
 
-> TODO (task 0001): prerequisites with versions, `.env` from `.env.example`, database and run commands.
+### Prerequisites
 
-After cloning, run `npm install` once to install the git hooks (commit message and pre-push checks).
+- **Node.js:** `>=22` (verified on `v22.23.2`)
+- **npm:** `10.x` (verified on `10.9.8`)
+
+### Setup and run
+
+```bash
+cp .env.example .env       # local server configuration (PORT, NODE_ENV)
+npm ci                     # installs dependencies from package-lock.json and sets up git hooks
+npm run start:dev          # starts the API in watch mode at http://localhost:3000/api/v1
+```
+
+Once running:
+
+- Health endpoint: `GET http://localhost:3000/api/v1/health`
+- Interactive OpenAPI documentation (Swagger UI): `http://localhost:3000/api/docs`
+- Export validated OpenAPI spec to `dist/openapi.yaml`: `npm run openapi:export`
 
 ## Running Tests
 
-> TODO (task 0001): the commands.
+```bash
+npm test -- --coverage               # unit tests with coverage report (coverage/lcov.info)
+npm run test:e2e                     # HTTP endpoint tests with supertest
+npm run lint -- --max-warnings=0     # ESLint (zero warnings allowed)
+npm run format:check                 # Prettier formatting check
+npm run build                        # TypeScript / NestJS production build
+npm run check:openapi                # Redocly OpenAPI 3.1 contract validation
+node tool/check-architecture.mjs     # Clean Architecture import & gameId rules
+node tool/check-test-names.mjs       # should_<result>_when_<condition> naming gate
+node tool/check-coverage.mjs         # 90% minimum line coverage in domain and application
+node tool/check-levels.mjs           # level JSON Schema and geometric checks
+node --test "tool/test/*.test.mjs"   # quality-gate tool tests
+```
 
 The backend is test-driven. Every test is named `should_<expected_result>_when_<condition>` and has Arrange – Act – Assert blocks. Each test reads as a story through a Testing API, and Object Mothers build the domain objects:
 

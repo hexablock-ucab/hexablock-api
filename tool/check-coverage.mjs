@@ -49,6 +49,10 @@ for (const lcov of lcovFiles(repo)) {
 }
 
 if (files.size === 0) {
+  if (existsSync(path.join(repo, 'src'))) {
+    console.error('No coverage data found while production code exists in src/ (C-13).');
+    process.exit(1);
+  }
   console.log('No coverage data found (no tests yet). Skipping coverage gate.');
   process.exit(0);
 }

@@ -51,6 +51,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-11-28               | [OpenAPI 3.1 contract and CI validator (D5)](#2026-11-28--openapi-31-contract-and-ci-validator-d5-oddtasks0006-openapi-contractmd-pr-25)                                                                    |
 | 2026-12-01               | [Hexa Sort levels retuned with the SORT-8 tray](#2026-12-01--hexa-sort-levels-retuned-with-the-sort-8-tray-oddtasks0003-hand-designed-levelsmd) |
 | 2026-12-01               | [Client without value objects, tactical DDD in the API and the test rules](#2026-12-01--client-without-value-objects-tactical-ddd-in-the-api-and-the-test-rules-oddtasks0008-client-without-value-objectsmd-pr-29) |
+| 2026-12-01               | [Bootstrap NestJS, src/shared/ Clean Architecture and quality gates](#2026-12-01--bootstrap-nestjs-srcshared-clean-architecture-and-quality-gates-oddtasks0001-bootstrap-nestjsmd) |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
 
@@ -234,6 +235,23 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** every requirement row was compared with the text of the decision; `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/check-levels.mjs` and `node --test "tool/test/*.test.mjs"` pass. `npm run check:openapi` fails locally on a file this change does not touch: with no lockfile, npm installs `@redocly/cli` 2.86.0, which reports two errors in `docs/openapi.yaml` that the version CI used for `main` did not report.
 - **Lessons:** a rule that names its requirement makes a later change of that requirement easy to trace. The #23 rules survived almost whole because each one had its own reason.
 
+### 2026-12-01 — Bootstrap NestJS, `src/shared/` Clean Architecture and quality gates ([odd/tasks/0001-bootstrap-nestjs.md](odd/tasks/0001-bootstrap-nestjs.md))
+
+- **Author:** Ali Dahouk
+- **Pull request:** pending (`chore/bootstrap-nestjs`)
+- **Tool / model:** Antigravity — Gemini 4 Neon (High).
+- **Task:** Complete task 0001: scaffold NestJS with strict TypeScript, ESLint, Prettier, lefthook `pre-commit` formatting, `src/shared/` four-layer Clean Architecture, FR-25 response/error envelopes, `GET /api/v1/health`, contract-first Swagger UI at `/api/docs`, `openapi:export`, unit and e2e tests using Testing APIs and Object Mothers, and S7 zero-test CI guardrails (C-02, C-05, C-13, C-23, C-24, FR-24, FR-25, NFR-03, ADR-0002, ADR-0003, ADR-0004).
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "Work in `hexablock-api` on branch `chore/bootstrap-nestjs` for task 0001 (`odd/tasks/0001-bootstrap-nestjs.md`). Read only the listed files first, keep `docs/openapi.yaml` from D5 intact while serving it in Swagger `/api/docs`, do not add Prisma/PostgreSQL/auth/business modules yet, present a brief plan with files and dependencies and wait for approval, do not commit or push, and run every quality gate including the S2 proof."
+  - "Confirm both alignment points (FR-25 envelope on `/api/v1/health` and non-destructive `openapi:export` to `dist/openapi.yaml`); proceed."
+- **Result:** NestJS 11 scaffolded in `package.json` (preserving commitlint, lefthook, Ajv, and Redocly) with `package-lock.json`, strict `tsconfig*.json`, `eslint.config.mjs`, `.prettierrc`, `.env.example`, Jest unit/e2e configs (`passWithNoTests: false`), `lefthook.yml` `pre-commit` check, `src/main.ts`, `src/app.module.ts`, four-layer `src/shared/` (`HealthStatus`, `DomainError`, `IUseCase`, `Clock`, `CheckHealthUseCase`, `HealthService`, `SystemClock`, `ResponseEnvelopeInterceptor`, `GlobalExceptionFilter`, `HealthController`, `SharedModule`, `configureApp`, `loadOpenApiDocument`, `loadAppConfig`), unit and e2e tests in `test/` with Testing APIs and `HealthMother`, `/health` added to `docs/openapi.yaml`, `tool/export-openapi.mjs`, S7 zero-test enforcement in `tool/check-test-names.mjs` and `tool/check-coverage.mjs` with unit tests in `tool/test/`, and updated `README.md` and `odd/tasks/0001-bootstrap-nestjs.md`.
+- **Team modifications:** Ali reviewed the proposed file list, dependencies, and two alignment choices before editing (confirming the FR-25 envelope on `GET /api/v1/health` and keeping `docs/openapi.yaml` contract-first while exporting validated output to `dist/openapi.yaml`). Open until merge: team review on the pull request for `chore/bootstrap-nestjs`.
+- **Errors and corrections:**
+  - The initial `GET /health` operation added to `docs/openapi.yaml` omitted a `4XX` response and failed Redocly's `recommended-strict` `operation-4xx-response` rule — caught by `npm run check:openapi` and fixed by referencing `#/components/responses/ValidationErrorResponse`.
+  - Two newly created TypeScript files had minor formatting diffs — caught by `npm run format:check` and fixed with `npm run format`.
+- **Verification:** `npm ci`, `npm run lint -- --max-warnings=0`, `npm run format:check`, `npm run build`, `npm test -- --coverage` (3/3 unit tests; 100% line coverage in `src/shared/domain` and `src/shared/application`), `npm run test:e2e` (4/4 e2e tests), `npm run check:openapi` (0 errors), `npm run openapi:export`, `node tool/check-architecture.mjs` (OK + S2 proof: temporary `@nestjs/common` import in `src/shared/domain/health-status.ts` failed with `[domain-is-framework-free]`), `node tool/check-test-names.mjs` (7/7 OK), `node tool/check-coverage.mjs` (100% / 100%), `node tool/check-levels.mjs` (27 valid, 10 invalid fixtures rejected), `node --test "tool/test/*.test.mjs"` (24/24 passed), and `npx jest --testPathPattern=nonexistent` (exit 1, S7).
+- **Lessons:** Loading the contract-first `docs/openapi.yaml` directly into Swagger UI and exporting to `dist/openapi.yaml` preserves D5 as the single source of truth while giving live `/api/docs` verification in e2e tests.
+
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** TODO (updated at the end of the project).
@@ -250,6 +268,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-11-08 | Could not run speech recognition on the meeting audio; corrected the existing transcription from context instead | The AI reported the limitation itself and listed the passages to check by ear | Tooling      |
 | 2026-11-28 | Used unsupported `--fail-on-warning` flag for `@redocly/cli` v2 and left an unquoted colon in a YAML description | Caught immediately when running `npm run check:openapi` locally               | Tooling      |
 | 2026-12-01 | Hexa Sort thresholds tuned with a stand-in tray generator that SORT-8 later contradicted | Reviewing the app's domain model (#30) and its test vector | Design |
+| 2026-12-01 | Initial `GET /health` entry in `docs/openapi.yaml` omitted a `4XX` response required by Redocly `recommended-strict` | Caught locally by `npm run check:openapi` | Contract |
 
 - **Impact on productivity and quality:** TODO.
 

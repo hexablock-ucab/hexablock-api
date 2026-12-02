@@ -47,6 +47,8 @@ servers:
     description: Local development server (development and automated testing only)
 
 tags:
+  - name: Health
+    description: Service liveness check (C-24, FR-25).
   - name: Auth
     description: User registration and email/password sign-in issuing Bearer JWTs (FR-20, NFR-06).
   - name: Progress
@@ -57,6 +59,35 @@ tags:
     description: Public level definitions for offline sync (FR-14, FR-23) and ADMIN-only level creation and updates (ADR-0006).
 
 paths:
+  /health:
+    get:
+      operationId: getHealth
+      tags:
+        - Health
+      summary: Check API liveness
+      description: Returns the current liveness status of the API inside the standard FR-25 success envelope.
+      security: []
+      responses:
+        '200':
+          description: Service is healthy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponseEnvelope'
+              examples:
+                healthy:
+                  summary: Healthy API response
+                  value:
+                    success: true
+                    data:
+                      status: ok
+                    meta:
+                      timestamp: '2026-12-01T12:00:00.000Z'
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '500':
+          $ref: '#/components/responses/InternalErrorResponse'
+
   /auth/register:
     post:
       operationId: registerUser
@@ -1376,6 +1407,32 @@ components:
           const: false
         error:
           $ref: '#/components/schemas/ErrorBody'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+
+    # --- Health schemas ---
+    HealthData:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+      properties:
+        status:
+          const: ok
+          description: Liveness status reported by the service.
+
+    HealthResponseEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+        - success
+        - data
+        - meta
+      properties:
+        success:
+          const: true
+        data:
+          $ref: '#/components/schemas/HealthData'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
 
