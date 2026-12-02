@@ -68,7 +68,7 @@ One rotation step for `"hex"` maps `[q, r]` to `[-r, q + r]` (Red Blob Games, *H
 "payload": {
   "goal": 1,
   "tray": { "seed": 1001, "colors": ["red", "cyan", "green"], "stackSize": { "min": 1, "max": 4 } },
-  "moveThresholds": [15, 10]
+  "moveThresholds": [16, 11]
 }
 ```
 
@@ -78,6 +78,24 @@ One rotation step for `"hex"` maps `[q, r]` to `[-r, q + r]` (Red Blob Games, *H
   - `colors`: the colors in play, at least 2, no repeats. Names, not hex codes: the client maps each name to its palette and its glyph (`red`, `orange`, `yellow`, `green`, `cyan`, `violet`, as in the UI mockups).
   - `stackSize`: the number of tiles in each drawn stack, both ends included, at most 9, so that a stack never arrives already holding a block to remove.
 - `moveThresholds`: the two thresholds of SORT-7, the larger first. A won level earns 1 star, +1 for each threshold the moves are ≤ to.
+
+### How the tray draws a stack
+
+The client draws every stack from the level's seed in this order (SORT-8 of the app's `docs/game-rules.md`; the generator is described in the app's `docs/domain-model.md` §9), so a designer can reproduce the stacks of a level without the app:
+
+1. The generator is Mulberry32 (Tommy Ettinger, 2017, CC0) seeded with `tray.seed`: a 32-bit state; each output adds `0x6D2B79F5` to the state and mixes it with three xor-shift-multiply steps.
+2. `nextBelow(bound)`: draw until the output is below `floor(2³² / bound) × bound`, and answer the output modulo `bound`.
+3. A stack: its size is `stackSize.min + nextBelow(max − min + 1)`; then each tile, bottom first, is `colors[nextBelow(colors.length)]`.
+
+Test vector, checked by `tool/test/simulate-sort.test.mjs` and by a test of the app:
+
+| Input | Expected |
+|---|---|
+| seed 0, first five outputs | 1144304738, 1416247, 958946056, 627933444, 2007157716 (state after them: 567894473) |
+| seed 1001, first five outputs | 606341916, 1148489751, 477154826, 1429770400, 2821583145 (state after them: 567895474) |
+| the example above (seed 1001, colors red, cyan, green, sizes 1–4): first three stacks, bottom to top | [red] · [cyan, red, red] · [cyan, red] (state after them: 3599191430) |
+
+`node tool/simulate-sort.mjs` plays every level with this tray and suggests its `moveThresholds` ([`levels/README.md`](../levels/README.md#hexa-sort)).
 
 ## Rules JSON Schema cannot check
 

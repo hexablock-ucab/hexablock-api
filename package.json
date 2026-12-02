@@ -8,6 +8,7 @@
     "check:test-names": "node tool/check-test-names.mjs",
     "check:coverage": "node tool/check-coverage.mjs",
     "check:levels": "node tool/check-levels.mjs",
+    "simulate:sort": "node tool/simulate-sort.mjs",
     "check:openapi": "redocly lint docs/openapi.yaml"
   },
   "devDependencies": {
