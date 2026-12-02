@@ -71,7 +71,7 @@ git diff <app-branch>:docs/requirements.md -- docs/requirements.md   # S1, once 
 
 ## Open questions
 
-- The source column of C-32 says "design decision", a value the legend of `docs/requirements.md` does not define. The text is kept as decided; adding the value to the legend needs the same change in both repositories.
+- None.
 
 ## Next step
 
@@ -87,3 +87,5 @@ Append-only. User prompts verbatim, decisions with who decided, delegations, ver
 - 2026-12-01 — Agent decision: ADR number 0009, because 0007 and 0008 are taken by the open pull requests #28 and #26. Pact stays on top of the `openapi.yaml` examples, as ADR-0002 allows, not instead of them.
 - 2026-12-01 — Review of the open pull requests: #25 is merged; #26 and #28 do not contradict these decisions; #27 does (its modeling rules exclude aggregates and its spec S1 forbids the word), so it gets review comments.
 - 2026-12-01 — Agent: opened #29 (not merged); posted a review with three comments in Spanish on #27 (`docs/domain-model.md` lines 19 and 24, `odd/tasks/0007-data-model.md` line 24). The paired app pull request does not exist yet (T7).
+- 2026-12-01 — Eduard Velasco (prompt): "okey eso de c-32 que accion hay que tomar?"
+- 2026-12-01 — Agent: the legend of `docs/requirements.md` (on `main`) defines *derived* for a choice the team makes where the assignment leaves it open, and has no "design decision" value. C-32's source column is now `derived (app ADR-0010, api ADR-0009)`; the row text is unchanged. The paired app pull request must copy the file as is.
