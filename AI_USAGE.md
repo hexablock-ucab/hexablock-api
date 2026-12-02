@@ -49,6 +49,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-11-25               | [Domain model rules without DDD](#2026-11-25--domain-model-rules-without-ddd-docs-no-task-document)                                                                                                         |
 | 2026-11-28               | [Level fixes from the review of #19 and #20](#2026-11-28--level-fixes-from-the-review-of-19-and-20-oddtasks0004-level-checkmd)                                                                              |
 | 2026-11-28               | [OpenAPI 3.1 contract and CI validator (D5)](#2026-11-28--openapi-31-contract-and-ci-validator-d5-oddtasks0006-openapi-contractmd-pr-25)                                                                    |
+| 2026-12-01               | [Client without value objects, tactical DDD in the API and the test rules](#2026-12-01--client-without-value-objects-tactical-ddd-in-the-api-and-the-test-rules-oddtasks0008-client-without-value-objectsmd-pr-29) |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
 
@@ -223,6 +224,18 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   - Redocly's `no-invalid-media-type-examples` rule injects synthetic `unevaluatedProperties: false` into JSON Schema 2020-12 `if/then` branches inside `level.schema.json` — caught by `npm run check:openapi`; fixed by setting `allowAdditionalProperties: true` in `redocly.yaml` (while keeping explicit `additionalProperties: false` in every schema).
 - **Verification:** `npm run check:openapi` (`docs/openapi.yaml` valid in 63 ms, 0 errors, 0 warnings), `node tool/check-architecture.mjs` (OK), `node tool/check-test-names.mjs` (OK), `node tool/check-levels.mjs` (27 valid files, 10 invalid fixtures rejected).
 - **Lessons:** Referencing `docs/schemas/level.schema.json` directly via `$ref` keeps a single source of truth for levels and immediately surfaces JSON Schema 2020-12 / OpenAPI 3.1 tooling interactions in CI before any backend code is written.
+
+### 2026-12-01 — Client without value objects, tactical DDD in the API and the test rules ([odd/tasks/0008-client-without-value-objects.md](odd/tasks/0008-client-without-value-objects.md), PR #29)
+
+- **Author:** Eduard Velasco
+- **Tool / model:** Claude Code (VS Code extension), model Claude Opus 5.5; context7 for the PGlite, Prisma and Pact JS documentation.
+- **Task:** Apply the team's decisions of 2026-12-01: new text of C-17, C-19a and C-32 (identical in both repositories), an ADR for tactical DDD without strategic DDD in the API (C-32), and the test rules of `AGENTS.md` §5 (C-23, C-24, C-26).
+- **Prompts:** the original prompt is recorded verbatim in the task log. Faithful paraphrase (original in Spanish): "Read the decisions file of 2026-12-01, the API sections of the pull-request review and the test audit, and §3.2, §3.5, §3.6 and §5.2 of the assignment. On branch `feat/client-without-value-objects`, change C-17, C-19a and C-32 with the exact text; write a Proposed ADR for tactical DDD without strategic DDD that explains how it coexists with #23; write the test rules (Test → Testing API → Object Mother, AAA, option B doubles, in-memory database with Prisma and PostgreSQL decided and justified, endpoint tests with the `gameId` filter, Pact, TDD). Do not touch other people's branches; comment in Spanish where they conflict. Open the pull request without merging."
+- **Result:** the three requirement rows and a revision-history line; ADR-0009; `AGENTS.md` §4 (aggregates, one repository per aggregate, identity references, value objects where they add a rule) and §5 (rewritten); the stereotypes of `docs/diagrams/README.md`; the domain checklist of the architecture reviewer; the domain-model placement and the test summary in the README; review comments on #27.
+- **Team modifications:** the decisions (value objects, DDD scope, option B) are Eduard's, written before the session. The AI chose PGlite for the in-memory database because the prompt delegated that choice; the team confirms it in the review of this pull request. TODO(team): record any change the review makes before merging.
+- **Errors and corrections:** none detected in this change.
+- **Verification:** every requirement row was compared with the text of the decision; `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/check-levels.mjs` and `node --test "tool/test/*.test.mjs"` pass. `npm run check:openapi` fails locally on a file this change does not touch: with no lockfile, npm installs `@redocly/cli` 2.86.0, which reports two errors in `docs/openapi.yaml` that the version CI used for `main` did not report.
+- **Lessons:** a rule that names its requirement makes a later change of that requirement easy to trace. The #23 rules survived almost whole because each one had its own reason.
 
 ## Critical evaluation
 
