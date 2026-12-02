@@ -57,6 +57,7 @@ Placements that are not obvious:
 - **Domain errors to HTTP:** one exception filter in `src/shared/interface-adapters` maps domain errors to status codes; the domain knows nothing about HTTP (ADR-0004).
 - **Repository implementations and the ORM client:** the Prisma schema and client live in `src/shared/frameworks`; each module's repositories, in its `interface-adapters/`, convert Prisma models to domain objects and back (ADR-0002).
 - **Who changes levels:** only a user with the ADMIN role, checked by the authorization aspect ([ADR-0006](docs/adr/0006-admin-only-level-changes.md)).
+- **Domain model:** tactical DDD without strategic DDD ([ADR-0009](docs/adr/0009-tactical-ddd-in-the-api-domain.md)). Three aggregates (`UserAccount`, `PlayerProgress`, `LevelDefinition`), each changed only through its root and stored by its own repository; value objects where a concept has a rule of its own. The leaderboards are queries over the stored progress, not aggregates.
 
 ## API Overview
 
@@ -100,7 +101,16 @@ After cloning, run `npm install` once to install the git hooks (commit message a
 
 ## Running Tests
 
-> TODO (task 0001).
+> TODO (task 0001): the commands.
+
+The backend is test-driven. Every test is named `should_<expected_result>_when_<condition>` and has Arrange – Act – Assert blocks. Each test reads as a story through a Testing API, and Object Mothers build the domain objects:
+
+- **Unit:** aggregates through their roots, and use cases with every port replaced by an in-memory fake. Tests check the saved state, not the calls.
+- **Integration:** use cases with the real repositories on PostgreSQL in memory (PGlite), created by the production migrations.
+- **Endpoints:** `supertest` against the running API, including the `gameId` filter, validation errors and authorization.
+- **Contract:** the examples of `docs/openapi.yaml`, and the client's Pact verified by the API.
+
+The full rules are in [AGENTS.md §5](AGENTS.md#5-tests).
 
 ## Deployment
 
