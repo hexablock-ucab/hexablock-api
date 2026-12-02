@@ -37,7 +37,12 @@ describe('Health and OpenAPI endpoints (e2e)', () => {
 
     await api.whenGetRequestIsSentTo('/api/docs-json');
 
-    api.thenOpenApiDocumentContainsContractPaths(['/health', '/auth/register', '/levels']);
+    api.thenOpenApiDocumentContainsContractPaths([
+      '/health',
+      '/health/ready',
+      '/auth/register',
+      '/levels',
+    ]);
   });
 
   it('should_return_error_envelope_when_route_does_not_exist', async () => {

@@ -19,8 +19,8 @@ if (!document || typeof document !== 'object' || !document.openapi || !document.
   process.exit(1);
 }
 
-if (!document.paths['/health']) {
-  console.error('Expected /health path to be present in docs/openapi.yaml.');
+if (!document.paths['/health'] || !document.paths['/health/ready']) {
+  console.error('Expected /health and /health/ready paths to be present in docs/openapi.yaml.');
   process.exit(1);
 }
 

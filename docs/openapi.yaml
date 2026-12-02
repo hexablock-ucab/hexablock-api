@@ -18,7 +18,7 @@ info:
     Every endpoint uses one of two consistent JSON envelopes:
     - **Success (`200`, `201`)**: `{ "success": true, "data": ..., "meta": { "timestamp": "...", "pagination"?: ... } }`,
       assembled by a single global response interceptor in layer 3.
-    - **Error (`400`, `401`, `403`, `404`, `409`, `500`)**: `{ "success": false, "error": { "code": "...", "message": "...", "details": [...] }, "meta": { "timestamp": "..." } }`,
+    - **Error (`400`, `401`, `403`, `404`, `409`, `500`, `503`)**: `{ "success": false, "error": { "code": "...", "message": "...", "details": [...] }, "meta": { "timestamp": "..." } }`,
       assembled by a single global exception filter in layer 3 from domain and application errors.
 
     ### Authentication and authorization (FR-20, ADR-0006, C-08, NFR-06)
@@ -48,7 +48,7 @@ servers:
 
 tags:
   - name: Health
-    description: Service liveness check (C-24, FR-25).
+    description: Service liveness and readiness probes (C-24, FR-25, ADR-0007).
   - name: Auth
     description: User registration and email/password sign-in issuing Bearer JWTs (FR-20, NFR-06).
   - name: Progress
@@ -65,7 +65,9 @@ paths:
       tags:
         - Health
       summary: Check API liveness
-      description: Returns the current liveness status of the API inside the standard FR-25 success envelope.
+      description: |
+        Returns the current liveness status of the API inside the standard FR-25 success envelope.
+        Performs no database query so uptime probes and keep-alive monitors do not consume database compute (ADR-0007).
       security: []
       responses:
         '200':
@@ -83,10 +85,38 @@ paths:
                       status: ok
                     meta:
                       timestamp: '2026-12-01T12:00:00.000Z'
-        '400':
-          $ref: '#/components/responses/ValidationErrorResponse'
         '500':
           $ref: '#/components/responses/InternalErrorResponse'
+
+  /health/ready:
+    get:
+      operationId: getReadiness
+      tags:
+        - Health
+      summary: Check API and database readiness
+      description: |
+        On-demand readiness probe that verifies PostgreSQL connectivity (`SELECT 1`, ADR-0007).
+        Contract-first definition (ADR-0004); the database probe is implemented with Prisma in `feat/database-prisma`.
+      security: []
+      responses:
+        '200':
+          description: Service and database are ready.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadinessResponseEnvelope'
+              examples:
+                ready:
+                  summary: Ready API response
+                  value:
+                    success: true
+                    data:
+                      status: ready
+                      database: up
+                    meta:
+                      timestamp: '2026-12-01T12:00:00.000Z'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableResponse'
 
   /auth/register:
     post:
@@ -1229,6 +1259,23 @@ components:
                   details: []
                 meta:
                   timestamp: '2026-11-28T18:00:00.000Z'
+    ServiceUnavailableResponse:
+      description: Service dependency (such as PostgreSQL) is currently unavailable (ADR-0007).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponseEnvelope'
+          examples:
+            serviceUnavailable:
+              summary: Database unreachable
+              value:
+                success: false
+                error:
+                  code: SERVICE_UNAVAILABLE
+                  message: Database connection unavailable
+                  details: []
+                meta:
+                  timestamp: '2026-12-01T12:00:00.000Z'
 
   schemas:
     # --- Value object boundary schemas (C-32) ---
@@ -1361,6 +1408,7 @@ components:
         - USERNAME_TAKEN
         - LEVEL_ALREADY_EXISTS
         - LEVEL_VERSION_NOT_GREATER
+        - SERVICE_UNAVAILABLE
         - INTERNAL_ERROR
       description: Stable machine-readable error code mapped from domain and application errors.
 
@@ -1433,6 +1481,35 @@ components:
           const: true
         data:
           $ref: '#/components/schemas/HealthData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+
+    ReadinessData:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+        - database
+      properties:
+        status:
+          const: ready
+          description: Readiness status reported when all required dependencies are reachable.
+        database:
+          const: up
+          description: Database connectivity status verified by the readiness check.
+
+    ReadinessResponseEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+        - success
+        - data
+        - meta
+      properties:
+        success:
+          const: true
+        data:
+          $ref: '#/components/schemas/ReadinessData'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
 

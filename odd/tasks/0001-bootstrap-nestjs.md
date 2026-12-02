@@ -1,8 +1,8 @@
 # 0001 — Bootstrap NestJS on the module-first Clean Architecture folders and quality gates
 
-- **Status:** Ready for PR — all local checks green
+- **Status:** In review — PR #31 review comments addressed, all local checks green
 - **Owner:** Ali Dahouk
-- **Branch / PR:** `chore/bootstrap-nestjs` · # (pending PR)
+- **Branch / PR:** `chore/bootstrap-nestjs` · #31
 - **Requirements:** C-02, C-05, C-13, C-23, C-24, FR-24, NFR-03
 - **ADRs:** 0002 (NestJS, Prisma), 0003 (modules first, layer folders inside, architecture check), 0004 (contract first, `/api/v1`)
 
@@ -72,9 +72,9 @@ node --test "tool/test/*.test.mjs"
 |---|---|---|
 | S1 | `src/shared/{domain,application,interface-adapters,frameworks}` created; `node tool/check-architecture.mjs` → `Architecture rules OK (4 of 5 rules applied; the rest wait for their folders).` | PASS |
 | S2 | Temporary `import { Injectable } from '@nestjs/common';` added to `src/shared/domain/health-status.ts`; `node tool/check-architecture.mjs` exited `1` reporting `src/shared/domain/health-status.ts:1  [domain-is-framework-free] The domain must not depend on NestJS.`; removed afterwards and check returned exit `0`. | PASS |
-| S3 | `GET /api/v1/health` returns `200` with FR-25 envelope `{ "success": true, "data": { "status": "ok" }, "meta": { "timestamp": "..." } }` aligned with `docs/openapi.yaml`. Unit (`test/unit/shared/health.spec.ts`, 3 tests) and e2e (`test/e2e/health.e2e-spec.ts`, 4 tests) pass; `node tool/check-test-names.mjs` → `Test names OK (7 tests checked).`; `node tool/check-coverage.mjs` → `src/shared/domain 100.0%`, `src/shared/application 100.0%`. | PASS |
+| S3 | `GET /api/v1/health` returns `200` with FR-25 envelope `{ "success": true, "data": { "status": "ok" }, "meta": { "timestamp": "..." } }` directly from `HealthController` (no artificial domain/use-case wrapper, per PR #31 review). Unit (`test/unit/shared/domain-error.spec.ts`, 2 tests covering `DomainError`) and e2e (`test/e2e/health.e2e-spec.ts`, 4 tests) pass; `node tool/check-test-names.mjs` → `Test names OK (6 tests checked).`; `node tool/check-coverage.mjs` → `src/shared/domain 100.0%`. | PASS |
 | S4 | `lint`, `format:check`, `build`, `test`, `test:e2e` configured; ESLint (`--max-warnings=0`), Prettier (`format:check` + lefthook `pre-commit`), `nest build`, `npm ci` all pass locally (CI runs on PR push). | PASS |
-| S5 | Swagger UI served at `/api/docs` (and `/api/docs-json` verified in e2e to expose `/health`, `/auth/register`, `/levels`) directly from contract-first `docs/openapi.yaml`; `npm run openapi:export` writes validated spec to `dist/openapi.yaml` (`Exported OpenAPI 3.1.0 (9 paths) to dist/openapi.yaml.`); `npm run check:openapi` passes with 0 errors. | PASS |
+| S5 | Swagger UI served at `/api/docs` (and `/api/docs-json` verified in e2e to expose `/health`, `/health/ready`, `/auth/register`, `/levels`) directly from contract-first `docs/openapi.yaml`; `GET /health` omits synthetic `400` and `GET /health/ready` is documented per ADR-0007 (`200` + `503 SERVICE_UNAVAILABLE`); `npm run openapi:export` writes validated spec to `dist/openapi.yaml` (`Exported OpenAPI 3.1.0 (10 paths) to dist/openapi.yaml.`); `npm run check:openapi` passes with 0 errors. | PASS |
 | S6 | `README.md` *Getting Started* and *Running Tests* record Node.js `v22.23.2` (`>=22`) and npm `10.9.8`; `package-lock.json` generated and verified with `npm ci`. | PASS |
 | S7 | Both `jest.config.mjs` and `test/jest-e2e.json` set `passWithNoTests: false` (`npx jest --testPathPattern=nonexistent` exited `1` with `No tests found, exiting with code 1`) and print suite/test counts; `tool/check-test-names.mjs` and `tool/check-coverage.mjs` fail with exit `1` when `src/` exists and 0 tests/coverage exist (covered by 3 new tests in `tool/test/`, 24/24 tool tests pass). | PASS |
 
@@ -91,3 +91,4 @@ Open the pull request from `chore/bootstrap-nestjs` into `main` and confirm CI p
 - 2026-10-28 — Eduard Velasco with Claude Code (setup): task drafted as the first task of the repository.
 - 2026-11-25 — Eduard Velasco with Claude Code (task 0005): the wait for the ADRs removed; folders updated to the module-first layout of ADR-0003.
 - 2026-12-01 — Ali Dahouk with Antigravity (Gemini 4 Neon): scaffolded NestJS with strict TypeScript, ESLint, Prettier, lefthook `pre-commit`, `src/shared/` 4-layer Clean Architecture, FR-25 success/error envelopes, `GET /api/v1/health`, contract-first Swagger UI at `/api/docs`, `openapi:export`, unit & e2e tests, S7 zero-test guardrails, and verified all quality gates (including S2 proof).
+- 2026-12-02 — Ali Dahouk with Antigravity (Gemini 4 Neon): addressed Eduard's PR #31 review — removed `HealthStatus`, `CheckHealthUseCase`, and `HealthService` (health is an infrastructure probe, not domain/application logic), simplified `HealthController` to return `{ status: 'ok' }` directly, replaced health unit tests with `DomainError` unit tests (`src/shared/domain` 100% coverage), removed synthetic `400` from `GET /health`, added contract-first `GET /health/ready` (`200` + `503 SERVICE_UNAVAILABLE` per ADR-0007, implemented in `feat/database-prisma`), disabled Redocly's `operation-4xx-response` for parameterless probes, and re-verified all checks.

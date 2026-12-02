@@ -1,22 +1,13 @@
-import { Controller, Get, Inject } from '@nestjs/common';
-import { CheckHealthUseCase } from '../../application/ports/check-health.use-case';
-import { HealthState } from '../../domain/health-status';
-import { CHECK_HEALTH_USE_CASE } from '../tokens';
+import { Controller, Get } from '@nestjs/common';
 
 export interface HealthResponseDto {
-  readonly status: HealthState;
+  readonly status: 'ok';
 }
 
 @Controller('health')
 export class HealthController {
-  constructor(
-    @Inject(CHECK_HEALTH_USE_CASE)
-    private readonly checkHealth: CheckHealthUseCase,
-  ) {}
-
   @Get()
-  public async getHealth(): Promise<HealthResponseDto> {
-    const health = await this.checkHealth.execute();
-    return { status: health.value };
+  public getHealth(): HealthResponseDto {
+    return { status: 'ok' };
   }
 }
