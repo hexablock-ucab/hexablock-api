@@ -15,7 +15,7 @@ Every class in the class diagram shows its layer with a color and a shape, follo
 
 | Layer | Color | Mark | Contents |
 |---|---|---|---|
-| Domain (entities) | Yellow | Triangle | Entities, value objects, level-schema validators |
+| Domain (entities) | Yellow | Triangle | Aggregate roots, entities, value objects, level-schema validators |
 | Application (use cases) | Purple | Square | Services that implement the use cases |
 | Ports | Green | — | Interfaces: input (driving) ports on the left, output (driven) ports on the right |
 | Infrastructure (interface adapters, frameworks and drivers) | Blue | Circle | View models, controllers, repository implementations, adapters to external services |
@@ -24,7 +24,9 @@ The Clean layers diagram keeps the four rings the assignment requires (§3.4); t
 
 ## Stereotypes and UML style
 
-- **Domain classes** carry one of two stereotypes, taken from `docs/domain-model.md`: `«Value Object»` or `«Entity»` (a class with identity). There are no aggregate, domain service, repository, factory or domain event stereotypes: a repository is an `«interface»` (the port) plus its `«Adapter»`, and a factory is named as a pattern in its note.
+- **Domain classes** carry one of three stereotypes, taken from `docs/domain-model.md` (tactical DDD, ADR-0009): `«Aggregate Root»`, `«Entity»` (a class with identity inside an aggregate) or `«Value Object»`. There are no domain service, domain event or factory stereotypes, because the model has none (a factory method is named as a pattern in its note).
+- **Aggregates:** the root owns the parts of its aggregate by composition (filled diamond). A reference to another aggregate is an attribute that holds its identity (`- userId: UserId {readOnly}`), with no association line to the other root.
+- **Repositories:** one per aggregate. The port is an `«interface»` named after its aggregate (`ProgressRepository`), with a `«use»` dependency to its aggregate root; the adapter carries `«Adapter»` and realizes the port.
 - **Other classes** keep their architectural role: `«interface»` for ports, and `«Use Case»`, `«Adapter»`, `«DTO»`, `«Mapper»` or `«Presenter»` where the name does not make it obvious.
 - **GoF patterns** are named in a note attached to the participating classes (pattern and role, for example "Strategy: concrete strategy"), so they do not mix with the stereotypes.
 - **Notation:** standard UML 2.5 class diagram notation.
