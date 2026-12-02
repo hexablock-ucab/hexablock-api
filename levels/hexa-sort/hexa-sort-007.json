@@ -3,7 +3,7 @@
   "gameId": "hexa-sort",
   "levelId": "hexa-sort-007",
   "number": 7,
-  "version": 1,
+  "version": 2,
   "difficulty": 4,
   "board": {
     "topology": "hex",
@@ -13,12 +13,12 @@
     }
   },
   "payload": {
-    "goal": 5,
+    "goal": 3,
     "tray": {
-      "seed": 1007,
+      "seed": 1702,
       "colors": ["red", "cyan", "green", "yellow", "violet"],
-      "stackSize": { "min": 3, "max": 6 }
+      "stackSize": { "min": 2, "max": 4 }
     },
-    "moveThresholds": [30, 21]
+    "moveThresholds": [41, 28]
   }
 }
