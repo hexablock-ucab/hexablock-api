@@ -48,6 +48,7 @@ package "levels module" #E8F5E9 {
     --
     * name : VARCHAR(64)
     * progress_mode : VARCHAR(16) = 'ENDLESS' | 'LEVELS'
+    * stats_config : JSONB
   }
 
   entity "levels" as levels {
@@ -66,21 +67,27 @@ package "progress module" #E3F2FD {
     * user_id : UUID <<PK, FK>>
     * game_id : VARCHAR(32) <<PK, FK>>
     --
-    * high_score : INTEGER
-    * high_score_at : TIMESTAMPTZ(3)
+    * stats : JSONB
+    * achieved_at : TIMESTAMPTZ(3)
+    * updated_at : TIMESTAMPTZ(3)
   }
 
   entity "level_progress" as level_progress {
     * user_id : UUID <<PK, FK>>
     * level_id : VARCHAR(64) <<PK, FK>>
     --
-    * stars : SMALLINT
-    * moves : INTEGER
-    elapsed_seconds : INTEGER
-    score : INTEGER
+    * stats : JSONB
     * achieved_at : TIMESTAMPTZ(3)
+    * updated_at : TIMESTAMPTZ(3)
   }
 }
+
+note right of games
+  stats_config (P-1): allowed stat keys,
+  value bounds, RANK-1 rankingOrder,
+  mergeTieBreakers and RANK-3
+  globalRankingOrder per variant.
+end note
 
 note right of levels
   definition = the level document,
@@ -93,19 +100,23 @@ note right of levels
 end note
 
 note bottom of game_progress
-  Endless variants only (high score, RANK-1).
-  Index: (game_id, high_score DESC, high_score_at, user_id).
+  Endless variants only (P-1 key-value stats, RANK-1).
+  e.g. stats = {"score": 4250} (hexa-lines, hexa-merge).
+  Expression index: (game_id, (stats->>'score')::int DESC,
+  achieved_at, user_id).
 end note
 
 note bottom of level_progress
   Best result per user and level (RANK-2); a row means completed.
-  elapsed_seconds: Hexa Fit only. score: Hexa Sort only (informative).
-  Index: (level_id, stars DESC, moves, elapsed_seconds,
+  P-1 key-value stats: {"stars", "moves", "seconds"} (hexa-fit)
+  or {"stars", "moves", "score"?} (hexa-sort).
+  Expression index: (level_id, (stats->>'stars')::int DESC,
+  (stats->>'moves')::int, (stats->>'seconds')::int NULLS LAST,
   achieved_at, user_id). RANK-3 aggregates these rows.
 end note
 
 games ||--o{ levels : "has"
-games ||--o{ game_progress : "high scores of"
+games ||--o{ game_progress : "endless results of"
 users ||--o{ game_progress : "holds"
 users ||--o{ level_progress : "holds"
 levels ||--o{ level_progress : "best results on"

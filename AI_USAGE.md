@@ -54,6 +54,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-11-28               | [Cloud deployment provider ADR, D11](#2026-11-28--cloud-deployment-provider-adr-d11-docs-no-task-document-pr-28)                                                                                            |
 | 2026-12-01               | [Hexa Sort levels retuned with the SORT-8 tray](#2026-12-01--hexa-sort-levels-retuned-with-the-sort-8-tray-oddtasks0003-hand-designed-levelsmd) |
 | 2026-12-01               | [Client without value objects, tactical DDD in the API and the test rules](#2026-12-01--client-without-value-objects-tactical-ddd-in-the-api-and-the-test-rules-oddtasks0008-client-without-value-objectsmd-pr-29) |
+| 2026-12-03               | [Generic key-value result statistics (P-1) across OpenAPI, domain model and ER diagram](#2026-12-03--generic-key-value-result-statistics-p-1-across-openapi-domain-model-and-er-diagram-oddtasks0009-openapi-key-value-statsmd) |
 | 2026-12-02               | [Pre-delivery documentation cleanup across ADRs, UML rules, README and AI usage log](#2026-12-02--pre-delivery-documentation-cleanup-across-adrs-uml-rules-readme-and-ai-usage-log-docs-no-task-document) |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
@@ -289,6 +290,18 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** every requirement row was compared with the text of the decision; `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/check-levels.mjs` and `node --test "tool/test/*.test.mjs"` pass. `npm run check:openapi` fails locally on a file this change does not touch: with no lockfile, npm installs `@redocly/cli` 2.86.0, which reports two errors in `docs/openapi.yaml` that the version CI used for `main` did not report.
 - **Lessons:** a rule that names its requirement makes a later change of that requirement easy to trace. The #23 rules survived almost whole because each one had its own reason.
 
+### 2026-12-03 — Generic key-value result statistics (P-1) across OpenAPI, domain model and ER diagram ([odd/tasks/0009-openapi-key-value-stats.md](odd/tasks/0009-openapi-key-value-stats.md))
+
+- **Author:** Ali Dahouk
+- **Tool / model:** Antigravity (Google), model Gemini 4 Neon.
+- **Task:** Apply decision P-1 (generic key → integer `stats` maps aligned with `hexablock-app`) across `docs/openapi.yaml`, `docs/domain-model.md`, and `docs/diagrams/er-diagram.puml`, and record the change in `odd/tasks/0009-openapi-key-value-stats.md` (C-22, C-32, C-33, FR-12, FR-13, FR-21, FR-22, FR-25, NFR-01, NFR-02).
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "Work in `hexablock-api` on branch `docs/openapi-key-value-stats` to apply decision P-1 (generic key → value `stats` aligned with `hexablock-app`) across `docs/openapi.yaml`, `docs/domain-model.md`, and `docs/diagrams/er-diagram.puml`, create `odd/tasks/0009-openapi-key-value-stats.md`, append a row to `AI_USAGE.md` without reformatting earlier rows, run `npm run check:openapi` and the `tool/check-*.mjs` scripts, and leave changes uncommitted with an exact Conventional Commits command."
+- **Result:** Replaced fixed stat fields in `docs/openapi.yaml` with `StatsMap` (`stats`) + `achievedAt` across `LevelProgressItem`, `EndlessGameProgress`, `LevelBasedGameProgress`, `SyncProgressRequest`, `EndlessLeaderboardEntry`, `LevelBasedGlobalLeaderboardEntry` (keeping structural `levelsCompleted` so `GlobalLeaderboardEntry`'s `oneOf` stays unambiguous), and `LevelLeaderboardEntry`, with updated examples for all four variants (`hexa-lines`, `hexa-merge`, `hexa-fit`, `hexa-sort`) and `PlayerProgress.mergeWith` + `stats_config` ranking descriptions; updated `docs/domain-model.md` (`VariantStatsConfig`, `ResultStats`, `GameResult`, `LevelResult`, `games.stats_config`, JSONB `stats` + `achieved_at` + `updated_at` in `game_progress`/`level_progress`, JSONB leaderboard SQL and expression indexes); synchronized `docs/diagrams/er-diagram.puml`; created `odd/tasks/0009-openapi-key-value-stats.md`.
+- **Team modifications:** Pending review in the pull request on `docs/openapi-key-value-stats` (including re-exporting `docs/diagrams/er-diagram.png`).
+- **Errors and corrections:** None detected during verification. Preserved `levelId` on `LevelProgressItem` (matching `level_progress` PK and `hexablock-app`) rather than introducing a non-existent `levelNumber` field.
+- **Verification:** `npm run check:openapi` (valid, 0 errors, 0 warnings), `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, and `node tool/check-levels.mjs`.
+- **Lessons:** Keeping `levelsCompleted` as a structural field on `LevelBasedGlobalLeaderboardEntry` keeps `GlobalLeaderboardEntry`'s OpenAPI 3.1 `oneOf` unambiguous while moving all variant-specific metrics into `stats` and parameterizing `RANK-1`..`RANK-3` through `games.stats_config`.
 ### 2026-12-02 — Pre-delivery documentation cleanup across ADRs, UML rules, README and AI usage log (docs; no task document)
 
 - **Author:** Ali Dahouk
