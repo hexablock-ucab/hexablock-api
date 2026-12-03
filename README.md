@@ -7,7 +7,7 @@
 > Semester project — _Desarrollo de Software_, Universidad Católica Andrés Bello (UCAB), 2026-2.
 > Team: Valentina Maza · Ali Dahouk · Eduard Velasco — see [Team](#team).
 
-> **Project status:** foundation stage. Requirements, architecture decisions (_Accepted_ once the three members agree in [#22](https://github.com/hexablock-ucab/hexablock-api/pull/22)) and quality gates are in place; development starts with the NestJS scaffold (task 0001). Sections marked _TODO_ are filled as the work lands.
+> **Project status:** design and contract baseline stage. Requirements, OpenAPI 3.1 contract, domain/data model (`docs/domain-model.md` and `docs/diagrams/er-diagram.png`), core ADRs (`Accepted`: ADR-0001 to ADR-0006, ADR-0009; `Proposed`: ADR-0007, ADR-0008), and CI quality gates are in place; backend implementation starts with the NestJS scaffold (task 0001). Sections marked _TODO_ are filled as the implementation lands.
 
 ## Description
 
@@ -22,13 +22,13 @@ Stack: NestJS, TypeScript, PostgreSQL with Prisma, and Argon2id for passwords ([
 | [docs/requirements.md](docs/requirements.md) | Requirement catalog: constraints, functional and non-functional requirements with stable IDs |
 | [docs/adr/](docs/adr/)                       | Architecture Decision Records                                                                |
 | [docs/openapi.yaml](docs/openapi.yaml)       | The OpenAPI 3.1 API contract (base path `/api/v1`, validated in CI)                          |
-| [docs/diagrams/](docs/diagrams/)             | Class and Clean layers diagrams (image and editable source)                                  |
+| [docs/diagrams/](docs/diagrams/)             | ER diagram ([er-diagram.png](docs/diagrams/er-diagram.png), [er-diagram.puml](docs/diagrams/er-diagram.puml)) and UML rules; class and Clean layers diagrams under construction |
 | [odd/](odd/)                                 | One document per substantial task: specs, verification and log                               |
 | [AGENTS.md](AGENTS.md)                       | Rules every contributor and AI agent follows                                                 |
 
 ## Architecture
 
-> TODO: embed `docs/diagrams/clean-architecture.png` and explain each layer.
+> **Diagrams:** the PostgreSQL entity-relationship diagram ([er-diagram.png](docs/diagrams/er-diagram.png)) is available in [docs/diagrams/](docs/diagrams/). The Clean Architecture layers and class diagrams are under construction and will be added as the NestJS modules are implemented.
 
 Clean Architecture (Martin, 2017) inside NestJS, organized by module first and by layer inside each module ([ADR-0003](docs/adr/0003-clean-architecture-in-nestjs.md)). The framework, the database and HTTP stay in the two outer layers. One deployable service with three business modules (C-29):
 

@@ -30,9 +30,19 @@ info:
     - Roles are assigned exclusively by the server (NFR-06d). Only `ADMIN` users may create (`POST`)
       or update (`PUT`) levels; role checks are enforced by the authorization aspect (C-08, ADR-0006).
 
+    ### Generic result statistics (decision P-1)
+    Progress and leaderboard records exchange variant metrics as a generic key-to-integer map
+    (`stats`) paired with a UTC `achievedAt` timestamp. The API stores and returns `stats`
+    without coupling endpoints or database columns to variant-specific fields; each variant's
+    catalog configuration (`stats_config`) validates allowed keys and value bounds and defines
+    the `RANK-1` and `RANK-3` comparison order. Built-in keys:
+    - `hexa-lines`, `hexa-merge` (`ENDLESS`): `score`
+    - `hexa-fit` (`LEVELS`): `stars`, `moves`, `seconds`
+    - `hexa-sort` (`LEVELS`): `stars`, `moves`, optional `score` (informative, SCORE-1)
+
     ### Client timestamps and clock skew (RANK-1)
-    Client-reported timestamps (`highScoreAt`, `achievedAt`) more than **5 minutes (300 seconds)**
-    ahead of the server clock are rejected with `400 VALIDATION_ERROR`.
+    Client-reported timestamps (`achievedAt`) more than **5 minutes (300 seconds)** ahead of
+    the server clock are rejected with `400 VALIDATION_ERROR`.
   contact:
     name: HexaBlock Suite Team
     url: https://github.com/hexablock-ucab/hexablock-api
@@ -298,6 +308,8 @@ paths:
       summary: Get the signed-in user's progress
       description: |
         Returns the authenticated user's stored progress, one entry per `gameId` (FR-21).
+        Each result carries its variant metrics in a generic key-to-integer `stats` map paired
+        with its UTC `achievedAt` timestamp (decision P-1).
         When `gameId` is omitted, returns all variants for which the user has progress.
         When `gameId` is provided, returns an array with that variant's progress entry (or an empty
         array if the user has no recorded progress for that variant yet).
@@ -321,16 +333,27 @@ paths:
                       progress:
                         - gameId: hexa-lines
                           progressMode: ENDLESS
-                          highScore: 4250
-                          highScoreAt: '2026-11-27T15:30:00.000Z'
+                          stats:
+                            score: 4250
+                          achievedAt: '2026-11-27T15:30:00.000Z'
                         - gameId: hexa-fit
                           progressMode: LEVELS
                           levels:
                             - levelId: hexa-fit-001
-                              stars: 3
-                              moves: 4
-                              seconds: 22
+                              stats:
+                                stars: 3
+                                moves: 4
+                                seconds: 22
                               achievedAt: '2026-11-28T16:10:00.000Z'
+                        - gameId: hexa-sort
+                          progressMode: LEVELS
+                          levels:
+                            - levelId: hexa-sort-001
+                              stats:
+                                stars: 3
+                                moves: 10
+                                score: 130
+                              achievedAt: '2026-11-28T16:25:00.000Z'
                     meta:
                       timestamp: '2026-11-28T18:00:00.000Z'
         '400':
@@ -353,22 +376,37 @@ paths:
         and returns the merged result (FR-12, FR-21, ADR-0004). The client stores the returned
         result as its new local truth.
 
-        ### Merge rules (`ProgressMerger`, commutative and idempotent)
+        The API stores and returns variant metrics generically as a key-to-integer `stats` map
+        (decision P-1) without coupling the contract or tables to variant-specific columns. Allowed
+        keys, value bounds, and tie-breaking order are read from the variant's catalog
+        configuration (`stats_config`).
+
+        ### Merge rules (`PlayerProgress.mergeWith`, commutative and idempotent)
         - **Endless variants (`ENDLESS`: `hexa-lines`, `hexa-merge`):**
-          - Accepts `highScore` and `highScoreAt` together (or neither to pull stored progress).
+          - Accepts `stats` and `achievedAt` together (or neither for a pull-only sync that returns
+            stored progress).
           - Rejects `levels` with `400 VALIDATION_ERROR`.
-          - Keeps the higher `highScore`; on a tie, keeps the earlier `highScoreAt` (RANK-1).
+          - Validates `stats` against the variant's `stats_config` (`score` ≥ 0 for `hexa-lines`
+            and `hexa-merge`; unknown keys are rejected with `400 VALIDATION_ERROR`).
+          - Keeps the better result according to the variant's configured `RANK-1` order
+            (`score` DESC for `hexa-lines` and `hexa-merge`), breaking ties by earlier `achievedAt`.
         - **Level-based variants (`LEVELS`: `hexa-fit`, `hexa-sort`):**
-          - Accepts `levels` (array of completed levels; a level entry exists only when completed,
-            so there is no `completed` boolean).
-          - Rejects `highScore` or `highScoreAt` with `400 VALIDATION_ERROR`.
-          - `hexa-fit` level entries require `seconds` and must omit `score`.
-          - `hexa-sort` level entries may include `score` (SCORE-1) and must omit `seconds`.
+          - Accepts `levels` (array of completed levels; each item carries `levelId`, `stats`, and
+            `achievedAt`; presence implies completion, so there is no `completed` boolean).
+          - Rejects top-level `stats` or `achievedAt` with `400 VALIDATION_ERROR`.
+          - Validates each item's `stats` against the variant's `stats_config`:
+            - `hexa-fit`: requires `stars` (1–3), `moves` (≥ 1), and `seconds` (≥ 0).
+            - `hexa-sort`: requires `stars` (1–3) and `moves` (≥ 1); allows optional informative
+              `score` (≥ 0, SCORE-1).
+            - Any unknown or disallowed key for the variant is rejected with `400 VALIDATION_ERROR`.
           - Takes the union of completed levels; for levels present on both sides, keeps the better
-            result under **RANK-1** (`stars` DESC, `moves` ASC, `seconds` ASC for `hexa-fit`,
-            `achievedAt` ASC). Never deletes completed levels.
-        - **Future timestamps:** any `highScoreAt` or `achievedAt` more than 5 minutes ahead of
-          server time is rejected with `400 VALIDATION_ERROR`.
+            result under the variant's configured **RANK-1** order (`stars` DESC, `moves` ASC,
+            `seconds` ASC for `hexa-fit`; `stars` DESC, `moves` ASC for `hexa-sort`), then earlier
+            `achievedAt`, then any configured merge-only tie-breaker (`score` DESC for `hexa-sort`
+            so merges stay strictly commutative without affecting leaderboard rank). Never deletes
+            completed levels.
+        - **Future timestamps:** any `achievedAt` more than 5 minutes ahead of server time is
+          rejected with `400 VALIDATION_ERROR`.
       security:
         - bearerAuth: []
       requestBody:
@@ -379,20 +417,29 @@ paths:
               $ref: '#/components/schemas/SyncProgressRequest'
             examples:
               endlessSync:
-                summary: Sync Hexa Lines high score
+                summary: Sync Hexa Lines endless stats
                 value:
                   gameId: hexa-lines
-                  highScore: 4250
-                  highScoreAt: '2026-11-28T17:40:00.000Z'
+                  stats:
+                    score: 4250
+                  achievedAt: '2026-11-28T17:40:00.000Z'
+              hexaMergeSync:
+                summary: Sync Hexa Merge endless stats
+                value:
+                  gameId: hexa-merge
+                  stats:
+                    score: 2048
+                  achievedAt: '2026-11-28T17:45:00.000Z'
               hexaFitSync:
                 summary: Sync Hexa Fit completed levels
                 value:
                   gameId: hexa-fit
                   levels:
                     - levelId: hexa-fit-001
-                      stars: 3
-                      moves: 4
-                      seconds: 22
+                      stats:
+                        stars: 3
+                        moves: 4
+                        seconds: 22
                       achievedAt: '2026-11-28T16:10:00.000Z'
               hexaSortSync:
                 summary: Sync Hexa Sort completed levels
@@ -400,9 +447,10 @@ paths:
                   gameId: hexa-sort
                   levels:
                     - levelId: hexa-sort-001
-                      stars: 3
-                      moves: 10
-                      score: 130
+                      stats:
+                        stars: 3
+                        moves: 10
+                        score: 130
                       achievedAt: '2026-11-28T16:25:00.000Z'
       responses:
         '200':
@@ -419,8 +467,9 @@ paths:
                     data:
                       gameId: hexa-lines
                       progressMode: ENDLESS
-                      highScore: 5100
-                      highScoreAt: '2026-11-27T11:15:00.000Z'
+                      stats:
+                        score: 5100
+                      achievedAt: '2026-11-27T11:15:00.000Z'
                     meta:
                       timestamp: '2026-11-28T18:00:00.000Z'
                 hexaFitMerged:
@@ -432,19 +481,37 @@ paths:
                       progressMode: LEVELS
                       levels:
                         - levelId: hexa-fit-001
-                          stars: 3
-                          moves: 4
-                          seconds: 22
+                          stats:
+                            stars: 3
+                            moves: 4
+                            seconds: 22
                           achievedAt: '2026-11-28T16:10:00.000Z'
                         - levelId: hexa-fit-002
-                          stars: 2
-                          moves: 9
-                          seconds: 48
+                          stats:
+                            stars: 2
+                            moves: 9
+                            seconds: 48
                           achievedAt: '2026-11-26T20:05:00.000Z'
                     meta:
                       timestamp: '2026-11-28T18:00:00.000Z'
+                hexaSortMerged:
+                  summary: Merged Hexa Sort progress
+                  value:
+                    success: true
+                    data:
+                      gameId: hexa-sort
+                      progressMode: LEVELS
+                      levels:
+                        - levelId: hexa-sort-001
+                          stats:
+                            stars: 3
+                            moves: 10
+                            score: 130
+                          achievedAt: '2026-11-28T16:25:00.000Z'
+                    meta:
+                      timestamp: '2026-11-28T18:00:00.000Z'
         '400':
-          description: Invalid progress payload (future timestamp, mismatched progress mode, invalid level fields or level belonging to another game).
+          description: Invalid progress payload (future timestamp, mismatched progress mode, invalid stat keys or bounds, or level belonging to another game).
           content:
             application/json:
               schema:
@@ -458,7 +525,7 @@ paths:
                       code: VALIDATION_ERROR
                       message: Invalid progress payload
                       details:
-                        - field: highScoreAt
+                        - field: achievedAt
                           issue: Timestamp cannot be more than 5 minutes in the future
                     meta:
                       timestamp: '2026-11-28T18:00:00.000Z'
@@ -494,16 +561,26 @@ paths:
       summary: Get global leaderboard for a variant
       description: |
         Returns the public global leaderboard for the given `gameId` (FR-22, FR-13).
+        Each entry returns its variant metrics in a generic key-to-integer `stats` map (decision
+        P-1). The API resolves ranking and tie-breaking (`RANK-1`, `RANK-2`, `RANK-3`) generically
+        by reading the variant's ordering configuration (`stats_config`), without coupling schemas
+        or tables to fixed per-variant columns.
 
         ### Ranking rules (RANK-1, RANK-2, RANK-3)
         - **RANK-2 (one entry per user):** each user appears at most once with their best result.
-        - **Endless variants (`hexa-lines`, `hexa-merge`) — RANK-1:**
-          ordered by `score` DESC, `achievedAt` ASC, `userId` ASC.
-        - **Level-based variants (`hexa-fit`, `hexa-sort`) — RANK-3:**
-          aggregated across each user's best result per level (RANK-2) and ordered by
-          `totalStars` DESC, `levelsCompleted` DESC, `totalMoves` ASC, `totalSeconds` ASC
-          (`hexa-fit` only; omitted for `hexa-sort`), `achievedAt` ASC (latest timestamp among the
-          user's best level results), `userId` ASC.
+        - **Endless variants (`ENDLESS`: `hexa-lines`, `hexa-merge`) — RANK-1:**
+          ordered by the variant's configured `rankingOrder` over `stats` (`stats.score` DESC for
+          `hexa-lines` and `hexa-merge`), then `achievedAt` ASC, then `userId` ASC.
+        - **Level-based variants (`LEVELS`: `hexa-fit`, `hexa-sort`) — RANK-3:**
+          aggregated across each user's best result per level (RANK-2) by summing each configured
+          stat key into `stats` alongside `levelsCompleted` (`COUNT(*)`), ordered by the variant's
+          configured `globalRankingOrder`, then `achievedAt` ASC (latest timestamp among the user's
+          best level results), then `userId` ASC:
+          - `hexa-fit`: `stats.stars` DESC, `levelsCompleted` DESC, `stats.moves` ASC,
+            `stats.seconds` ASC, `achievedAt` ASC, `userId` ASC.
+          - `hexa-sort`: `stats.stars` DESC, `levelsCompleted` DESC, `stats.moves` ASC,
+            `achievedAt` ASC, `userId` ASC (`stats.score` is summed for display when present per
+            SCORE-1 and does not affect rank order).
         - Because `userId` breaks every tie, the leaderboard has a deterministic total order and
           1-based `rank` (`offset + index + 1`).
       security: []
@@ -530,12 +607,14 @@ paths:
                         - rank: 1
                           userId: 550e8400-e29b-41d4-a716-446655440000
                           username: hexa_master
-                          score: 12480
+                          stats:
+                            score: 12480
                           achievedAt: '2026-11-26T14:20:00.000Z'
                         - rank: 2
                           userId: 660e8400-e29b-41d4-a716-446655440001
                           username: puzzle_pro
-                          score: 12480
+                          stats:
+                            score: 12480
                           achievedAt: '2026-11-27T09:10:00.000Z'
                     meta:
                       timestamp: '2026-11-28T18:00:00.000Z'
@@ -543,7 +622,7 @@ paths:
                         limit: 50
                         offset: 0
                         total: 2
-                levelBasedLeaderboard:
+                hexaFitLeaderboard:
                   summary: Global leaderboard for Hexa Fit (RANK-3)
                   value:
                     success: true
@@ -554,11 +633,35 @@ paths:
                         - rank: 1
                           userId: 550e8400-e29b-41d4-a716-446655440000
                           username: hexa_master
-                          totalStars: 45
                           levelsCompleted: 15
-                          totalMoves: 150
-                          totalSeconds: 412
+                          stats:
+                            stars: 45
+                            moves: 150
+                            seconds: 412
                           achievedAt: '2026-11-28T16:10:00.000Z'
+                    meta:
+                      timestamp: '2026-11-28T18:00:00.000Z'
+                      pagination:
+                        limit: 50
+                        offset: 0
+                        total: 1
+                hexaSortLeaderboard:
+                  summary: Global leaderboard for Hexa Sort (RANK-3)
+                  value:
+                    success: true
+                    data:
+                      gameId: hexa-sort
+                      progressMode: LEVELS
+                      entries:
+                        - rank: 1
+                          userId: 550e8400-e29b-41d4-a716-446655440000
+                          username: hexa_master
+                          levelsCompleted: 10
+                          stats:
+                            stars: 28
+                            moves: 112
+                            score: 1450
+                          achievedAt: '2026-11-28T16:25:00.000Z'
                     meta:
                       timestamp: '2026-11-28T18:00:00.000Z'
                       pagination:
@@ -580,14 +683,17 @@ paths:
       summary: Get per-level leaderboard for a level-based variant
       description: |
         Returns the public leaderboard for one level of a level-based variant (`hexa-fit` or
-        `hexa-sort`) (FR-22, FR-13).
+        `hexa-sort`) (FR-22, FR-13). Each entry returns its metrics generically in `stats`
+        (decision P-1), and the API orders entries using the variant's configured `rankingOrder`
+        (`stats_config`) without coupling schemas or tables to fixed per-variant columns.
 
         ### Ranking rules (RANK-1, RANK-2)
         - **RANK-2:** each user appears at most once with their best result on this level.
-        - **`hexa-fit` (RANK-1):** `stars` DESC, `moves` ASC, `seconds` ASC, `achievedAt` ASC,
-          `userId` ASC.
-        - **`hexa-sort` (RANK-1):** `stars` DESC, `moves` ASC, `achievedAt` ASC, `userId` ASC
-          (`score` is returned for display per SCORE-1 and does not affect rank order).
+        - **`hexa-fit` (RANK-1):** `stats.stars` DESC, `stats.moves` ASC, `stats.seconds` ASC,
+          `achievedAt` ASC, `userId` ASC.
+        - **`hexa-sort` (RANK-1):** `stats.stars` DESC, `stats.moves` ASC, `achievedAt` ASC,
+          `userId` ASC (`stats.score` is returned for display when present per SCORE-1 and does
+          not affect rank order).
         - Requesting a level leaderboard for an endless variant (`hexa-lines`, `hexa-merge`) fails
           with `400 GAME_HAS_NO_LEVELS`.
       security: []
@@ -615,16 +721,18 @@ paths:
                         - rank: 1
                           userId: 660e8400-e29b-41d4-a716-446655440001
                           username: puzzle_pro
-                          stars: 3
-                          moves: 4
-                          seconds: 18
+                          stats:
+                            stars: 3
+                            moves: 4
+                            seconds: 18
                           achievedAt: '2026-11-28T10:00:00.000Z'
                         - rank: 2
                           userId: 550e8400-e29b-41d4-a716-446655440000
                           username: hexa_master
-                          stars: 3
-                          moves: 4
-                          seconds: 22
+                          stats:
+                            stars: 3
+                            moves: 4
+                            seconds: 22
                           achievedAt: '2026-11-28T16:10:00.000Z'
                     meta:
                       timestamp: '2026-11-28T18:00:00.000Z'
@@ -643,9 +751,10 @@ paths:
                         - rank: 1
                           userId: 550e8400-e29b-41d4-a716-446655440000
                           username: hexa_master
-                          stars: 3
-                          moves: 10
-                          score: 130
+                          stats:
+                            stars: 3
+                            moves: 10
+                            score: 130
                           achievedAt: '2026-11-28T16:25:00.000Z'
                     meta:
                       timestamp: '2026-11-28T18:00:00.000Z'
@@ -1598,38 +1707,38 @@ components:
           $ref: '#/components/schemas/ResponseMeta'
 
     # --- Progress schemas ---
+    StatsMap:
+      type: object
+      description: |
+        Generic key-to-integer map of variant statistics (decision P-1).
+        Each variant's catalog configuration (`stats_config`) defines allowed keys, value bounds,
+        and ranking order:
+        - `hexa-lines`, `hexa-merge` (`ENDLESS`): `score` (≥ 0)
+        - `hexa-fit` (`LEVELS`): `stars` (1–3), `moves` (≥ 1), `seconds` (≥ 0)
+        - `hexa-sort` (`LEVELS`): `stars` (1–3), `moves` (≥ 1), optional `score` (≥ 0, SCORE-1)
+      minProperties: 1
+      propertyNames:
+        pattern: '^[a-z][a-zA-Z0-9_]{0,31}$'
+      additionalProperties:
+        type: integer
+        minimum: 0
+
     LevelProgressItem:
       type: object
       additionalProperties: false
       required:
         - levelId
-        - stars
-        - moves
+        - stats
         - achievedAt
       properties:
         levelId:
           $ref: '#/components/schemas/LevelId'
-        stars:
-          type: integer
-          minimum: 1
-          maximum: 3
-          description: Best stars earned on the level (1–3; presence of the item implies completion).
-        moves:
-          type: integer
-          minimum: 1
-          description: Move count for the best result.
-        seconds:
-          type: integer
-          minimum: 0
-          description: Whole elapsed seconds for the best result (required for `hexa-fit`; must be omitted for `hexa-sort`).
-        score:
-          type: integer
-          minimum: 0
-          description: Informative score (SCORE-1; optional for `hexa-sort`; must be omitted for `hexa-fit`).
+        stats:
+          $ref: '#/components/schemas/StatsMap'
         achievedAt:
           type: string
           format: date-time
-          description: Client UTC timestamp when this result was achieved (rejected if more than 5 minutes in the future).
+          description: Client UTC timestamp when this level result was achieved (rejected if more than 5 minutes in the future).
 
     EndlessGameProgress:
       type: object
@@ -1637,25 +1746,24 @@ components:
       required:
         - gameId
         - progressMode
-        - highScore
-        - highScoreAt
+        - stats
+        - achievedAt
       properties:
         gameId:
           $ref: '#/components/schemas/GameId'
         progressMode:
           const: ENDLESS
-        highScore:
-          type:
-            - integer
-            - 'null'
-          minimum: 0
-          description: Best recorded score (`null` if no score has been synced yet).
-        highScoreAt:
+        stats:
+          description: Best recorded endless statistics (`null` if no result has been synced yet).
+          oneOf:
+            - $ref: '#/components/schemas/StatsMap'
+            - type: 'null'
+        achievedAt:
           type:
             - string
             - 'null'
           format: date-time
-          description: Client UTC timestamp when `highScore` was achieved (`null` if no score has been synced yet).
+          description: Client UTC timestamp when the recorded endless result in `stats` was achieved (`null` if no result has been synced yet).
 
     LevelBasedGameProgress:
       type: object
@@ -1673,7 +1781,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/LevelProgressItem'
-          description: Completed levels with the user's best result per level.
+          description: Completed levels with the user's best key-value `stats` result per level.
 
     GameProgress:
       description: A user's progress for one variant, discriminated by `progressMode`.
@@ -1687,26 +1795,25 @@ components:
       required:
         - gameId
       dependentRequired:
-        highScore:
-          - highScoreAt
-        highScoreAt:
-          - highScore
+        stats:
+          - achievedAt
+        achievedAt:
+          - stats
       properties:
         gameId:
           $ref: '#/components/schemas/GameId'
-        highScore:
-          type: integer
-          minimum: 0
-          description: Local high score for `ENDLESS` variants (must be paired with `highScoreAt`; disallowed on `LEVELS` variants).
-        highScoreAt:
+        stats:
+          $ref: '#/components/schemas/StatsMap'
+          description: Local best statistics map for `ENDLESS` variants (must be paired with `achievedAt`; disallowed on `LEVELS` variants).
+        achievedAt:
           type: string
           format: date-time
-          description: Client UTC timestamp when `highScore` was achieved (must be paired with `highScore`; rejected if more than 5 minutes in the future).
+          description: Client UTC timestamp when the endless result in `stats` was achieved (must be paired with `stats`; rejected if more than 5 minutes in the future; disallowed on `LEVELS` variants).
         levels:
           type: array
           items:
             $ref: '#/components/schemas/LevelProgressItem'
-          description: Locally completed levels for `LEVELS` variants (disallowed on `ENDLESS` variants).
+          description: Locally completed levels with generic key-value `stats` for `LEVELS` variants (disallowed on `ENDLESS` variants).
 
     ProgressListData:
       type: object
@@ -1757,7 +1864,7 @@ components:
         - rank
         - userId
         - username
-        - score
+        - stats
         - achievedAt
       properties:
         rank:
@@ -1767,12 +1874,12 @@ components:
           $ref: '#/components/schemas/UserId'
         username:
           $ref: '#/components/schemas/Username'
-        score:
-          type: integer
-          minimum: 0
+        stats:
+          $ref: '#/components/schemas/StatsMap'
         achievedAt:
           type: string
           format: date-time
+          description: Client UTC timestamp when the best endless result in `stats` was achieved (RANK-1 tie-breaker).
 
     LevelBasedGlobalLeaderboardEntry:
       type: object
@@ -1781,9 +1888,8 @@ components:
         - rank
         - userId
         - username
-        - totalStars
         - levelsCompleted
-        - totalMoves
+        - stats
         - achievedAt
       properties:
         rank:
@@ -1793,19 +1899,13 @@ components:
           $ref: '#/components/schemas/UserId'
         username:
           $ref: '#/components/schemas/Username'
-        totalStars:
-          type: integer
-          minimum: 1
         levelsCompleted:
           type: integer
           minimum: 1
-        totalMoves:
-          type: integer
-          minimum: 1
-        totalSeconds:
-          type: integer
-          minimum: 0
-          description: Sum of best-result elapsed seconds across completed levels (`hexa-fit` only; omitted for `hexa-sort`).
+          description: Number of completed levels for this variant (`COUNT(*)` over best per-level records).
+        stats:
+          $ref: '#/components/schemas/StatsMap'
+          description: Aggregated sums of the variant's configured numeric stat keys across the user's best completed-level results (for example `stars`, `moves`, `seconds` in `hexa-fit`; `stars`, `moves`, and optional `score` in `hexa-sort`).
         achievedAt:
           type: string
           format: date-time
@@ -1855,8 +1955,7 @@ components:
         - rank
         - userId
         - username
-        - stars
-        - moves
+        - stats
         - achievedAt
       properties:
         rank:
@@ -1866,24 +1965,12 @@ components:
           $ref: '#/components/schemas/UserId'
         username:
           $ref: '#/components/schemas/Username'
-        stars:
-          type: integer
-          minimum: 1
-          maximum: 3
-        moves:
-          type: integer
-          minimum: 1
-        seconds:
-          type: integer
-          minimum: 0
-          description: Whole elapsed seconds (`hexa-fit` only; omitted for `hexa-sort`).
-        score:
-          type: integer
-          minimum: 0
-          description: Informative score (SCORE-1; `hexa-sort` only; omitted for `hexa-fit`).
+        stats:
+          $ref: '#/components/schemas/StatsMap'
         achievedAt:
           type: string
           format: date-time
+          description: Client UTC timestamp when this level result was achieved (RANK-1 tie-breaker).
 
     LevelLeaderboardData:
       type: object
