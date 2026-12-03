@@ -1,0 +1,113 @@
+@startuml er-diagram
+' Entity-relationship diagram of the HexaBlock Suite API (PostgreSQL).
+' Source of truth for the tables: docs/domain-model.md, section 4.
+' Export: plantuml -tpng docs/diagrams/er-diagram.puml (2x via skinparam dpi 192)
+
+title HexaBlock Suite API — PostgreSQL data model
+
+hide circle
+hide empty methods
+skinparam linetype polyline
+skinparam shadowing false
+skinparam dpi 192
+skinparam nodesep 60
+skinparam ranksep 80
+skinparam defaultFontName Helvetica
+skinparam packageStyle rectangle
+skinparam class {
+  BorderColor #444444
+  ArrowColor #444444
+}
+
+legend top right
+  |= Mark |= Meaning |
+  | • | NOT NULL |
+  | <<PK>> | primary key |
+  | <<FK>> | foreign key (ON DELETE RESTRICT) |
+  | <<UQ n>> | member of unique key n |
+  Each package is the module that owns its tables.
+  Leaderboards are queries over the progress tables;
+  no rank or total is stored.
+endlegend
+
+package "accounts module" #FFF8E1 {
+  entity "users" as users {
+    * user_id : UUID <<PK>>
+    --
+    * email : VARCHAR(254) <<UQ 1>>
+    * username : VARCHAR(30) <<UQ 2: lower(username)>>
+    * password_hash : VARCHAR(255)
+    * role : VARCHAR(16) = 'PLAYER' | 'ADMIN'
+    * created_at : TIMESTAMPTZ(3)
+  }
+}
+
+package "levels module" #E8F5E9 {
+  entity "games" as games {
+    * game_id : VARCHAR(32) <<PK>>
+    --
+    * name : VARCHAR(64)
+    * progress_mode : VARCHAR(16) = 'ENDLESS' | 'LEVELS'
+  }
+
+  entity "levels" as levels {
+    * level_id : VARCHAR(64) <<PK>>
+    --
+    * game_id : VARCHAR(32) <<FK, UQ 1>>
+    * number : INTEGER <<UQ 1>>
+    * version : INTEGER
+    * definition : JSONB
+    * updated_at : TIMESTAMPTZ(3)
+  }
+}
+
+package "progress module" #E3F2FD {
+  entity "game_progress" as game_progress {
+    * user_id : UUID <<PK, FK>>
+    * game_id : VARCHAR(32) <<PK, FK>>
+    --
+    * high_score : INTEGER
+    * high_score_at : TIMESTAMPTZ(3)
+  }
+
+  entity "level_progress" as level_progress {
+    * user_id : UUID <<PK, FK>>
+    * level_id : VARCHAR(64) <<PK, FK>>
+    --
+    * stars : SMALLINT
+    * moves : INTEGER
+    elapsed_seconds : INTEGER
+    score : INTEGER
+    * achieved_at : TIMESTAMPTZ(3)
+  }
+}
+
+note right of levels
+  definition = the level document,
+  identical to its file in levels/.
+  level_id, game_id, number and
+  version are copied from it.
+  Indexes:
+  - (game_id, updated_at)
+  - (updated_at)
+end note
+
+note bottom of game_progress
+  Endless variants only (high score, RANK-1).
+  Index: (game_id, high_score DESC, high_score_at, user_id).
+end note
+
+note bottom of level_progress
+  Best result per user and level (RANK-2); a row means completed.
+  elapsed_seconds: Hexa Fit only. score: Hexa Sort only (informative).
+  Index: (level_id, stars DESC, moves, elapsed_seconds,
+  achieved_at, user_id). RANK-3 aggregates these rows.
+end note
+
+games ||--o{ levels : "has"
+games ||--o{ game_progress : "high scores of"
+users ||--o{ game_progress : "holds"
+users ||--o{ level_progress : "holds"
+levels ||--o{ level_progress : "best results on"
+
+@enduml
