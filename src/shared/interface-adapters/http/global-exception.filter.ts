@@ -5,6 +5,7 @@ import {
   HttpException,
   HttpStatus,
   Inject,
+  Logger,
 } from '@nestjs/common';
 import { Response } from 'express';
 import { Clock } from '../../application/ports/clock';
@@ -25,6 +26,7 @@ export interface ErrorEnvelope {
 
 const DOMAIN_ERROR_STATUS: Readonly<Record<string, number>> = {
   VALIDATION_ERROR: HttpStatus.BAD_REQUEST,
+  GAME_HAS_NO_LEVELS: HttpStatus.BAD_REQUEST,
   UNAUTHORIZED: HttpStatus.UNAUTHORIZED,
   INVALID_CREDENTIALS: HttpStatus.UNAUTHORIZED,
   FORBIDDEN: HttpStatus.FORBIDDEN,
@@ -34,6 +36,7 @@ const DOMAIN_ERROR_STATUS: Readonly<Record<string, number>> = {
   USERNAME_TAKEN: HttpStatus.CONFLICT,
   LEVEL_ALREADY_EXISTS: HttpStatus.CONFLICT,
   LEVEL_VERSION_NOT_GREATER: HttpStatus.CONFLICT,
+  SERVICE_UNAVAILABLE: HttpStatus.SERVICE_UNAVAILABLE,
 };
 
 const HTTP_STATUS_CODE: Readonly<Record<number, string>> = {
@@ -46,6 +49,8 @@ const HTTP_STATUS_CODE: Readonly<Record<number, string>> = {
 
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {
+  private readonly logger = new Logger(GlobalExceptionFilter.name);
+
   constructor(@Inject(CLOCK) private readonly clock: Clock) {}
 
   public catch(exception: unknown, host: ArgumentsHost): void {
@@ -97,6 +102,11 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         details: [],
       };
     }
+
+    this.logger.error(
+      'Unhandled exception',
+      exception instanceof Error ? exception.stack : String(exception),
+    );
 
     return {
       status: HttpStatus.INTERNAL_SERVER_ERROR,

@@ -1402,15 +1402,17 @@ components:
         - UNAUTHORIZED
         - INVALID_CREDENTIALS
         - FORBIDDEN
+        - NOT_FOUND
         - GAME_NOT_FOUND
         - LEVEL_NOT_FOUND
+        - CONFLICT
         - EMAIL_TAKEN
         - USERNAME_TAKEN
         - LEVEL_ALREADY_EXISTS
         - LEVEL_VERSION_NOT_GREATER
         - SERVICE_UNAVAILABLE
         - INTERNAL_ERROR
-      description: Stable machine-readable error code mapped from domain and application errors.
+      description: Stable machine-readable error code mapped from domain, application, and HTTP errors.
 
     ErrorDetail:
       type: object
