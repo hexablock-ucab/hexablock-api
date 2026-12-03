@@ -8,7 +8,7 @@
 
 ## Context
 
-NestJS tutorials put controllers, services and ORM entities together per feature module, so the framework and the database leak into business rules. The assignment requires the four Clean Architecture layers and the Dependency Rule (§3.4). The professor also asked for one deployable service that is modular, not microservices (C-29, meeting of 2026-11-05). A tree with the layers on top leaves the modules without a boundary anyone can check.
+NestJS tutorials put controllers, services and ORM entities together per feature module, so the framework and the database leak into business rules. The assignment requires the four Clean Architecture layers and the Dependency Rule (§3.4), and constraint C-29 requires one deployable modular service rather than microservices. A tree with the layers on top leaves the modules without a boundary anyone can check.
 
 ## Decision
 

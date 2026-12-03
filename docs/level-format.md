@@ -44,7 +44,7 @@ Unknown fields are errors everywhere (`additionalProperties: false`), so a typo 
   - `{ "kind": "regular", "radius": n }`: the regular region of the topology around the origin. For `"hex"`, radius 2 gives the 19 cells of Hexa Sort (FR-50).
   - `{ "kind": "cells", "cells": [[q, r], …] }`: any set of cells, listed one by one. Hexa Fit uses it for its figure (FR-40) and must use it.
 
-**If the professor asks for square cells (C-31):** the client adds a square topology and the schema adds `"square"` to the `topology` list. Coordinates are still lists of integers (`[x, y]`), and `"regular"` means the square region of that topology. No field, payload or other level changes; existing hexagon levels stay valid.
+**If square cells are required (C-31):** the client adds a square topology and the schema adds `"square"` to the `topology` list. Coordinates are still lists of integers (`[x, y]`), and `"regular"` means the square region of that topology. No field, payload or other level changes; existing hexagon levels stay valid.
 
 ## Hexa Fit payload
 

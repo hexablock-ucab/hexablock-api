@@ -23,8 +23,8 @@ Deploy the API as a single web service on **Render (Free tier)** connected to a 
 - **Free-tier limits and spin-down analysis:** Render provides 750 free instance hours per month (512 MB RAM, 0.1 CPU) with no credit card required (limits verified 2026-11-28). However, Free Web Services spin down after **15 minutes of inactivity**, causing a **30–50 second cold start** on the next incoming request.
 - **Cold-start mitigation:**
   - Expose an unauthenticated, lightweight `GET /api/v1/health` endpoint (see §4) configured as Render's health check path.
-  - Configure an external uptime monitor (e.g., UptimeRobot or a scheduled ping every 10–14 minutes) targeting `GET /api/v1/health`. This keep-alive monitor is **mandatory from project delivery through the end of the grading period** — not only before the live defense — because the professor may test the delivered app at any time. Because a 31-day month has 744 hours, one continuously warm service stays within Render's 750 free monthly hours.
-  - Before notifying the professor of the delivery and before the live defense, also verify database connectivity via `GET /api/v1/health/ready`.
+  - Configure an external uptime monitor (e.g., UptimeRobot or a scheduled ping every 10–14 minutes) targeting `GET /api/v1/health`. This keep-alive monitor is **mandatory from project delivery through the end of the evaluation period** — not only before the live defense — because external evaluators may test the delivered app at any time. Because a 31-day month has 744 hours, one continuously warm service stays within Render's 750 free monthly hours.
+  - Before delivery notification and before the live defense, also verify database connectivity via `GET /api/v1/health/ready`.
 
 ### 2. Managed PostgreSQL: Neon (Free Tier)
 
