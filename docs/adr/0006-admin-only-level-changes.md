@@ -8,14 +8,14 @@
 
 ## Context
 
-FR-23 asks the API to return and update the level definitions. Players read levels, and the app downloads the new or changed ones on sync (FR-14). If any signed-in user could create or change a level, one player could break a level for everybody or change the per-level leaderboard. The assignment does not say who may change levels, so the team decides (question #5 of the team workspace).
+FR-23 asks the API to return and update the level definitions. Players read levels, and the app downloads the new or changed ones on sync (FR-14). The assignment does not specify which role may create or update levels. If any signed-in player could create or modify a level, a player could publish unsolvable puzzles, break existing levels for everyone, or distort per-level leaderboards. Restricting writes to `ADMIN` accounts preserves level integrity, solvability, and leaderboard fairness.
 
 ## Decision
 
 - Any client reads the levels, signed in or not.
-- Only a user with the **ADMIN** role creates (`POST`) or changes (`PUT`) a level. The role is a claim of the JWT the API issues (FR-20); the server assigns it, never the request body (NFR-06d).
-- `POST` and `PUT` are protected by the **authorization aspect**: a decorator around the use cases that checks the role (C-08, ADR-0003). The use cases themselves do not check roles.
-- There is no screen to edit levels. An ADMIN changes a level by sending the same document as its file in `levels/` (ADR-0004), with a greater `version`.
+- Only a user with the **ADMIN** role creates (`POST /api/v1/levels`) or changes (`PUT /api/v1/levels/{levelId}`) a level. The role is a claim of the JWT the API issues (FR-20); the server assigns it, never the request body (NFR-06d).
+- `POST` and `PUT` are protected by the **authorization aspect**: a decorator around the use cases that checks the `ADMIN` role before delegating to the use case (C-08, ADR-0003). The use cases themselves do not check roles; unauthenticated requests fail with `401` and non-ADMIN requests fail with `403`.
+- There is no screen to edit levels. An ADMIN changes a level by sending the same document as its file in `levels/` (ADR-0004), with a `version` strictly greater than the stored one; updates with an equal or lower `version` are rejected with `409`, protecting synced clients from regressions or silent overwrites.
 - The first ADMIN account is created at start-up from environment variables, so no credential is ever in the repository (NFR-06e).
 
 ## Alternatives considered
@@ -31,4 +31,3 @@ FR-23 asks the API to return and update the level definitions. Players read leve
 
 - The authorization aspect is the first aspect the API needs, and the README's AOP section documents it.
 - The integration tests cover a `PUT` by a player (403), by an ADMIN (200) and without a token (401).
-- Answers question #5 of the team workspace (`hexablock-ucab/hexablock-workspace#5`), which is closed when this ADR is merged.

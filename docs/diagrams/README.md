@@ -2,11 +2,11 @@
 
 Mandatory diagrams (assignment §4, requirement C-11). Each one is kept as an **editable source** in this folder and exported as a high-resolution PNG that the README embeds.
 
-| Diagram | Must show | Source | Export |
-|---|---|---|---|
-| Class diagram | The main classes (entities, use cases, repositories, services, presenters); generic types in UML template notation and how each variant instantiates them; inheritance, implementation, association, aggregation and composition; the Clean layer of each class (color or stereotype); the design patterns. No low-level UI widgets. | `class-diagram.puml` | `class-diagram.png` |
-| Clean Architecture layers | The four concentric layers with their main components, dependency arrows pointing to the center, a color legend, and the ports and adapters between layers. | `clean-architecture.drawio` | `clean-architecture.png` |
-| Entity-relationship (supporting, not required by C-11) | The PostgreSQL tables with columns, types, primary, foreign and unique keys, the module that owns each table and the cardinality of each relationship, as fixed in `docs/domain-model.md` §4 (D4). | `er-diagram.puml` | `er-diagram.png` |
+| Diagram | Must show | Source | Export | Status |
+|---|---|---|---|---|
+| Class diagram | The main classes (entities, use cases, repositories, services, presenters); generic types in UML template notation and how each variant instantiates them; inheritance, implementation, association, aggregation and composition; the Clean layer of each class (color or stereotype); the design patterns. No low-level UI widgets. | `class-diagram.puml` | `class-diagram.png` | Pending NestJS implementation |
+| Clean Architecture layers | The four concentric layers with their main components, dependency arrows pointing to the center, a color legend, and the ports and adapters between layers. | `clean-architecture.drawio` | `clean-architecture.png` | Pending NestJS implementation |
+| Entity-relationship (supporting, not required by C-11) | The PostgreSQL tables with columns, types, primary, foreign and unique keys, the module that owns each table and the cardinality of each relationship, as fixed in `docs/domain-model.md` §4 (D4). | [`er-diagram.puml`](er-diagram.puml) | [`er-diagram.png`](er-diagram.png) | Available |
 
 The class diagram and the layers diagram are required in both repositories (C-11).
 
@@ -26,14 +26,14 @@ The Clean layers diagram keeps the four rings the assignment requires (§3.4); t
 ## Stereotypes and UML style
 
 - **Domain classes** carry one of three stereotypes, taken from `docs/domain-model.md` (tactical DDD, ADR-0009): `«Aggregate Root»`, `«Entity»` (a class with identity inside an aggregate) or `«Value Object»`. There are no domain service, domain event or factory stereotypes, because the model has none (a factory method is named as a pattern in its note).
-- **Aggregates:** the root owns the parts of its aggregate by composition (filled diamond). A reference to another aggregate is an attribute that holds its identity (`- userId: UserId {readOnly}`), with no association line to the other root.
-- **Repositories:** one per aggregate. The port is an `«interface»` named after its aggregate (`ProgressRepository`), with a `«use»` dependency to its aggregate root; the adapter carries `«Adapter»` and realizes the port.
+- **Aggregates:** the root owns the parts of its aggregate by composition (filled diamond on the whole/root side only). A reference to another aggregate is a private attribute holding its identity (`- userId: UserId`), with no association line to the other root.
+- **Repositories:** one per aggregate. The port is an `«interface»` named after its aggregate (`ProgressRepository`); the adapter carries `«Adapter»` and realizes the port.
 - **Other classes** keep their architectural role: `«interface»` for ports, and `«Use Case»`, `«Adapter»`, `«DTO»`, `«Mapper»` or `«Presenter»` where the name does not make it obvious.
 - **GoF patterns** are named in a note attached to the participating classes (pattern and role, for example "Strategy: concrete strategy"), so they do not mix with the stereotypes.
 - **Notation:** standard UML 2.5 class diagram notation.
-- **Members:** each class shows its attributes with visibility (`+` public, `-` private, `#` protected) and type, and its operations with parameters and return type. A read-only value is drawn as a public attribute with `{readOnly}` (UML 2.5, for example `+ value: Integer {readOnly}`), never as a `get` operation. There are no setters. The operations are the business operations, the questions the rules ask and the named static methods that rebuild an object (`restore(...)`). Constructors are shown, with their parameters. Static members are underlined and abstract ones in italics.
+- **Members:** attributes are private (`-`, for example `- value: Integer`), without `{readOnly}` modifiers, and without nullable `?` or `[0..1]` multiplicity suffixes. Operations show their visibility, parameters, and explicit return type, including `: void` for operations that return nothing. There are no setters. Operations cover business behaviors, rule queries, and named static reconstruction methods (`restore(...)`). Constructors are drawn with their parameters and without the `«create»` stereotype. Static members are underlined and abstract ones in italics.
 - **Generics:** a generic class shows its type parameters, with their bounds, in the dashed box at its top-right corner (`TLevel > LevelDefinition`), and each binding uses a realization or `«bind»` with the concrete type.
-- **Relations:** generalization (solid line, hollow triangle), realization of an interface (dashed line, hollow triangle), association (solid line, with navigability, multiplicities and role names), aggregation (hollow diamond), composition (filled diamond), and dependency (dashed arrow) labeled with its kind, such as `«use»` or `«create»`, for a type used only as a parameter, a return type or a local variable.
+- **Relations:** generalization (solid line, hollow triangle), realization of an interface (dashed line, hollow triangle), association (solid line, with navigability, multiplicities and role names), aggregation (hollow diamond on the whole side only), and composition (filled diamond on the whole side only). Do not draw `«use»` dependency arrows.
 - **Completeness:** every class of the domain and application layers appears, with the main adapters (C-11). When one diagram gets too large, it is split by module instead of omitting classes.
 
 ## Conventions

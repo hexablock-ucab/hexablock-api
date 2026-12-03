@@ -1,9 +1,9 @@
 # ADR-0009: Tactical DDD in the API domain, without strategic DDD
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-01
 - **Proposed by:** Eduard Velasco
-- **Deciders:** pending
+- **Deciders:** Eduard Velasco, Ali Dahouk, Valentina Maza
 - **Requirements:** C-05, C-29, C-32, FR-12, FR-20 to FR-23, NFR-02, NFR-03
 
 ## Context
