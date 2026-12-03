@@ -6,6 +6,7 @@ Mandatory diagrams (assignment §4, requirement C-11). Each one is kept as an **
 |---|---|---|---|
 | Class diagram | The main classes (entities, use cases, repositories, services, presenters); generic types in UML template notation and how each variant instantiates them; inheritance, implementation, association, aggregation and composition; the Clean layer of each class (color or stereotype); the design patterns. No low-level UI widgets. | `class-diagram.puml` | `class-diagram.png` |
 | Clean Architecture layers | The four concentric layers with their main components, dependency arrows pointing to the center, a color legend, and the ports and adapters between layers. | `clean-architecture.drawio` | `clean-architecture.png` |
+| Entity-relationship (supporting, not required by C-11) | The PostgreSQL tables with columns, types, primary, foreign and unique keys, the module that owns each table and the cardinality of each relationship, as fixed in `docs/domain-model.md` §4 (D4). | `er-diagram.puml` | `er-diagram.png` |
 
 The class diagram and the layers diagram are required in both repositories (C-11).
 

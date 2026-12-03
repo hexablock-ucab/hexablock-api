@@ -9,7 +9,4 @@ rules:
   no-invalid-media-type-examples:
     severity: error
     allowAdditionalProperties: true
-  # Parameterless public GET probes (/health, /health/ready) cannot fail with 4XX validation errors;
-  # all endpoints accepting input or requiring auth still declare their 4XX responses explicitly.
-  operation-4xx-response: off
   no-server-example.com: off
