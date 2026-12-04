@@ -1,6 +1,8 @@
 import { Controller, Get, Inject } from '@nestjs/common';
-import { DatabaseHealthCheck } from '../../application/ports/database-health-check';
-import { ServiceUnavailableError } from '../../domain/service-unavailable.error';
+import {
+  DatabaseHealthCheck,
+  ServiceUnavailableError,
+} from '../../application/ports/database-health-check';
 import { DATABASE_HEALTH_CHECK } from '../tokens';
 
 export interface HealthResponseDto {

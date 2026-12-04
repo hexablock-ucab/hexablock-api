@@ -1,4 +1,4 @@
-import { ServiceUnavailableError } from '../../src/shared/domain/service-unavailable.error';
+import { ServiceUnavailableError } from '../../src/shared/application/ports/database-health-check';
 
 export class ServiceUnavailableErrorTestApi {
   private error: ServiceUnavailableError | undefined;

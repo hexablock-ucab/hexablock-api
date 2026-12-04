@@ -3,7 +3,7 @@ import {
   HealthResponseDto,
   ReadinessResponseDto,
 } from '../../src/shared/interface-adapters/controllers/health.controller';
-import { ServiceUnavailableError } from '../../src/shared/domain/service-unavailable.error';
+import { ServiceUnavailableError } from '../../src/shared/application/ports/database-health-check';
 import { FakeDatabaseHealthCheck } from './fake-database-health-check';
 
 export class HealthControllerTestApi {

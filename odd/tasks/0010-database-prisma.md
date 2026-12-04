@@ -16,7 +16,7 @@ After bootstrapping NestJS (task 0001), the API has no database schema, no Prism
 
 ## Scope
 
-- In scope: `prisma/schema.prisma`, `prisma/migrations/20261203000000_init/migration.sql`, `prisma/migrations/migration_lock.toml`, `prisma/seed.ts`; `ServiceUnavailableError` (`src/shared/domain/`), `DatabaseHealthCheck` port (`src/shared/application/ports/`), `HealthController` `/health/ready` (`src/shared/interface-adapters/`), `PrismaService` and `PrismaDatabaseHealthCheck` (`src/shared/frameworks/database/`), `SharedModule` wiring; reusable `PGliteTestDatabase` harness (`test/support/pglite-database.ts`); unit, e2e, and PGlite integration tests; `.env.example`, `package.json` scripts, `README.md`, `AI_USAGE.md`.
+- In scope: `prisma/schema.prisma`, `prisma/migrations/20261203000000_init/migration.sql`, `prisma/migrations/migration_lock.toml`, `prisma/seed.ts`; `DatabaseHealthCheck` port and `ServiceUnavailableError` (`src/shared/application/ports/`), `HealthController` `/health/ready` (`src/shared/interface-adapters/`), `PrismaService` and `PrismaDatabaseHealthCheck` (`src/shared/frameworks/database/`), `SharedModule` wiring; reusable `PGliteTestDatabase` harness (`test/support/pglite-database.ts`); unit, e2e, and PGlite integration tests; `.env.example`, `package.json` scripts, `README.md`, `AI_USAGE.md`.
 - Out of scope: business modules (`accounts`, `progress`, `levels`) and their repositories/endpoints.
 
 ## Specs
