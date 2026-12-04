@@ -103,14 +103,17 @@ Placements that are not obvious:
 ### Setup and run
 
 ```bash
-cp .env.example .env       # local server configuration (PORT, NODE_ENV)
-npm ci                     # installs dependencies from package-lock.json and sets up git hooks
+cp .env.example .env       # configure PORT, DATABASE_URL, DIRECT_URL and ADMIN_* locally
+npm ci                     # installs dependencies, generates Prisma client and sets up git hooks
+npm run db:migrate:deploy  # applies SQL migrations to PostgreSQL
+npm run db:seed            # seeds the 4 game variants, 25 levels and initial ADMIN account
 npm run start:dev          # starts the API in watch mode at http://localhost:3000/api/v1
 ```
 
 Once running:
 
-- Health endpoint: `GET http://localhost:3000/api/v1/health`
+- Liveness endpoint (no DB query): `GET http://localhost:3000/api/v1/health`
+- Readiness endpoint (`SELECT 1` probe): `GET http://localhost:3000/api/v1/health/ready`
 - Interactive OpenAPI documentation (Swagger UI): `http://localhost:3000/api/docs`
 - Export validated OpenAPI spec to `dist/openapi.yaml`: `npm run openapi:export`
 
@@ -149,13 +152,16 @@ The API and its database run on a public cloud host, reachable from the internet
 
 Values live in the host's secret settings and, for local work, in a `.env` created from `.env.example`. Real values are never committed.
 
-| Variable       | Purpose                         | Required |
-| -------------- | ------------------------------- | -------- |
-| `DATABASE_URL` | PostgreSQL connection string    | Yes      |
-| `JWT_SECRET`   | Secret that signs the JWTs      | Yes      |
-| `PORT`         | HTTP port the server listens on | No       |
-
-The final list is fixed in task 0001.
+| Variable         | Purpose                                                              | Required       |
+| ---------------- | -------------------------------------------------------------------- | -------------- |
+| `DATABASE_URL`   | PostgreSQL connection string for Prisma runtime queries              | Yes            |
+| `DIRECT_URL`     | Direct (non-pooled) PostgreSQL connection string for migrations      | Yes (migrate)  |
+| `ADMIN_EMAIL`    | Email for the initial seeded `ADMIN` account                         | Yes (seed)     |
+| `ADMIN_USERNAME` | Public username for the initial seeded `ADMIN` account               | Yes (seed)     |
+| `ADMIN_PASSWORD` | Password for the initial seeded `ADMIN` account (12–128 chars)       | Yes (seed)     |
+| `JWT_SECRET`     | Secret that signs the JWTs                                           | Yes (auth)     |
+| `PORT`           | HTTP port the server listens on (default: `3000`)                    | No             |
+| `NODE_ENV`       | Runtime environment (`development`, `production`, `test`)            | No             |
 
 ## AI Usage Documentation
 

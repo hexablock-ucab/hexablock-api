@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Game {
+  gameId       String         @id @map("game_id") @db.VarChar(32)
+  name         String         @db.VarChar(64)
+  progressMode String         @map("progress_mode") @db.VarChar(16)
+  statsConfig  Json           @map("stats_config") @db.JsonB
+  levels       Level[]
+  gameProgress GameProgress[]
+
+  @@map("games")
+}
+
+model User {
+  userId        String          @id @map("user_id") @db.Uuid
+  email         String          @unique(map: "users_email_key") @db.VarChar(254)
+  username      String          @db.VarChar(30)
+  passwordHash  String          @map("password_hash") @db.VarChar(255)
+  role          String          @default("PLAYER") @db.VarChar(16)
+  createdAt     DateTime        @map("created_at") @db.Timestamptz(3)
+  gameProgress  GameProgress[]
+  levelProgress LevelProgress[]
+
+  @@map("users")
+}
+
+model Level {
+  levelId       String          @id @map("level_id") @db.VarChar(64)
+  gameId        String          @map("game_id") @db.VarChar(32)
+  number        Int
+  version       Int
+  definition    Json            @db.JsonB
+  updatedAt     DateTime        @map("updated_at") @db.Timestamptz(3)
+  game          Game            @relation(fields: [gameId], references: [gameId], onDelete: Restrict, onUpdate: Restrict)
+  levelProgress LevelProgress[]
+
+  @@unique([gameId, number], map: "levels_game_id_number_key")
+  @@index([gameId, updatedAt], map: "levels_game_id_updated_at_idx")
+  @@index([updatedAt], map: "levels_updated_at_idx")
+  @@map("levels")
+}
+
+model GameProgress {
+  userId     String   @map("user_id") @db.Uuid
+  gameId     String   @map("game_id") @db.VarChar(32)
+  stats      Json     @db.JsonB
+  achievedAt DateTime @map("achieved_at") @db.Timestamptz(3)
+  updatedAt  DateTime @map("updated_at") @db.Timestamptz(3)
+  user       User     @relation(fields: [userId], references: [userId], onDelete: Restrict, onUpdate: Restrict)
+  game       Game     @relation(fields: [gameId], references: [gameId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([userId, gameId])
+  @@map("game_progress")
+}
+
+model LevelProgress {
+  userId     String   @map("user_id") @db.Uuid
+  levelId    String   @map("level_id") @db.VarChar(64)
+  stats      Json     @db.JsonB
+  achievedAt DateTime @map("achieved_at") @db.Timestamptz(3)
+  updatedAt  DateTime @map("updated_at") @db.Timestamptz(3)
+  user       User     @relation(fields: [userId], references: [userId], onDelete: Restrict, onUpdate: Restrict)
+  level      Level    @relation(fields: [levelId], references: [levelId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([userId, levelId])
+  @@map("level_progress")
+}

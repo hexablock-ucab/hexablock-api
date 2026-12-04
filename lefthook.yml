@@ -2,7 +2,7 @@
 pre-commit:
   commands:
     format:
-      glob: "{src,test}/**/*.ts"
+      glob: "{src,test,prisma}/**/*.ts"
       run: npx --no -- prettier --check {staged_files}
 
 commit-msg:
