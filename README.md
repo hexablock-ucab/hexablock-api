@@ -79,9 +79,10 @@ Placements that are not obvious:
 
 > TODO: one row per implemented pattern, with the justification and a code excerpt.
 
-| Pattern  | Category   | Where                                      | Why here |
-| -------- | ---------- | ------------------------------------------ | -------- |
-| Strategy | Behavioral | TODO (level-schema validators by `gameId`) | TODO     |
+| Pattern   | Category   | Where                                                                                                                               | Why here                                                                                                                                     |
+| --------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Decorator | Structural | `src/shared/application/decorators/` (`AuthorizingUseCaseDecorator`, `ResilientUseCaseDecorator`, `LoggingUseCaseDecorator`)        | Implements cross-cutting aspects over `IUseCase<TInput, TOutput>` without coupling layer 2 to NestJS or external AOP libraries (C-08, C-05). |
+| Strategy  | Behavioral | TODO (level-schema validators by `gameId`)                                                                                          | TODO                                                                                                                                         |
 
 ## SOLID Principles
 
@@ -89,7 +90,13 @@ Placements that are not obvious:
 
 ## AOP
 
-> TODO: the aspects implemented as decorators or proxies around the generic use cases (logging, timing, error policy, authorization, caching), and why they apply to every `gameId`.
+Cross-cutting concerns are implemented in pure TypeScript as three GoF Decorators over the generic `IUseCase<TInput, TOutput>` interface in `src/shared/application/decorators/`, with zero external AOP libraries and zero `@nestjs/*` imports in layer 2 (C-05, C-08, NFR-03):
+
+1. **`AuthorizingUseCaseDecorator`** — extracts the authenticated actor (from `AuthorizedInput` or a custom extractor) and enforces allowed roles (`PLAYER`, `ADMIN`), throwing `UnauthorizedError` (`UNAUTHORIZED`) or `ForbiddenError` (`FORBIDDEN`) before invoking the inner use case (ADR-0006).
+2. **`ResilientUseCaseDecorator`** — retries transient failures up to `maxAttempts` when `isRetryable(error)` matches, rethrows `DomainError` unaltered without retrying, and translates non-domain failures through an injected translator or a safe generic `UnexpectedError` (`INTERNAL_ERROR`) that never leaks internal details.
+3. **`LoggingUseCaseDecorator`** — measures execution duration through the `Clock` port, logs use-case name, duration in milliseconds, and outcome/error code through the `UseCaseLogger` port (implemented by `NestUseCaseLogger` in `src/shared/interface-adapters/logging/`), and recursively redacts sensitive keys (`password`, `passwordHash`, `token`, `accessToken`, `refreshToken`, `authorization`, `secret`, `cookie`) and `Bearer` values (NFR-06).
+
+`decorateUseCase(...)` stacks them in a consistent outer-to-inner order: **`Logging → Resilience → Authorization → UseCase`** (omitting authorization on public use cases).
 
 **Why Decorator:** each aspect implements the same generic use-case interface it wraps, so one aspect class serves every use case and every `gameId`, and aspects can be stacked in the composition root. NestJS interceptors and guards are framework features, not the SOLID-based strategy the assignment asks for, so they are not the AOP mechanism here ([ADR-0002](docs/adr/0002-nestjs-and-postgresql.md), [ADR-0003](docs/adr/0003-clean-architecture-in-nestjs.md)).
 
