@@ -50,4 +50,14 @@ describe('GlobalExceptionFilter', () => {
 
     api.thenResponseIs(404, 'NOT_FOUND', 'Cannot GET /api/v1/missing');
   });
+
+  it('should_return_500_when_domain_error_is_internal_error', () => {
+    const api = GlobalExceptionFilterTestApi.create();
+    activeApis.push(api);
+    const error = api.domainError('INTERNAL_ERROR', 'An unexpected error occurred');
+
+    api.whenExceptionIsCaught(error);
+
+    api.thenResponseIs(500, 'INTERNAL_ERROR', 'An unexpected error occurred');
+  });
 });

@@ -37,6 +37,7 @@ const DOMAIN_ERROR_STATUS: Readonly<Record<string, number>> = {
   LEVEL_ALREADY_EXISTS: HttpStatus.CONFLICT,
   LEVEL_VERSION_NOT_GREATER: HttpStatus.CONFLICT,
   SERVICE_UNAVAILABLE: HttpStatus.SERVICE_UNAVAILABLE,
+  INTERNAL_ERROR: HttpStatus.INTERNAL_SERVER_ERROR,
 };
 
 const HTTP_STATUS_CODE: Readonly<Record<number, string>> = {
