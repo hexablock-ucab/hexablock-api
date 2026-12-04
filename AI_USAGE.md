@@ -58,6 +58,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-03               | [Generic key-value result statistics (P-1) across OpenAPI, domain model and ER diagram](#2026-12-03--generic-key-value-result-statistics-p-1-across-openapi-domain-model-and-er-diagram-oddtasks0009-openapi-key-value-statsmd) |
 | 2026-12-02               | [Pre-delivery documentation cleanup across ADRs, UML rules, README and AI usage log](#2026-12-02--pre-delivery-documentation-cleanup-across-adrs-uml-rules-readme-and-ai-usage-log-docs-no-task-document) |
 | 2026-12-03               | [Prisma schema, PostgreSQL migration, idempotent seed, /health/ready and PGlite harness](#2026-12-03--prisma-schema-postgresql-migration-idempotent-seed-healthready-and-pglite-harness-oddtasks0010-database-prismamd) |
+| 2026-12-03               | [Pure TypeScript AOP decorators over IUseCase](#2026-12-03--pure-typescript-aop-decorators-over-iusecase-oddtasks0011-aop-decoratorsmd) |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
 
@@ -351,6 +352,21 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   - Prettier flagged formatting in two newly created test support files — caught by `npm run format:check` and resolved with `npm run format`.
 - **Verification:** `npm run lint -- --max-warnings=0`, `npm run format:check`, `npm run build`, `npm test -- --coverage` (4 suites, 11 unit tests; `src/shared/domain` 100.0%), `npm run test:e2e` (2 suites, 11 e2e/integration tests on PGlite), `npm run check:openapi`, `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs` (22 tests checked), `node tool/check-coverage.mjs`, and `node tool/check-levels.mjs`.
 - **Lessons:** Verifying `docs/openapi.yaml` directly before coding prevented a contract mismatch on `GET /health/ready` (`status: "ready"` rather than `"ok"`), and launching `prisma migrate deploy` asynchronously via `execFile` avoids deadlocking `PGLiteSocketServer` on the same Node.js event loop.
+
+### 2026-12-03 — Pure TypeScript AOP decorators over IUseCase ([odd/tasks/0011-aop-decorators.md](odd/tasks/0011-aop-decorators.md))
+
+- **Author:** Ali Dahouk
+- **Pull request:** `feat/aop-decorators`
+- **Tool / model:** Antigravity — Gemini 4 Neon (High).
+- **Task:** Implement the three framework-free AOP decorators over `IUseCase<TInput, TOutput>` (role authorization, exception translation with retry, and sensitive-data-safe logging), the `decorateUseCase(...)` composition helper, the `UseCaseLogger` port and `NestUseCaseLogger` adapter wired in `SharedModule`, unit tests with Testing APIs, `odd/tasks/0011-aop-decorators.md`, and README AOP documentation (C-05, C-06, C-08, C-13, C-22, C-23, NFR-02, NFR-03, NFR-06, ADR-0003, ADR-0006).
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "Work in `hexablock-api` on branch `feat/aop-decorators` to implement PR #2: the three pure TypeScript AOP decorators over `IUseCase<TInput, TOutput>` (authorization by role, exception translation with retry, and logging with recursive sensitive-data redaction) plus a composition helper in `src/shared/application/decorators/`, a NestJS `UseCaseLogger` adapter in `src/shared/interface-adapters/logging/` wired into `SharedModule`, unit tests with Testing APIs (`should_<result>_when_<condition>`, AAA, >= 90% coverage), `odd/tasks/0011-aop-decorators.md`, and an appended `AI_USAGE.md` entry without reformatting prior rows. Run all verification commands and leave changes uncommitted with an exact Conventional Commits command."
+- **Result:** Added `UseCaseLogger` port (`src/shared/application/ports/use-case-logger.ts`), pure TypeScript decorators (`AuthorizingUseCaseDecorator`, `ResilientUseCaseDecorator`, `LoggingUseCaseDecorator`), recursive sensitive-data redaction (`redactSensitiveData`), aspect `DomainError` subclasses (`UnauthorizedError`, `ForbiddenError`, `UnexpectedError`), and `decorateUseCase(...)` in `src/shared/application/decorators/`; implemented `NestUseCaseLogger` in `src/shared/interface-adapters/logging/nest-use-case-logger.ts` and exported it via `USE_CASE_LOGGER` in `SharedModule`; mapped `INTERNAL_ERROR` to HTTP 500 in `GlobalExceptionFilter`; added hand-written fakes (`RecordingUseCaseLogger`, `SteppingClock`), five Testing APIs in `test/support/`, and 34 new unit tests in `test/unit/shared/`; documented the decorators in `README.md` and `odd/tasks/0011-aop-decorators.md`.
+- **Team modifications:** Pending review in the pull request on `feat/aop-decorators`.
+- **Errors and corrections:**
+  - The first draft of `test/support/nest-use-case-logger.test-api.ts` indexed `jest.SpyInstance['mock']['calls']`, which ESLint `@typescript-eslint/no-unsafe-member-access` rejected — caught on the first `npm run lint -- --max-warnings=0` run and fixed by capturing logged strings directly in typed `mockImplementation` callbacks.
+- **Verification:** `npm run lint -- --max-warnings=0`, `npm run format:check`, `npm run build`, `npm test -- --coverage` (40/40 unit tests; 100.0% line coverage in `src/shared/domain` and `src/shared/application`), `npm run test:e2e` (4/4 e2e tests), `npm run check:openapi` (0 errors, 0 warnings), `node tool/check-architecture.mjs` (4 of 5 rules applied, OK), `node tool/check-test-names.mjs` (44 tests OK), and `node tool/check-coverage.mjs` (100.0% in both required areas).
+- **Lessons:** Mapping `INTERNAL_ERROR` explicitly in `GlobalExceptionFilter` ensures that `UnexpectedError` (thrown as the safe fallback by `ResilientUseCaseDecorator`) produces HTTP `500` instead of falling back to `400`, keeping the entire AOP-to-HTTP pipeline aligned with `docs/openapi.yaml`.
 
 ## Critical evaluation
 
