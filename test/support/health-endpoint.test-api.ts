@@ -3,14 +3,23 @@ import { Test } from '@nestjs/testing';
 import request, { Response } from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from '../../src/app.module';
+import { DatabaseHealthCheck } from '../../src/shared/application/ports/database-health-check';
+import { PrismaDatabaseHealthCheck } from '../../src/shared/frameworks/database/prisma-database-health-check';
+import { PrismaService } from '../../src/shared/frameworks/database/prisma.service';
 import { configureApp } from '../../src/shared/frameworks/http/configure-app';
-import { CLOCK } from '../../src/shared/interface-adapters/tokens';
+import { CLOCK, DATABASE_HEALTH_CHECK } from '../../src/shared/interface-adapters/tokens';
+import { FakeDatabaseHealthCheck } from './fake-database-health-check';
 import { FixedClock } from './fixed-clock';
+import { PGliteTestDatabase } from './pglite-database';
 
 export class HealthEndpointTestApi {
   private app: INestApplication | undefined;
   private response: Response | undefined;
   private fixedTimestamp = '2026-12-01T12:00:00.000Z';
+  private testDatabase: PGliteTestDatabase | undefined;
+  private healthCheckOverride: DatabaseHealthCheck | undefined;
+  private useRealDatabase = false;
+  private stopDatabaseBeforeRequest = false;
 
   public static create(): HealthEndpointTestApi {
     return new HealthEndpointTestApi();
@@ -21,13 +30,43 @@ export class HealthEndpointTestApi {
     return this;
   }
 
+  public givenReachableDatabase(): this {
+    this.useRealDatabase = true;
+    this.stopDatabaseBeforeRequest = false;
+    return this;
+  }
+
+  public givenUnreachableDatabase(): this {
+    this.useRealDatabase = true;
+    this.stopDatabaseBeforeRequest = true;
+    return this;
+  }
+
   public async start(): Promise<this> {
-    const moduleRef = await Test.createTestingModule({
+    let builder = Test.createTestingModule({
       imports: [AppModule],
     })
       .overrideProvider(CLOCK)
-      .useValue(new FixedClock(this.fixedTimestamp))
-      .compile();
+      .useValue(new FixedClock(this.fixedTimestamp));
+
+    if (this.useRealDatabase) {
+      this.testDatabase = await PGliteTestDatabase.start();
+      const prismaService = this.testDatabase.prisma;
+      builder = builder
+        .overrideProvider(PrismaService)
+        .useValue(prismaService)
+        .overrideProvider(DATABASE_HEALTH_CHECK)
+        .useValue(new PrismaDatabaseHealthCheck(prismaService));
+
+      if (this.stopDatabaseBeforeRequest) {
+        await this.testDatabase.server.stop();
+      }
+    } else {
+      this.healthCheckOverride = new FakeDatabaseHealthCheck(true);
+      builder = builder.overrideProvider(DATABASE_HEALTH_CHECK).useValue(this.healthCheckOverride);
+    }
+
+    const moduleRef = await builder.compile();
 
     this.app = moduleRef.createNestApplication();
     configureApp(this.app);
@@ -39,6 +78,13 @@ export class HealthEndpointTestApi {
     if (this.app) {
       await this.app.close();
       this.app = undefined;
+    }
+    if (this.testDatabase) {
+      if (!this.stopDatabaseBeforeRequest) {
+        await this.testDatabase.server.stop();
+      }
+      await this.testDatabase.pglite.close();
+      this.testDatabase = undefined;
     }
   }
 
@@ -55,6 +101,28 @@ export class HealthEndpointTestApi {
     expect(this.response?.body).toEqual({
       success: true,
       data: { status: 'ok' },
+      meta: { timestamp: expectedTimestamp },
+    });
+  }
+
+  public thenReadinessEnvelopeIsReady(expectedTimestamp: string): void {
+    expect(this.response?.status).toBe(200);
+    expect(this.response?.body).toEqual({
+      success: true,
+      data: { status: 'ready', database: 'up' },
+      meta: { timestamp: expectedTimestamp },
+    });
+  }
+
+  public thenServiceUnavailableEnvelopeIsReturned(expectedTimestamp: string): void {
+    expect(this.response?.status).toBe(503);
+    expect(this.response?.body).toEqual({
+      success: false,
+      error: {
+        code: 'SERVICE_UNAVAILABLE',
+        message: 'Database connection unavailable',
+        details: [],
+      },
       meta: { timestamp: expectedTimestamp },
     });
   }

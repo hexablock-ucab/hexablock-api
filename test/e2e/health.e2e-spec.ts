@@ -22,6 +22,30 @@ describe('Health and OpenAPI endpoints (e2e)', () => {
     api.thenHealthEnvelopeIsOk(FIXED_TIME);
   });
 
+  it('should_return_ready_envelope_when_database_is_reachable', async () => {
+    const api = await HealthEndpointTestApi.create()
+      .givenFixedClock(FIXED_TIME)
+      .givenReachableDatabase()
+      .start();
+    activeApis.push(api);
+
+    await api.whenGetRequestIsSentTo('/api/v1/health/ready');
+
+    api.thenReadinessEnvelopeIsReady(FIXED_TIME);
+  });
+
+  it('should_return_503_service_unavailable_when_database_is_unreachable', async () => {
+    const api = await HealthEndpointTestApi.create()
+      .givenFixedClock(FIXED_TIME)
+      .givenUnreachableDatabase()
+      .start();
+    activeApis.push(api);
+
+    await api.whenGetRequestIsSentTo('/api/v1/health/ready');
+
+    api.thenServiceUnavailableEnvelopeIsReturned(FIXED_TIME);
+  });
+
   it('should_serve_swagger_ui_when_docs_endpoint_is_requested', async () => {
     const api = await HealthEndpointTestApi.create().givenFixedClock(FIXED_TIME).start();
     activeApis.push(api);
