@@ -52,4 +52,8 @@ if (bad.length > 0) {
   console.error(`\n${bad.length} of ${checked} test names fail.`);
   process.exit(1);
 }
+if (checked === 0 && existsSync(path.join(root, 'src'))) {
+  console.error('No tests found while production code exists in src/ (C-13).');
+  process.exit(1);
+}
 console.log(`Test names OK (${checked} tests checked).`);

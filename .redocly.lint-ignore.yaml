@@ -1,0 +1,8 @@
+# Scoped Redocly lint exceptions. See https://redocly.com/docs/cli/
+# Parameterless public GET infrastructure probes (/health, /health/ready) cannot
+# fail with 4XX client validation errors; keep operation-4xx-response active for
+# every other endpoint.
+docs/openapi.yaml:
+  operation-4xx-response:
+    - '#/paths/~1health/get/responses'
+    - '#/paths/~1health~1ready/get/responses'
