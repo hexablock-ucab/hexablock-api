@@ -94,6 +94,15 @@ describe('Levels module integration and HTTP endpoints (e2e on PGlite)', () => {
       api.thenErrorResponseMatches(401, 'UNAUTHORIZED');
     });
 
+    it('should_return_401_unauthorized_when_creating_level_with_malformed_bearer_token', async () => {
+      await api.givenCleanCatalog();
+      api.givenMalformedBearerToken();
+
+      await api.whenPostLevel(LevelMother.validHexaFitRaw() as unknown as Record<string, unknown>);
+
+      api.thenErrorResponseMatches(401, 'UNAUTHORIZED');
+    });
+
     it('should_return_403_forbidden_when_player_attempts_to_create_level', async () => {
       await api.givenCleanCatalog();
       api.givenAuthenticatedAsPlayer();

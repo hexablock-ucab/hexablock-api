@@ -10,9 +10,11 @@ import {
   Put,
   Query,
   Req,
+  UseGuards,
 } from '@nestjs/common';
 import { AuthenticatedActor } from '../../../../shared/application/decorators';
 import { IUseCase } from '../../../../shared/application/ports/use-case';
+import { JwtAuthGuard } from '../../../accounts';
 import {
   CreateLevelInput,
   ListLevelsInput,
@@ -46,6 +48,7 @@ export class LevelsController {
   }
 
   @Post()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   public async createLevel(
     @Body() body: unknown,
@@ -58,6 +61,7 @@ export class LevelsController {
   }
 
   @Put(':levelId')
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.OK)
   public async updateLevel(
     @Param('levelId') levelId: string,
