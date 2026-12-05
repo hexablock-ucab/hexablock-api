@@ -82,7 +82,7 @@ Placements that are not obvious:
 | Pattern   | Category   | Where                                                                                                                               | Why here                                                                                                                                     |
 | --------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | Decorator | Structural | `src/shared/application/decorators/` (`AuthorizingUseCaseDecorator`, `ResilientUseCaseDecorator`, `LoggingUseCaseDecorator`)        | Implements cross-cutting aspects over `IUseCase<TInput, TOutput>` without coupling layer 2 to NestJS or external AOP libraries (C-08, C-05). |
-| Strategy  | Behavioral | TODO (level-schema validators by `gameId`)                                                                                          | TODO                                                                                                                                         |
+| Strategy  | Behavioral | `src/modules/levels/domain/validators/` (`LevelSchemaValidator`, `HexaFitLevelValidator`, `HexaSortLevelValidator`, `LevelValidatorRegistry`) | Encapsulates per-`gameId` geometric and payload validation rules (`F1`–`F5`, `FIT-2`, `S1`–`S2`) plus cross-level uniqueness keys (`uniquePayloadKey`), keeping `levels/application` generic over `gameId` (C-06, C-22, ADR-0004). |
 
 ## SOLID Principles
 

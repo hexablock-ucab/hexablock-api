@@ -1,6 +1,5 @@
-import { Prisma, User as PrismaUser } from '@prisma/client';
+import { Prisma, PrismaClient, User as PrismaUser } from '@prisma/client';
 import { UserId } from '../../../../shared/domain/user-id';
-import { PrismaService } from '../../../../shared/frameworks/database/prisma.service';
 import { UserRepository } from '../../application/ports/user-repository';
 import { EmailTakenError, UsernameTakenError } from '../../domain/account-errors';
 import { Email } from '../../domain/email';
@@ -40,7 +39,7 @@ function collectConstraintSignals(error: Prisma.PrismaClientKnownRequestError): 
 }
 
 export class PrismaUserRepository implements UserRepository {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaClient) {}
 
   public async save(account: UserAccount): Promise<void> {
     try {

@@ -16,7 +16,7 @@ import { Email } from '../../../src/modules/accounts/domain/email';
 import { PasswordHash } from '../../../src/modules/accounts/domain/password-hash';
 import { UserAccount } from '../../../src/modules/accounts/domain/user-account';
 import { Username } from '../../../src/modules/accounts/domain/username';
-import { PrismaUserRepository } from '../../../src/modules/accounts/frameworks/persistence/prisma-user.repository';
+import { PrismaUserRepository } from '../../../src/modules/accounts/interface-adapters/repositories/prisma-user.repository';
 import { JWT_CONFIG } from '../../../src/modules/accounts/interface-adapters/tokens';
 import { Clock } from '../../../src/shared/application/ports/clock';
 import { IUseCase } from '../../../src/shared/application/ports/use-case';

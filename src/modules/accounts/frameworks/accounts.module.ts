@@ -14,6 +14,7 @@ import { RegisterUseCase } from '../application/use-cases/register.use-case';
 import { SignInUseCase } from '../application/use-cases/sign-in.use-case';
 import { AuthController } from '../interface-adapters/controllers/auth.controller';
 import { JwtAuthGuard } from '../interface-adapters/guards/jwt-auth.guard';
+import { PrismaUserRepository } from '../interface-adapters/repositories/prisma-user.repository';
 import {
   FIND_USERNAMES_USE_CASE,
   ID_GENERATOR,
@@ -26,7 +27,6 @@ import {
   USER_REPOSITORY,
 } from '../interface-adapters/tokens';
 import { JwtConfig, loadJwtConfig } from './config/jwt.config';
-import { PrismaUserRepository } from './persistence/prisma-user.repository';
 import { Argon2PasswordHasher } from './security/argon2-password-hasher';
 import { JwtTokenIssuer } from './security/jwt-token-issuer';
 import { UuidIdGenerator } from './security/uuid-id-generator';
