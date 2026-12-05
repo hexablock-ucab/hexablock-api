@@ -1,0 +1,89 @@
+import { GameId, LevelId } from '../../../src/shared/domain';
+import { LevelRepository, ListLevelsFilter } from '../../../src/modules/levels/application';
+import {
+  LevelAlreadyExistsError,
+  LevelDefinition,
+  LevelNotFoundError,
+  LevelVersionNotGreaterError,
+} from '../../../src/modules/levels/domain';
+
+export class InMemoryLevelRepository implements LevelRepository {
+  private readonly levelsById = new Map<string, LevelDefinition>();
+
+  constructor(initialLevels: readonly LevelDefinition[] = []) {
+    for (const level of initialLevels) {
+      this.levelsById.set(level.levelId.value, level);
+    }
+  }
+
+  public seed(level: LevelDefinition): void {
+    this.levelsById.set(level.levelId.value, level);
+  }
+
+  public allStored(): readonly LevelDefinition[] {
+    return Array.from(this.levelsById.values()).sort(
+      (a, b) => a.gameId.value.localeCompare(b.gameId.value) || a.number.value - b.number.value,
+    );
+  }
+
+  public findById(levelId: LevelId): Promise<LevelDefinition | null> {
+    return Promise.resolve(this.levelsById.get(levelId.value) ?? null);
+  }
+
+  public findByGameId(gameId: GameId): Promise<readonly LevelDefinition[]> {
+    const result = Array.from(this.levelsById.values())
+      .filter((level) => level.gameId.equals(gameId))
+      .sort((a, b) => a.number.value - b.number.value);
+    return Promise.resolve(result);
+  }
+
+  public findAll(filter: ListLevelsFilter): Promise<readonly LevelDefinition[]> {
+    let result = Array.from(this.levelsById.values());
+    if (filter.gameId !== undefined) {
+      const targetGameId = filter.gameId;
+      result = result.filter((level) => level.gameId.equals(targetGameId));
+    }
+    if (filter.updatedAfter !== undefined) {
+      const cursor = filter.updatedAfter;
+      result = result.filter((level) => !level.updatedAt.isBefore(cursor));
+    }
+
+    result.sort(
+      (a, b) => a.gameId.value.localeCompare(b.gameId.value) || a.number.value - b.number.value,
+    );
+    return Promise.resolve(result);
+  }
+
+  public create(level: LevelDefinition): Promise<void> {
+    if (this.levelsById.has(level.levelId.value)) {
+      return Promise.reject(LevelAlreadyExistsError.forLevelId(level.levelId.value));
+    }
+
+    for (const stored of this.levelsById.values()) {
+      if (stored.gameId.equals(level.gameId) && stored.number.equals(level.number)) {
+        return Promise.reject(
+          LevelAlreadyExistsError.forGameAndNumber(level.gameId.value, level.number.value),
+        );
+      }
+    }
+
+    this.levelsById.set(level.levelId.value, level);
+    return Promise.resolve();
+  }
+
+  public update(level: LevelDefinition): Promise<void> {
+    const existing = this.levelsById.get(level.levelId.value);
+    if (!existing) {
+      return Promise.reject(new LevelNotFoundError(level.levelId.value));
+    }
+
+    if (!level.version.isGreaterThan(existing.version)) {
+      return Promise.reject(
+        new LevelVersionNotGreaterError(existing.version.value, level.version.value),
+      );
+    }
+
+    this.levelsById.set(level.levelId.value, level);
+    return Promise.resolve();
+  }
+}
