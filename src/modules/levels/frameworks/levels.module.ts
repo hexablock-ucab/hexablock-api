@@ -8,6 +8,7 @@ import { DomainError } from '../../../shared/domain';
 import { PrismaService } from '../../../shared/frameworks/database/prisma.service';
 import { SharedModule } from '../../../shared/frameworks/shared.module';
 import { CLOCK, USE_CASE_LOGGER } from '../../../shared/interface-adapters/tokens';
+import { AccountsModule } from '../../accounts';
 import {
   CreateLevelUseCase,
   FindGameUseCase,
@@ -52,7 +53,7 @@ function translateDatabaseError(error: unknown): DomainError | null {
 }
 
 @Module({
-  imports: [SharedModule],
+  imports: [SharedModule, AccountsModule],
   controllers: [LevelsController],
   providers: [
     {

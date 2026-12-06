@@ -1,11 +1,13 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Prisma } from '@prisma/client';
-import { NextFunction, Request, Response as ExpressResponse } from 'express';
+import { randomBytes } from 'node:crypto';
 import request, { Response } from 'supertest';
 import { App } from 'supertest/types';
 import { GAME_CATALOG_SEED } from '../../../prisma/seed';
 import { AppModule } from '../../../src/app.module';
+import { JwtTokenIssuer } from '../../../src/modules/accounts/frameworks/security/jwt-token-issuer';
+import { JWT_CONFIG } from '../../../src/modules/accounts/interface-adapters/tokens';
 import {
   FIND_GAME_USE_CASE,
   FIND_LEVEL_IDS_OF_GAME_USE_CASE,
@@ -15,18 +17,14 @@ import {
 } from '../../../src/modules/levels';
 import { LevelDefinition, LevelDocumentObject } from '../../../src/modules/levels/domain';
 import { PrismaLevelRepository } from '../../../src/modules/levels/interface-adapters/repositories/prisma-level-repository';
-import { AuthenticatedActor } from '../../../src/shared/application/decorators';
 import { IUseCase } from '../../../src/shared/application/ports/use-case';
 import { DomainError, GameId, LevelId } from '../../../src/shared/domain';
 import { PrismaService } from '../../../src/shared/frameworks/database/prisma.service';
 import { configureApp } from '../../../src/shared/frameworks/http/configure-app';
 import { CLOCK } from '../../../src/shared/interface-adapters/tokens';
+import { UserAccountMother } from '../accounts/user-account.mother';
 import { FixedClock } from '../fixed-clock';
 import { PGliteTestDatabase } from '../pglite-database';
-
-interface RequestWithTestUser extends Request {
-  user?: AuthenticatedActor | null;
-}
 
 export class LevelsEndpointTestApi {
   private readonly database: PGliteTestDatabase;
@@ -35,7 +33,9 @@ export class LevelsEndpointTestApi {
   private readonly findGameUseCase: IUseCase<FindGameInput, FindGameOutput>;
   private readonly findLevelIdsUseCase: IUseCase<FindLevelIdsOfGameInput, readonly LevelId[]>;
   private readonly levelRepository: PrismaLevelRepository;
-  private currentActor: AuthenticatedActor | null = null;
+  private readonly playerBearerToken: string;
+  private readonly adminBearerToken: string;
+  private authorizationHeader: string | undefined;
   private response: Response | undefined;
   private directResult: unknown;
   private directError: unknown;
@@ -47,6 +47,8 @@ export class LevelsEndpointTestApi {
     findGameUseCase: IUseCase<FindGameInput, FindGameOutput>;
     findLevelIdsUseCase: IUseCase<FindLevelIdsOfGameInput, readonly LevelId[]>;
     levelRepository: PrismaLevelRepository;
+    playerBearerToken: string;
+    adminBearerToken: string;
   }) {
     this.database = params.database;
     this.app = params.app;
@@ -54,49 +56,55 @@ export class LevelsEndpointTestApi {
     this.findGameUseCase = params.findGameUseCase;
     this.findLevelIdsUseCase = params.findLevelIdsUseCase;
     this.levelRepository = params.levelRepository;
+    this.playerBearerToken = params.playerBearerToken;
+    this.adminBearerToken = params.adminBearerToken;
   }
 
   public static async start(
     database: PGliteTestDatabase,
     fixedTimestamp = '2026-12-03T18:00:00.000Z',
   ): Promise<LevelsEndpointTestApi> {
-    const holder: { actor: AuthenticatedActor | null } = { actor: null };
+    const clock = new FixedClock(fixedTimestamp);
+    const jwtConfig = {
+      secret: randomBytes(32).toString('hex'),
+      expiresInSeconds: 3600,
+    };
 
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
     })
       .overrideProvider(CLOCK)
-      .useValue(new FixedClock(fixedTimestamp))
+      .useValue(clock)
+      .overrideProvider(JWT_CONFIG)
+      .useValue(jwtConfig)
       .overrideProvider(PrismaService)
       .useValue(database.prisma)
       .compile();
 
     const app = moduleRef.createNestApplication();
-    // Test-only middleware simulates the authenticated request populated by the JWT guard of accounts.
-    app.use((req: RequestWithTestUser, _res: ExpressResponse, next: NextFunction) => {
-      req.user = holder.actor;
-      next();
-    });
     configureApp(app);
     await app.init();
 
-    const api = new LevelsEndpointTestApi({
+    const tokenIssuer = new JwtTokenIssuer(jwtConfig, clock);
+    const [playerToken, adminToken] = await Promise.all([
+      tokenIssuer.issue(
+        UserAccountMother.player({ userId: '550e8400-e29b-41d4-a716-446655440000' }),
+      ),
+      tokenIssuer.issue(
+        UserAccountMother.admin({ userId: '110e8400-e29b-41d4-a716-446655440000' }),
+      ),
+    ]);
+
+    return new LevelsEndpointTestApi({
       database,
       app,
       fixedTimestamp,
       findGameUseCase: moduleRef.get(FIND_GAME_USE_CASE),
       findLevelIdsUseCase: moduleRef.get(FIND_LEVEL_IDS_OF_GAME_USE_CASE),
       levelRepository: new PrismaLevelRepository(database.prisma),
+      playerBearerToken: playerToken.accessToken,
+      adminBearerToken: adminToken.accessToken,
     });
-
-    Object.defineProperty(api, 'currentActor', {
-      get: () => holder.actor,
-      set: (value: AuthenticatedActor | null) => {
-        holder.actor = value;
-      },
-    });
-
-    return api;
   }
 
   public async close(): Promise<void> {
@@ -104,7 +112,7 @@ export class LevelsEndpointTestApi {
   }
 
   public async givenCleanCatalog(): Promise<this> {
-    this.currentActor = null;
+    this.authorizationHeader = undefined;
     this.response = undefined;
     this.directResult = undefined;
     this.directError = undefined;
@@ -132,23 +140,22 @@ export class LevelsEndpointTestApi {
   }
 
   public givenUnauthenticated(): this {
-    this.currentActor = null;
+    this.authorizationHeader = undefined;
+    return this;
+  }
+
+  public givenMalformedBearerToken(): this {
+    this.authorizationHeader = 'Bearer not-a-valid-jwt-token';
     return this;
   }
 
   public givenAuthenticatedAsPlayer(): this {
-    this.currentActor = {
-      userId: '550e8400-e29b-41d4-a716-446655440000',
-      role: 'PLAYER',
-    };
+    this.authorizationHeader = `Bearer ${this.playerBearerToken}`;
     return this;
   }
 
   public givenAuthenticatedAsAdmin(): this {
-    this.currentActor = {
-      userId: '110e8400-e29b-41d4-a716-446655440000',
-      role: 'ADMIN',
-    };
+    this.authorizationHeader = `Bearer ${this.adminBearerToken}`;
     return this;
   }
 
@@ -160,12 +167,20 @@ export class LevelsEndpointTestApi {
 
   public async whenPostLevel(body: Record<string, unknown>): Promise<void> {
     const server = this.app.getHttpServer() as App;
-    this.response = await request(server).post('/api/v1/levels').send(body);
+    const req = request(server).post('/api/v1/levels');
+    if (this.authorizationHeader !== undefined) {
+      req.set('Authorization', this.authorizationHeader);
+    }
+    this.response = await req.send(body);
   }
 
   public async whenPutLevel(levelId: string, body: Record<string, unknown>): Promise<void> {
     const server = this.app.getHttpServer() as App;
-    this.response = await request(server).put(`/api/v1/levels/${levelId}`).send(body);
+    const req = request(server).put(`/api/v1/levels/${levelId}`);
+    if (this.authorizationHeader !== undefined) {
+      req.set('Authorization', this.authorizationHeader);
+    }
+    this.response = await req.send(body);
   }
 
   public async whenRepositoryUpdatesDirectly(level: LevelDefinition): Promise<void> {
