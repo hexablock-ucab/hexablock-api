@@ -258,6 +258,26 @@ describe('Shared domain value objects', () => {
       api.thenFailedWithValidationError('stats.score');
     });
 
+    it('should_accept_max_32bit_integer_stat_value_when_no_custom_max_is_configured', () => {
+      const api = SharedValueObjectsTestApi.create().givenStatsConfig(
+        LevelMother.endlessStatsConfigProps(),
+      );
+
+      api.whenValidatingStats({ score: 2_147_483_647 });
+
+      api.thenSucceeded();
+    });
+
+    it('should_reject_stat_value_exceeding_32bit_integer_max_when_validating_stats', () => {
+      const api = SharedValueObjectsTestApi.create().givenStatsConfig(
+        LevelMother.endlessStatsConfigProps(),
+      );
+
+      api.whenValidatingStats({ score: 2_147_483_648 });
+
+      api.thenFailedWithValidationError('stats.score');
+    });
+
     it('should_rank_higher_stars_and_earlier_achieved_at_ahead_when_comparing_results', () => {
       const api = SharedValueObjectsTestApi.create().givenStatsConfig(
         LevelMother.hexaSortStatsConfigProps(),

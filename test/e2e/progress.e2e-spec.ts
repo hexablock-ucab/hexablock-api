@@ -277,6 +277,28 @@ describe('Progress endpoints and PrismaProgressRepository (e2e + PGlite)', () =>
     });
   });
 
+  it('should_save_and_recover_hexa_merge_progress_for_the_same_player_when_syncing_and_reading', async () => {
+    api.givenAuthenticatedAsPlayerA();
+    await api.whenPutProgressSync({
+      gameId: 'hexa-merge',
+      stats: { score: 2048 },
+      achievedAt: '2026-11-28T17:45:00.000Z',
+    });
+
+    await api.whenGetProgress('gameId=hexa-merge');
+
+    api.thenSuccessEnvelopeEquals(200, {
+      progress: [
+        {
+          gameId: 'hexa-merge',
+          progressMode: 'ENDLESS',
+          stats: { score: 2048 },
+          achievedAt: '2026-11-28T17:45:00.000Z',
+        },
+      ],
+    });
+  });
+
   it('should_isolate_progress_between_different_users_when_another_player_queries_progress', async () => {
     api.givenAuthenticatedAsPlayerA();
     await api.whenPutProgressSync({
@@ -368,6 +390,39 @@ describe('Progress endpoints and PrismaProgressRepository (e2e + PGlite)', () =>
     });
 
     api.thenErrorEnvelopeMatches(400, 'VALIDATION_ERROR', ['levels[0].stats.seconds']);
+  });
+
+  it('should_return_400_validation_error_when_get_progress_receives_unknown_query_parameter', async () => {
+    api.givenAuthenticatedAsPlayerA();
+
+    await api.whenGetProgress('foo=1');
+
+    api.thenErrorEnvelopeMatches(400, 'VALIDATION_ERROR', ['foo']);
+  });
+
+  it('should_return_400_validation_error_when_get_progress_receives_repeated_game_id_query_parameter', async () => {
+    api.givenAuthenticatedAsPlayerA();
+
+    await api.whenGetProgress('gameId=hexa-fit&gameId=hexa-sort');
+
+    api.thenErrorEnvelopeMatches(400, 'VALIDATION_ERROR', ['gameId']);
+  });
+
+  it('should_return_400_validation_error_when_sync_stat_exceeds_32bit_integer_max_in_hexa_sort', async () => {
+    api.givenAuthenticatedAsPlayerA();
+
+    await api.whenPutProgressSync({
+      gameId: 'hexa-sort',
+      levels: [
+        {
+          levelId: 'hexa-sort-001',
+          stats: { stars: 3, moves: 10, score: 3_000_000_000 },
+          achievedAt: '2026-11-28T16:25:00.000Z',
+        },
+      ],
+    });
+
+    api.thenErrorEnvelopeMatches(400, 'VALIDATION_ERROR', ['levels[0].stats.score']);
   });
 
   it('should_return_400_validation_error_when_sync_payload_contains_disallowed_extra_property', async () => {

@@ -30,6 +30,7 @@ export interface ProgressSubmissionInput {
   readonly statsConfig: VariantStatsConfig;
   readonly hasStatsField: boolean;
   readonly hasAchievedAtField: boolean;
+  readonly hasLevelsField?: boolean;
   readonly endlessSubmission?: EndlessSubmissionInput;
   readonly levelSubmissions?: readonly LevelSubmissionInput[];
   readonly levelsOfGame: ReadonlySet<LevelId>;
@@ -117,7 +118,7 @@ export class PlayerProgress {
     input: ProgressSubmissionInput,
     tolerance: ClockSkewTolerance,
   ): PlayerProgress {
-    if (input.levelSubmissions !== undefined) {
+    if (input.hasLevelsField || input.levelSubmissions !== undefined) {
       throw new ValidationError('Invalid progress payload', [
         {
           field: 'levels',

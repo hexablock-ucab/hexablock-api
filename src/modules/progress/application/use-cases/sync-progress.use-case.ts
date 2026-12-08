@@ -23,6 +23,7 @@ export interface SyncProgressInput extends AuthorizedInput {
   readonly gameId: string;
   readonly hasStatsField: boolean;
   readonly hasAchievedAtField: boolean;
+  readonly hasLevelsField?: boolean;
   readonly stats?: Readonly<Record<string, number>>;
   readonly achievedAt?: string;
   readonly levels?: readonly SyncLevelItemInput[];
@@ -46,14 +47,14 @@ export class SyncProgressUseCase implements IUseCase<SyncProgressInput, GameProg
     const game = await this.gameCatalog.findById(gameId);
     const now = Timestamp.fromDate(this.clock.now());
 
+    const hasLevelsField = input.hasLevelsField ?? input.levels !== undefined;
     let levelsOfGame: ReadonlySet<LevelId> = new Set<LevelId>();
     let endlessSubmission: EndlessSubmissionInput | undefined;
     let levelSubmissions: LevelSubmissionInput[] | undefined;
 
     if (game.mode.isEndless()) {
-      if (input.levels !== undefined) {
-        levelSubmissions = [];
-      } else if (
+      if (
+        !hasLevelsField &&
         input.hasStatsField &&
         input.hasAchievedAtField &&
         input.stats !== undefined &&
@@ -85,6 +86,7 @@ export class SyncProgressUseCase implements IUseCase<SyncProgressInput, GameProg
       statsConfig: game.statsConfig,
       hasStatsField: input.hasStatsField,
       hasAchievedAtField: input.hasAchievedAtField,
+      hasLevelsField,
       endlessSubmission,
       levelSubmissions,
       levelsOfGame,

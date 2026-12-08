@@ -107,6 +107,7 @@ export function parseSyncProgressRequest(body: unknown): ParsedSyncProgressBody 
 
   const hasStatsField = hasOwn(body, 'stats') && body.stats !== undefined;
   const hasAchievedAtField = hasOwn(body, 'achievedAt') && body.achievedAt !== undefined;
+  const hasLevelsField = hasOwn(body, 'levels') && body.levels !== undefined;
 
   let stats: Readonly<Record<string, number>> | undefined;
   if (hasStatsField) {
@@ -123,7 +124,7 @@ export function parseSyncProgressRequest(body: unknown): ParsedSyncProgressBody 
   }
 
   let levels: SyncLevelItemInput[] | undefined;
-  if (hasOwn(body, 'levels') && body.levels !== undefined) {
+  if (hasLevelsField) {
     if (!Array.isArray(body.levels)) {
       details.push({ field: 'levels', issue: 'Must be an array of level progress items' });
     } else {
@@ -176,6 +177,7 @@ export function parseSyncProgressRequest(body: unknown): ParsedSyncProgressBody 
     gameId,
     hasStatsField,
     hasAchievedAtField,
+    hasLevelsField,
     ...(stats !== undefined ? { stats } : {}),
     ...(achievedAt !== undefined ? { achievedAt } : {}),
     ...(levels !== undefined ? { levels } : {}),
