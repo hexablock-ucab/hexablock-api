@@ -17,6 +17,20 @@ jobs:
     name: quality
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: hexablock_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d hexablock_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
     steps:
       - uses: actions/checkout@v7
 
@@ -62,8 +76,21 @@ jobs:
         if: steps.detect.outputs.present == 'true'
         run: npm test -- --coverage
 
+      - name: Wait for PostgreSQL
+        if: steps.detect.outputs.present == 'true'
+        run: |
+          for i in $(seq 1 30); do
+            if pg_isready -h 127.0.0.1 -p 5432 -U postgres -d hexablock_test; then
+              exit 0
+            fi
+            sleep 1
+          done
+          exit 1
+
       - name: Integration tests
         if: steps.detect.outputs.present == 'true'
+        env:
+          CONCURRENCY_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/hexablock_test?sslmode=disable&connection_limit=8
         run: npm run test:e2e
 
       - name: Coverage gate
