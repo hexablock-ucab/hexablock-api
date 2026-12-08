@@ -3,6 +3,8 @@ import { ValidationError } from './validation-error';
 
 const STAT_KEY_PATTERN = /^[a-z][a-zA-Z0-9_]{0,31}$/;
 const LEVELS_COMPLETED_KEY = 'levelsCompleted';
+// Signed 32-bit PostgreSQL `integer` max; prevents `(stats->>'<key>')::integer` cast overflow (NFR-06c).
+const MAX_STAT_VALUE = 2_147_483_647;
 
 export type RankingDirection = 'ASC' | 'DESC';
 
@@ -312,11 +314,13 @@ export class VariantStatsConfig {
         ]);
       }
 
-      if (rule.max !== undefined && value > rule.max) {
+      const upperBound =
+        rule.max !== undefined ? Math.min(rule.max, MAX_STAT_VALUE) : MAX_STAT_VALUE;
+      if (value > upperBound) {
         throw new ValidationError('Invalid stats payload', [
           {
             field: `${fieldPrefix}.${key}`,
-            issue: `Must be less than or equal to ${rule.max}`,
+            issue: `Must be less than or equal to ${upperBound}`,
           },
         ]);
       }
