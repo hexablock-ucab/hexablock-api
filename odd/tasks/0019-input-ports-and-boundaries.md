@@ -32,6 +32,7 @@ Every use case has a named input port that its callers depend on, only the autho
 - **S3** (C-05, C-29): `src/modules/<module>/index.ts` exports input ports, their types and the guard, never the Nest module. The Nest module and the public tokens leave through `src/modules/<module>/frameworks/index.ts`, imported only by `app.module.ts` and `*.module.ts`. `tool/check-architecture.mjs` fails when an interface adapter reaches `shared/frameworks` or a module's `frameworks`, directly or through an entry that re-exports it.
 - **S4** (AGENTS §4): `gameId()`, `code()`, `details()`, `data()` and `pagination()` are queries; the HTTP responses do not change.
 - **S5**: `parseValueObject` and `requireUsername` exist once.
+- **S6** (notation decisions 1 and 18 of 2026-12-01; AGENTS §4 *one name per concept*): no public static constant (`ProgressMode.endless()`/`levels()`, `ClockSkewTolerance.default()`, private `PageRequest` limits); `GridTopology` declares only operations and `HexTopology` realizes it; `GameHasNoLevelsError` and `LevelNotFoundError` exist once, in `shared/domain`; no field name starts with `_`.
 
 ## Allowed edit surfaces
 
@@ -48,6 +49,7 @@ Every use case has a named input port that its callers depend on, only the autho
 - [x] **T5** (S4) Queries instead of public attributes.
 - [x] **T6** (S5) One place for each helper.
 - [x] **T7** `AI_USAGE.md` entry.
+- [x] **T8** (S6) Eduard's review of PR #43, group D: static constants, `GridTopology`, the duplicated errors and the field names.
 
 ## Verification
 
@@ -73,6 +75,7 @@ npm run check:openapi
 | S3 | Five new `check-architecture` tests (29 tool tests pass); the rule reports 5 violations on `main` and none after T2 | Pass |
 | S4 | Build, lint and the unit tests of the filter and the interceptor pass; the e2e and contract suites in CI check the bodies | Pass in the workspace; e2e in CI |
 | S5 | `parse-value-object.ts` and `require-username.ts`; the account and leaderboard tests pass | Pass |
+| S6 | `grep 'public static readonly'` and `grep 'private readonly _'` find nothing in `src/`; build and 293 tests pass; `npm run check:openapi` passes with the corrected example | Pass |
 
 Final numbers in the workspace: 30 suites, 293 unit tests; 29 tool tests; 379 test names; coverage `src/modules/*/domain` 93.9 %, `src/modules/*/application` 99.2 %.
 
@@ -92,3 +95,4 @@ Review and merge; then merge `main` into PR #43 and regenerate the model, and st
 - 2026-12-09 — Red (T4): `test/unit/shared/authorizing-use-case.decorator.spec.ts` fails to compile, `TS2305: Module '"../../src/shared/application/decorators"' has no exported member 'AuthenticatedInput'`.
 - 2026-12-09 — Decision (Valentina, with the AI): the input and output types move into the port file, so the port is the module's boundary and the class imports from it. `AuthorizedInput` (optional actor) is replaced by `AuthenticatedInput`; the logging metadata keeps `input.actor?.` because logging runs before authorization. `AuthenticatedRequest.user` is required: the guard sets it, and a route without the guard is caught by the aspect.
 - 2026-12-09 — Decision: the code of each `DomainError` usage was found by removing the fields first (51 `TS2339` errors), so no `.code` was left as a function reference that still compiles.
+- 2026-12-09 — Eduard's review of PR #43 (group D) and his prompt for it: the public static constants follow decision 1 (every attribute private, no exceptions) and change in this PR; `GridTopology` gets operations and a class; the two errors declared in `levels` and `progress` become one; one convention for field names. Renames with the existing tests green; the contract example of `LEVEL_NOT_FOUND` now shows the single issue text.
