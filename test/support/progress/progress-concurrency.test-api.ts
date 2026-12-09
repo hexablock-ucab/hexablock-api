@@ -130,7 +130,7 @@ export class ProgressConcurrencyTestApi {
             {
               userId,
               gameId,
-              mode: ProgressMode.ENDLESS,
+              mode: ProgressMode.endless(),
               levelsOfGame: new Set<LevelId>(),
               syncedAt: ProgressConcurrencyTestApi.SYNCED_AT,
             },
@@ -235,7 +235,7 @@ export class ProgressConcurrencyTestApi {
             {
               userId,
               gameId,
-              mode: ProgressMode.LEVELS,
+              mode: ProgressMode.levels(),
               levelsOfGame,
               syncedAt: ProgressConcurrencyTestApi.SYNCED_AT,
             },

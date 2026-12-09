@@ -67,7 +67,7 @@ export class GetProgressUseCase implements IGetProgressUseCase {
           PlayerProgress.restore({
             userId,
             gameId: group.gameId,
-            mode: ProgressMode.LEVELS,
+            mode: ProgressMode.levels(),
             endlessResult: null,
             levelResults: group.results,
           }),

@@ -181,7 +181,7 @@ describe('Progress domain value objects', () => {
     api.whenCreatingClockSkewTolerance(-1);
 
     api.thenFailedWithDomainError('VALIDATION_ERROR', 'seconds');
-    expect(ClockSkewTolerance.DEFAULT.seconds).toBe(300);
-    expect(ClockSkewTolerance.DEFAULT.equals(ClockSkewTolerance.ofSeconds(300))).toBe(true);
+    expect(ClockSkewTolerance.default().seconds).toBe(300);
+    expect(ClockSkewTolerance.default().equals(ClockSkewTolerance.ofSeconds(300))).toBe(true);
   });
 });

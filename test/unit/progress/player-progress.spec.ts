@@ -8,7 +8,7 @@ describe('PlayerProgress submission rules and merge semantics', () => {
 
     api.whenBuildingSubmission({
       gameId: 'hexa-lines',
-      mode: ProgressMode.ENDLESS,
+      mode: ProgressMode.endless(),
       statsConfig: ProgressMother.endlessStatsConfig(),
       hasStatsField: false,
       hasAchievedAtField: false,
@@ -22,7 +22,7 @@ describe('PlayerProgress submission rules and merge semantics', () => {
 
     api.whenBuildingSubmission({
       gameId: 'hexa-lines',
-      mode: ProgressMode.ENDLESS,
+      mode: ProgressMode.endless(),
       statsConfig: ProgressMother.endlessStatsConfig(),
       levelSubmissions: [],
     });
@@ -35,7 +35,7 @@ describe('PlayerProgress submission rules and merge semantics', () => {
 
     api.whenBuildingSubmission({
       gameId: 'hexa-lines',
-      mode: ProgressMode.ENDLESS,
+      mode: ProgressMode.endless(),
       statsConfig: ProgressMother.endlessStatsConfig(),
       hasStatsField: true,
       hasAchievedAtField: false,
@@ -49,7 +49,7 @@ describe('PlayerProgress submission rules and merge semantics', () => {
 
     api.whenBuildingSubmission({
       gameId: 'hexa-fit',
-      mode: ProgressMode.LEVELS,
+      mode: ProgressMode.levels(),
       statsConfig: ProgressMother.fitStatsConfig(),
       hasStatsField: true,
       hasAchievedAtField: true,
@@ -63,7 +63,7 @@ describe('PlayerProgress submission rules and merge semantics', () => {
 
     api.whenBuildingSubmission({
       gameId: 'hexa-fit',
-      mode: ProgressMode.LEVELS,
+      mode: ProgressMode.levels(),
       statsConfig: ProgressMother.fitStatsConfig(),
       hasStatsField: false,
       hasAchievedAtField: true,
@@ -77,7 +77,7 @@ describe('PlayerProgress submission rules and merge semantics', () => {
 
     api.whenBuildingSubmission({
       gameId: 'hexa-fit',
-      mode: ProgressMode.LEVELS,
+      mode: ProgressMode.levels(),
       statsConfig: ProgressMother.fitStatsConfig(),
       levelsOfGame: new Set([LevelId.create('hexa-fit-001')]),
       levelSubmissions: [
@@ -97,7 +97,7 @@ describe('PlayerProgress submission rules and merge semantics', () => {
 
     api.whenBuildingSubmission({
       gameId: 'hexa-fit',
-      mode: ProgressMode.LEVELS,
+      mode: ProgressMode.levels(),
       statsConfig: ProgressMother.fitStatsConfig(),
       levelsOfGame: new Set([LevelId.create('hexa-fit-001')]),
       levelSubmissions: [
@@ -122,7 +122,7 @@ describe('PlayerProgress submission rules and merge semantics', () => {
 
     api.whenBuildingSubmission({
       gameId: 'hexa-lines',
-      mode: ProgressMode.ENDLESS,
+      mode: ProgressMode.endless(),
       statsConfig: ProgressMother.endlessStatsConfig(),
       endlessSubmission: {
         stats: { score: 4250 },
@@ -139,7 +139,7 @@ describe('PlayerProgress submission rules and merge semantics', () => {
 
     api.whenBuildingSubmission({
       gameId: 'hexa-fit',
-      mode: ProgressMode.LEVELS,
+      mode: ProgressMode.levels(),
       statsConfig: ProgressMother.fitStatsConfig(),
       levelsOfGame: new Set([LevelId.create('hexa-fit-001')]),
       levelSubmissions: [
@@ -160,7 +160,7 @@ describe('PlayerProgress submission rules and merge semantics', () => {
 
     api.whenRestoringProgress({
       gameId: 'hexa-lines',
-      mode: ProgressMode.ENDLESS,
+      mode: ProgressMode.endless(),
       endlessResult: null,
       levelResults: [
         ProgressMother.fitLevelResult({
