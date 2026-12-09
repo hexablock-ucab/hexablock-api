@@ -29,13 +29,14 @@ The HTTP body shape no longer enters the domain, `PlayerProgress` compares by id
 
 - **S1** (C-05): the request DTO checks only the shape of `SyncProgressRequest` (`stats` with `achievedAt`; an endless result or `levels`, not both) and returns one of three body shapes; the use case builds a `ProgressSubmission` (`read-only`, `endless`, `levels`); the aggregate rejects `levels` on `ENDLESS` (field `levels`) and an endless result on `LEVELS` (fields `stats` and `achievedAt`). The `has…Field` checks stay only inside the DTO, which reads the HTTP body.
 - **S2**: `PlayerProgress.equals` is true exactly when `userId` and `gameId` match.
-- **S3** (FR-12): `ProgressRepository.findAllForUser(userId)` returns one whole aggregate per variant; the Prisma adapter joins `level_progress` with `levels.game_id` in one query; `GetProgressUseCase` only sorts and responds, never asks the level catalog for games and never drops a stored result.
+- **S3** (FR-12, C-29): `ProgressRepository.findAllForUser(userId, gameOfLevel)` returns one whole aggregate per variant. `gameOfLevel` comes from `levels` through `IFindGamesOfLevelsUseCase` (level → game of every level, without reading the documents), so no query of `progress` reads a table of `levels`. `GetProgressUseCase` asks for that map, then only sorts and responds; a stored result whose level the map does not know fails, it is never dropped.
 - **S4** (FR-25): a ranked player without username raises `MissingUsernameError` (`INTERNAL_ERROR`, detail on `userId`).
 - **S5**: `GameResult` and `LevelResult` share `Result.outranks`.
 
 ## Allowed edit surfaces
 
 - `src/modules/progress/`, `test/unit/progress/`, `test/support/progress/`, `docs/domain-model.md`, `AI_USAGE.md`, this file
+- After Eduard's decision on the join (T6): `src/modules/levels/` (the query `FindGamesOfLevelsUseCase` and its wiring), `test/unit/levels/catalog-queries.use-case.spec.ts`, `test/support/levels/`
 
 ## Tasks
 
@@ -44,6 +45,7 @@ The HTTP body shape no longer enters the domain, `PlayerProgress` compares by id
 - [x] **T3** (S4) Red: domain error expected. Then `MissingUsernameError`.
 - [x] **T4** (S5) `Result` base class; existing tests green.
 - [x] **T5** `docs/domain-model.md`, `AI_USAGE.md`.
+- [x] **T6** (S3) Eduard's decision on the join. Red: `FindGamesOfLevelsUseCase` and the use case failing instead of dropping a result. Then the `levels` use case, the catalog adapter, both repositories, and `docs/domain-model.md` §4.1 as in `main`.
 
 ## Verification
 
@@ -58,21 +60,21 @@ node tool/check-coverage.mjs
 node --test "tool/test/*.test.mjs"
 ```
 
-`npm run test:e2e` could not run in the workspace (the Prisma engines cannot be downloaded there); CI runs it, including the new join on PGlite.
+`npm run test:e2e` could not run in the workspace (the Prisma engines cannot be downloaded there); CI runs it, including `GET /progress` on PGlite.
 
 | Spec | Evidence | Verdict |
 |---|---|---|
 | S1 | `player-progress.spec.ts` rewritten with `ProgressSubmission`; `sync-progress-request.dto.spec.ts` (4 tests); `grep has.*Field` finds the presence checks only in `progress.dto.ts` | Pass |
 | S2 | `should_be_equal_when_user_and_game_match_even_if_results_differ`, `should_not_be_equal_when_game_differs_even_if_results_match` | Pass |
-| S3 | `should_read_whole_aggregates_without_asking_the_level_catalog_when_game_id_is_omitted`, `should_keep_every_stored_result_when_the_level_catalog_does_not_list_its_level`; the SQL join runs in CI (e2e `GET /progress`) | Pass in the workspace; e2e in CI |
+| S3 | `should_return_the_game_of_every_stored_level_when_levels_of_several_variants_exist`, `should_return_no_pair_when_no_level_is_stored`, `should_fail_instead_of_dropping_a_result_when_the_level_catalog_does_not_know_its_level`; `grep -rn queryRaw src/modules/progress` finds nothing; the Prisma adapters run in CI (e2e `GET /progress`) | Pass in the workspace; e2e in CI |
 | S4 | the two `should_fail_with_a_domain_error_naming_the_user_…` tests | Pass |
 | S5 | merge and comparison tests unchanged and green | Pass |
 
-Final numbers in the workspace: 31 suites, 299 unit tests (292 after task 0019); 385 test names; 31 tool tests; coverage `src/modules/*/domain` 94.5 %, `src/modules/*/application` 99.7 %.
+Final numbers in the workspace: 31 suites, 300 unit tests (292 after task 0019); 386 test names; 31 tool tests; coverage `src/modules/*/domain` 94.5 %, `src/modules/*/application` 99.7 %.
 
 ## Open questions
 
-- `docs/domain-model.md` §4.1 said "no cross-module join"; the prompt asks for the join of `level_progress` with `levels.game_id`. The document now records it as the one read-only exception. Eduard confirms or prefers a `levels` query that maps only the given level ids.
+- ~~`docs/domain-model.md` §4.1 said "no cross-module join"; the prompt asks for the join of `level_progress` with `levels.game_id`.~~ Answered by Eduard: no exception; see the log.
 - The request DTO now rejects a body with both an endless result and `levels` for every variant (field `levels`), and a lone `stats` or `achievedAt` names the missing partner. Before, the field depended on the variant. Both are `400 VALIDATION_ERROR`.
 
 ## Next step
@@ -103,3 +105,11 @@ Review and merge after task 0019; then merge `main` into PR #43 and regenerate t
 - 2026-12-09 — Red (T2): 2 of 9 tests of `get-progress.use-case.spec.ts` fail: the level catalog is asked for games, and the result of `hexa-fit-009` is dropped.
 - 2026-12-09 — Red (T3): 2 of 19 leaderboard tests fail: a bare `Error` is thrown instead of a `DomainError`.
 - 2026-12-09 — Decision: the request shape rules (`dependentRequired` of `stats` and `achievedAt`, and no body with both a result and levels) stay in the DTO because they hold for every variant; the mode rule moves wholly into the aggregate. `MissingUsernameError` keeps `INTERNAL_ERROR` (500): the foreign keys make the case impossible, so it is a server fault, now in the stable format.
+- 2026-12-09 — Eduard, on the open question (verbatim, Spanish original):
+
+  > Revisé todo. El #44 lo aprobé, pero hay que pasar el ADR-0010 a Accepted (también la línea de estado del README:10) antes de fusionar, porque el ADR-0001 solo cuenta como requisito un ADR aceptado. Yo estoy de acuerdo, falta que Ali diga que sí. Cuando subas ese commit lo vuelvo a aprobar a mano y lo fusionamos.
+  >
+  > Del #45, lo del join: la recomendación es que no quede la excepción. La regla de que cada módulo es dueño de sus tablas está en el AGENTS.md y en el ADR-0003, y el chequeo de arquitectura no ve el SQL. Mejor que levels exponga un caso de uso ligero que devuelva nivel -> juego, que el LevelCatalog de progress se apoye en ese y que findAllForUser reciba el mapa como dato. Y se restaura el texto de main en domain-model.md §4.1. Es una consulta más sobre unos 25 niveles, no pesa. Añadir game_id a level_progress lo dejaría para después de la entrega porque pide migración con relleno en producción.
+  > Los 4 detalles menores que dejé en el #44 van en un commit chiquito.
+- 2026-12-09 — Decision (Eduard): no cross-module join. The rule that each module owns its tables is in `AGENTS.md` and ADR-0003, and the architecture check does not see SQL. `levels` publishes `IFindGamesOfLevelsUseCase` (level → game, reading only `level_id` and `game_id`); the `LevelCatalog` adapter of `progress` uses it, also for `findGameIdsByLevelIds`, instead of listing every level document; `findAllForUser` receives the map as data. `docs/domain-model.md` §4.1 says again "No cross-module join", as in `main`. Adding `game_id` to `level_progress` waits until after the delivery: it needs a migration with a backfill in production.
+- 2026-12-09 — Red (T6): `should_return_the_game_of_every_stored_level_when_levels_of_several_variants_exist` fails (the empty use case returns no pair), and `should_fail_instead_of_dropping_a_result_when_the_level_catalog_does_not_know_its_level` fails (the result of `hexa-fit-009` is returned). The test that forbade asking the level catalog is removed: asking `levels` is now the design.

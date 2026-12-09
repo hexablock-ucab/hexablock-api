@@ -134,7 +134,7 @@ Aggregate: **`LevelDefinition`** · Repository port: `LevelRepository` (`src/mod
 
 Errors: `GameNotFound` (`GAME_NOT_FOUND`, 404), `GameHasNoLevels` (`GAME_HAS_NO_LEVELS`, 400), `LevelNotFound` (`LEVEL_NOT_FOUND`, 404), `LevelAlreadyExists` (`LEVEL_ALREADY_EXISTS`, 409: duplicate `levelId` or `(gameId, number)`), `LevelVersionNotGreater` (409).
 
-Published through `src/modules/levels/index.ts`: the input ports `IListLevelsUseCase`, `ICreateLevelUseCase`, `IUpdateLevelUseCase`, and the queries `IFindGameUseCase` (`GameId` → `mode` and `VariantStatsConfig`) and `IFindLevelIdsOfGameUseCase` (`GameId` → `LevelId[]`) that `progress` needs (§4.1), with their input and output types. The Nest module and its injection tokens leave through `src/modules/levels/frameworks/index.ts`.
+Published through `src/modules/levels/index.ts`: the input ports `IListLevelsUseCase`, `ICreateLevelUseCase`, `IUpdateLevelUseCase`, and the queries `IFindGameUseCase` (`GameId` → `mode` and `VariantStatsConfig`), `IFindLevelIdsOfGameUseCase` (`GameId` → `LevelId[]`) and `IFindGamesOfLevelsUseCase` (`LevelId` → `GameId` of every level, without reading the documents) that `progress` needs (§4.1), with their input and output types. The Nest module and its injection tokens leave through `src/modules/levels/frameworks/index.ts`.
 
 ### 2.5 Primitives that stay primitive (C-32)
 
@@ -203,18 +203,18 @@ PostgreSQL with Prisma (ADR-0002). The Prisma schema lives in `src/shared/framew
 | ---------------- | ------------ | --------------------------- |
 | `users`          | `accounts`   | `accounts`                  |
 | `games`          | `levels`     | `levels`                    |
-| `levels`         | `levels`     | `levels`; `progress` reads `level_id → game_id` (below) |
+| `levels`         | `levels`     | `levels`                    |
 | `game_progress`  | `progress`   | `progress`                  |
 | `level_progress` | `progress`   | `progress`                  |
 
 - **Ownership:** only the repositories of the owner module read or write a table (ADR-0003). Prisma has one schema and one client in `shared/frameworks/` for technical reasons; owning a table means that no other module's adapter touches it.
 - **Foreign keys across modules stay** (`game_progress → users, games`; `level_progress → users, levels`): they protect integrity in the database and do not create a code dependency. All of them are `ON DELETE RESTRICT` and `ON UPDATE RESTRICT`; the API deletes neither users nor levels, and identities never change.
-- **One read-only join, otherwise none.** `ProgressRepository.findAllForUser` joins `level_progress` with `levels.game_id` in one query, so the repository returns whole `PlayerProgress` aggregates (one repository per aggregate, ADR-0009) without loading every level document to map ids. It reads only the immutable `level_id → game_id` pair that the foreign key already guards. Every other need of data of another module goes through a port in layer 2 and a layer-3 adapter that calls the other module's `index.ts`:
+- **No cross-module join.** When `progress` needs data of another module, its layer 2 declares a port and its layer 3 adapter calls the other module's `index.ts`:
 
 | Port (in `progress/application/ports/`) | Adapter calls                          | Used for                                                                                                                                         |
 | --------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `GameCatalog`                           | `levels` → `IFindGameUseCase`          | `mode` and `VariantStatsConfig` of a `gameId`; `GAME_NOT_FOUND`                                                                                  |
-| `LevelCatalog`                          | `levels` → `IFindLevelIdsOfGameUseCase`, `IListLevelsUseCase` | `levelsOfGame` for the submission rules; `levelId` → `gameId` lookup for distinguishing `LEVEL_NOT_FOUND` vs wrong-game `VALIDATION_ERROR` on sync; the level ids of the RANK-3 query; `LEVEL_NOT_FOUND` and `GAME_HAS_NO_LEVELS` for the level leaderboard |
+| `LevelCatalog`                          | `levels` → `IFindLevelIdsOfGameUseCase`, `IFindGamesOfLevelsUseCase` | `levelsOfGame` for the submission rules; `levelId` → `gameId` of every level for `GET /progress` grouping (passed to `ProgressRepository.findAllForUser` as data) and for distinguishing `LEVEL_NOT_FOUND` vs wrong-game `VALIDATION_ERROR`; the level ids of the RANK-3 query; `LEVEL_NOT_FOUND` and `GAME_HAS_NO_LEVELS` for the level leaderboard |
 | `UsernameDirectory`                     | `accounts` → `IFindUsernamesUseCase`   | Usernames of the users of one leaderboard page (at most 100 ids)                                                                                 |
 
 A leaderboard costs two or three queries (catalog, page, usernames) instead of one join. With at most 100 entries per page and about 25 levels this cost is negligible, and replacing the database or splitting a module changes no query of another module (C-31, NFR-02).
