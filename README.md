@@ -158,7 +158,7 @@ The API runs as a single modular NestJS web service on **Render (Free Web Servic
 | Setting             | Value                                                                      | Notes                                                                                                       |
 | ------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | Runtime             | Node.js `>=22`                                                             | Native Node runtime (supports `argon2` native bindings)                                                     |
-| Branch              | `main` (auto-deploy after green CI)                                        | Protected branch requiring all CI quality gates                                                             |
+| Branch              | `main`                                                                     | Direct Render auto-deploy on `main` (CI deploy gate follows in the deployment task)                         |
 | **Build Command**   | `npm ci --include=dev && npm run build`                                    | Installs dev dependencies for `nest build` and runs `postinstall` (`prisma generate`)                       |
 | **Start Command**   | `npx prisma migrate deploy && npm run db:seed && npm run start:prod`       | Applies SQL migrations, runs the idempotent seed (games, levels, initial `ADMIN`), and starts `dist/main`   |
 | **Health Check Path** | `/api/v1/health/ready`                                                   | Verifies HTTP startup and PostgreSQL connectivity (`SELECT 1`) on deploy                                    |
