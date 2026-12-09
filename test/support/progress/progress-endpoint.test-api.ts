@@ -169,6 +169,18 @@ export class ProgressEndpointTestApi {
     return this;
   }
 
+  public async givenSyncedProgress(body: Record<string, unknown>): Promise<this> {
+    const server = this.app.getHttpServer() as App;
+    const req = request(server).put('/api/v1/progress/sync');
+    if (this.authorizationHeader !== undefined) {
+      req.set('Authorization', this.authorizationHeader);
+    }
+    const res = await req.send(body);
+    expect(res.status).toBe(200);
+    this.response = undefined;
+    return this;
+  }
+
   public async whenGetProgress(query = ''): Promise<void> {
     const server = this.app.getHttpServer() as App;
     const suffix = query.length > 0 ? `?${query}` : '';

@@ -918,6 +918,7 @@ paths:
           application/json:
             schema:
               $ref: './schemas/level.schema.json'
+              description: Full level definition document validated against level.schema.json.
             examples:
               hexaSortLevel:
                 summary: Create Hexa Sort level 1
@@ -1062,6 +1063,7 @@ paths:
           application/json:
             schema:
               $ref: './schemas/level.schema.json'
+              description: Full updated level definition document with a strictly greater version.
             examples:
               hexaFitUpdate:
                 summary: Update Hexa Fit level 1 to version 3
@@ -1532,7 +1534,7 @@ components:
       properties:
         field:
           type: string
-          description: Dot-separated path or parameter name that caused the error.
+          description: 'JSON path of the rejected field; elements of levels carry their index, e.g. levels[1].stats.stars'
         issue:
           type: string
           description: Human-readable explanation of the validation or domain failure.

@@ -1,5 +1,6 @@
 import { Controller, Get, INestApplication, Req, UseGuards } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { sign } from 'jsonwebtoken';
 import { randomBytes } from 'node:crypto';
 import request, { Response } from 'supertest';
 import { App } from 'supertest/types';
@@ -145,6 +146,23 @@ export class AccountsEndpointTestApi {
 
   public givenClockAt(isoTimestamp: string): this {
     this.clock.setTime(isoTimestamp);
+    return this;
+  }
+
+  public givenSignedBearerTokenWithClaims(claims: Record<string, unknown>): this {
+    const issuedAtSeconds = Math.floor(this.clock.now().getTime() / 1000);
+    this.lastIssuedToken = sign(
+      {
+        iat: issuedAtSeconds,
+        exp: issuedAtSeconds + this.jwtExpiresInSeconds,
+        ...claims,
+      },
+      this.jwtSecret,
+      {
+        algorithm: 'HS256',
+        noTimestamp: true,
+      },
+    );
     return this;
   }
 

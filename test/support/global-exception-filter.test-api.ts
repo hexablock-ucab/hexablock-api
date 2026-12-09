@@ -1,16 +1,10 @@
 import { ArgumentsHost, Logger } from '@nestjs/common';
-import { DomainError, DomainErrorDetail } from '../../src/shared/domain/domain-error';
+import { DomainErrorDetail } from '../../src/shared/domain/domain-error';
 import {
   ErrorEnvelope,
   GlobalExceptionFilter,
 } from '../../src/shared/interface-adapters/http/global-exception.filter';
 import { FixedClock } from './fixed-clock';
-
-class TestDomainError extends DomainError {
-  constructor(code: string, message: string, details: readonly DomainErrorDetail[] = []) {
-    super(code, message, details);
-  }
-}
 
 export class GlobalExceptionFilterTestApi {
   private readonly filter: GlobalExceptionFilter;
@@ -29,14 +23,6 @@ export class GlobalExceptionFilterTestApi {
   public givenSpyOnLoggerError(): this {
     this.loggerErrorSpy = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
     return this;
-  }
-
-  public domainError(
-    code: string,
-    message: string,
-    details: readonly DomainErrorDetail[] = [],
-  ): DomainError {
-    return new TestDomainError(code, message, details);
   }
 
   public whenExceptionIsCaught(exception: unknown): void {
@@ -78,6 +64,10 @@ export class GlobalExceptionFilterTestApi {
         timestamp: expect.any(String) as unknown,
       },
     });
+  }
+
+  public thenResponseDoesNotExpose(secretDetail: string): void {
+    expect(JSON.stringify(this.capturedBody)).not.toContain(secretDetail);
   }
 
   public thenLoggerErrorWasCalledWith(expectedMessage: string): void {

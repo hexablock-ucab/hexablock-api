@@ -189,6 +189,36 @@ describe('Accounts endpoints, PrismaUserRepository, and JwtAuthGuard (e2e + PGli
     api.thenErrorEnvelopeWasReturned(401, 'UNAUTHORIZED');
   });
 
+  it('should_return_401_unauthorized_when_authorization_scheme_is_basic', async () => {
+    const basicHeader = 'Basic dXNlcjpwYXNz';
+
+    await api.whenProtectedRouteIsRequested(basicHeader);
+
+    api.thenErrorEnvelopeWasReturned(401, 'UNAUTHORIZED');
+  });
+
+  it('should_return_401_unauthorized_when_signed_token_has_unknown_role', async () => {
+    api.givenSignedBearerTokenWithClaims({
+      sub: '550e8400-e29b-41d4-a716-446655440000',
+      role: 'SUPERUSER',
+    });
+
+    await api.whenProtectedRouteIsRequestedWithLastToken();
+
+    api.thenErrorEnvelopeWasReturned(401, 'UNAUTHORIZED');
+  });
+
+  it('should_return_401_unauthorized_when_signed_token_has_non_uuid_subject', async () => {
+    api.givenSignedBearerTokenWithClaims({
+      sub: 'not-a-uuid',
+      role: 'PLAYER',
+    });
+
+    await api.whenProtectedRouteIsRequestedWithLastToken();
+
+    api.thenErrorEnvelopeWasReturned(401, 'UNAUTHORIZED');
+  });
+
   it('should_map_postgres_unique_email_constraint_to_email_taken_when_repository_saves_duplicate', async () => {
     await api.givenRegisteredUser({
       email: 'race@example.com',

@@ -183,9 +183,7 @@ Each entity, use case and service is covered by a test of its behavior (C-23a), 
 
 ### Contract tests
 
-- The request and response examples of `docs/openapi.yaml` are validated against the running API (ADR-0002, ADR-0004).
-- On top of them, the API verifies the client's **Pact** (C-26). The app's consumer tests produce the pact file, and a pull request copies it into `test/contract/pacts/`, so no broker is needed. A provider test runs `Verifier` from `@pact-foundation/pact` against the API on the in-memory PostgreSQL, with one state handler per provider state; each handler seeds data through the use cases.
-- Both run in CI on every pull request (C-13).
+The contract is `docs/openapi.yaml`. The API's e2e suite validates every request, every response and every example against it. The app's adapter tests validate against a copy of the same file, and the app's CI fails if that copy differs from the API's `main`. This schema-based check is the equivalent tool C-26 allows; Pact was not adopted because `pact_dart` needs a native library.
 
 ### TDD workflow for backend code
 
