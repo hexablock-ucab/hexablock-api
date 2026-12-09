@@ -438,6 +438,64 @@ describe('Progress endpoints and PrismaProgressRepository (e2e + PGlite)', () =>
     api.thenErrorEnvelopeMatches(400, 'VALIDATION_ERROR', ['unexpectedField']);
   });
 
+  describe('ErrorDetail.field indexed paths for level sync', () => {
+    it('should_report_indexed_stats_field_when_second_level_has_out_of_range_stars', async () => {
+      api.givenAuthenticatedAsPlayerA();
+
+      await api.whenPutProgressSync({
+        gameId: 'hexa-fit',
+        levels: [
+          {
+            levelId: 'hexa-fit-001',
+            stats: { stars: 3, moves: 4, seconds: 22 },
+            achievedAt: '2026-11-28T16:10:00.000Z',
+          },
+          {
+            levelId: 'hexa-fit-002',
+            stats: { stars: 4, moves: 5, seconds: 25 },
+            achievedAt: '2026-11-28T16:15:00.000Z',
+          },
+        ],
+      });
+
+      api.thenErrorEnvelopeMatches(400, 'VALIDATION_ERROR', ['levels[1].stats.stars']);
+    });
+
+    it('should_report_indexed_level_id_field_when_first_level_id_is_malformed', async () => {
+      api.givenAuthenticatedAsPlayerA();
+
+      await api.whenPutProgressSync({
+        gameId: 'hexa-fit',
+        levels: [
+          {
+            levelId: 'not-a-valid-level-id',
+            stats: { stars: 3, moves: 4, seconds: 22 },
+            achievedAt: '2026-11-28T16:10:00.000Z',
+          },
+        ],
+      });
+
+      api.thenErrorEnvelopeMatches(400, 'VALIDATION_ERROR', ['levels[0].levelId']);
+    });
+
+    it('should_report_indexed_achieved_at_field_when_first_level_timestamp_exceeds_clock_skew', async () => {
+      api.givenAuthenticatedAsPlayerA();
+
+      await api.whenPutProgressSync({
+        gameId: 'hexa-fit',
+        levels: [
+          {
+            levelId: 'hexa-fit-001',
+            stats: { stars: 3, moves: 4, seconds: 22 },
+            achievedAt: '2026-11-28T18:05:01.000Z',
+          },
+        ],
+      });
+
+      api.thenErrorEnvelopeMatches(400, 'VALIDATION_ERROR', ['levels[0].achievedAt']);
+    });
+  });
+
   it('should_execute_pg_advisory_xact_lock_inside_sync_transaction_when_persisting_on_pglite', async () => {
     const syncParams = {
       userId: ProgressEndpointTestApi.PLAYER_A_ID,
