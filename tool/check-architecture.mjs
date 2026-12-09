@@ -47,7 +47,13 @@ function expand(pattern) {
   return found;
 }
 
-const isInside = (file, folder) => file === folder || file.startsWith(folder + path.sep);
+// Compares posix forms, so a native path (backslashes on Windows) and a resolved import
+// (always posix) can be compared on any system.
+const slashes = (p) => p.replace(/\\/g, '/');
+const isInside = (file, folder) => {
+  const [f, d] = [slashes(file), slashes(folder)];
+  return f === d || f.startsWith(`${d}/`);
+};
 
 const violations = [];
 const report = (file, index, rule, reason, line) =>
