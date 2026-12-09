@@ -1,8 +1,6 @@
 export {
-  GameHasNoLevelsError,
   GameNotFoundError,
   LevelAlreadyExistsError,
-  LevelNotFoundError,
   LevelValidationError,
   LevelVersionNotGreaterError,
 } from './errors';

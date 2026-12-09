@@ -1,9 +1,8 @@
 import { Clock } from '../../../../shared/application/ports/clock';
-import { LevelId, Timestamp } from '../../../../shared/domain';
+import { LevelId, LevelNotFoundError, Timestamp } from '../../../../shared/domain';
 import {
   LevelDocument,
   LevelDocumentObject,
-  LevelNotFoundError,
   LevelValidationError,
   LevelValidatorRegistry,
 } from '../../domain';

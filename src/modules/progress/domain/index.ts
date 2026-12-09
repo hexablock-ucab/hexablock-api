@@ -1,5 +1,4 @@
 export { ClockSkewTolerance } from './clock-skew-tolerance';
-export { GameHasNoLevelsError, LevelNotFoundError } from './errors';
 export { GameResult } from './game-result';
 export { LevelResult } from './level-result';
 export {

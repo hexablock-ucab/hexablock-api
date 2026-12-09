@@ -1,6 +1,11 @@
 import { PageRequest } from '../../../../shared/application/page-request';
-import { GameId, LevelId, ValidationError } from '../../../../shared/domain';
-import { GameHasNoLevelsError, LevelNotFoundError } from '../../domain';
+import {
+  GameHasNoLevelsError,
+  GameId,
+  LevelId,
+  LevelNotFoundError,
+  ValidationError,
+} from '../../../../shared/domain';
 import { LevelLeaderboardEntry } from '../leaderboards/leaderboard-entries';
 import { Rank } from '../leaderboards/rank';
 import { requireUsername } from '../leaderboards/require-username';

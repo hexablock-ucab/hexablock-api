@@ -1,7 +1,6 @@
 import { Clock } from '../../../../shared/application/ports/clock';
-import { Timestamp } from '../../../../shared/domain';
+import { GameHasNoLevelsError, Timestamp } from '../../../../shared/domain';
 import {
-  GameHasNoLevelsError,
   GameNotFoundError,
   LevelDefinition,
   LevelDocument,

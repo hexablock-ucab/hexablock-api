@@ -1,11 +1,6 @@
 import { Clock } from '../../../../shared/application/ports/clock';
-import { GameId, LevelId, Timestamp, UserId } from '../../../../shared/domain';
-import {
-  EndlessSubmissionInput,
-  LevelNotFoundError,
-  LevelSubmissionInput,
-  PlayerProgress,
-} from '../../domain';
+import { GameId, LevelId, LevelNotFoundError, Timestamp, UserId } from '../../../../shared/domain';
+import { EndlessSubmissionInput, LevelSubmissionInput, PlayerProgress } from '../../domain';
 import { GameCatalog } from '../ports/game-catalog';
 import { LevelCatalog } from '../ports/level-catalog';
 import { ProgressRepository } from '../ports/progress-repository';

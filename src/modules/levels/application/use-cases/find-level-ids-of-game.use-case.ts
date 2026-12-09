@@ -1,5 +1,5 @@
-import { LevelId } from '../../../../shared/domain';
-import { GameHasNoLevelsError, GameNotFoundError } from '../../domain';
+import { GameHasNoLevelsError, LevelId } from '../../../../shared/domain';
+import { GameNotFoundError } from '../../domain';
 import { GameCatalogReader } from '../ports/game-catalog-reader';
 import { LevelRepository } from '../ports/level-repository';
 import {
