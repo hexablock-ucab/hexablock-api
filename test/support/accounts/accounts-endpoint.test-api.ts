@@ -6,7 +6,7 @@ import { App } from 'supertest/types';
 import { AppModule } from '../../../src/app.module';
 import {
   AuthenticatedRequest,
-  FindUsernamesInput,
+  IFindUsernamesUseCase,
   FindUsernamesOutput,
   JwtAuthGuard,
 } from '../../../src/modules/accounts';
@@ -18,7 +18,6 @@ import { Username } from '../../../src/modules/accounts/domain/username';
 import { PrismaUserRepository } from '../../../src/modules/accounts/interface-adapters/repositories/prisma-user.repository';
 import { JWT_CONFIG } from '../../../src/modules/accounts/interface-adapters/tokens';
 import { Clock } from '../../../src/shared/application/ports/clock';
-import { IUseCase } from '../../../src/shared/application/ports/use-case';
 import { DomainError } from '../../../src/shared/domain/domain-error';
 import { UserId } from '../../../src/shared/domain/user-id';
 import { PrismaDatabaseHealthCheck } from '../../../src/shared/frameworks/database/prisma-database-health-check';
@@ -215,10 +214,7 @@ export class AccountsEndpointTestApi {
   }
 
   public async whenFindUsernamesUseCaseIsExecuted(rawIds: readonly string[]): Promise<void> {
-    const useCase =
-      this.requireApp().get<IUseCase<FindUsernamesInput, FindUsernamesOutput>>(
-        FIND_USERNAMES_USE_CASE,
-      );
+    const useCase = this.requireApp().get<IFindUsernamesUseCase>(FIND_USERNAMES_USE_CASE);
     this.resolvedUsernames = await useCase.execute({
       userIds: rawIds.map((id) => UserId.create(id)),
     });

@@ -1,21 +1,17 @@
-import { AuthorizedInput, UnauthorizedError } from '../../../../shared/application/decorators';
-import { IUseCase } from '../../../../shared/application/ports/use-case';
+import { UnauthorizedError } from '../../../../shared/application/decorators';
 import { GameId, LevelId, ProgressMode, UserId } from '../../../../shared/domain';
 import { LevelResult, PlayerProgress } from '../../domain';
 import { GameCatalog } from '../ports/game-catalog';
 import { LevelCatalog } from '../ports/level-catalog';
 import { ProgressRepository } from '../ports/progress-repository';
-import { GameProgressOutput, toGameProgressOutput } from './progress-output';
+import {
+  GetProgressInput,
+  GetProgressOutput,
+  IGetProgressUseCase,
+} from '../ports/input/get-progress.port';
+import { toGameProgressOutput } from './progress-output';
 
-export interface GetProgressInput extends AuthorizedInput {
-  readonly gameId?: string;
-}
-
-export interface GetProgressOutput {
-  readonly progress: readonly GameProgressOutput[];
-}
-
-export class GetProgressUseCase implements IUseCase<GetProgressInput, GetProgressOutput> {
+export class GetProgressUseCase implements IGetProgressUseCase {
   constructor(
     private readonly gameCatalog: GameCatalog,
     private readonly levelCatalog: LevelCatalog,

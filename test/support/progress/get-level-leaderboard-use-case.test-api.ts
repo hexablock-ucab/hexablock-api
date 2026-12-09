@@ -1,9 +1,9 @@
 import { decorateUseCase } from '../../../src/shared/application/decorators';
 import { ServiceUnavailableError } from '../../../src/shared/application/ports/database-health-check';
-import { IUseCase } from '../../../src/shared/application/ports/use-case';
 import { DomainError, GameId, ProgressMode, Timestamp, UserId } from '../../../src/shared/domain';
 import {
   GetLevelLeaderboardInput,
+  IGetLevelLeaderboardUseCase,
   GetLevelLeaderboardOutput,
   GetLevelLeaderboardUseCase,
   LevelLeaderboardRow,
@@ -97,7 +97,7 @@ export class GetLevelLeaderboardUseCaseTestApi {
       this.usernameDirectory,
     );
 
-    const useCase: IUseCase<GetLevelLeaderboardInput, GetLevelLeaderboardOutput> = this.decorated
+    const useCase: IGetLevelLeaderboardUseCase = this.decorated
       ? decorateUseCase(core, {
           useCaseName: 'GetLevelLeaderboardUseCase',
           logger: this.logger,

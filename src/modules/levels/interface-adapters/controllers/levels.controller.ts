@@ -13,13 +13,12 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { AuthenticatedActor } from '../../../../shared/application/decorators';
-import { IUseCase } from '../../../../shared/application/ports/use-case';
 import { JwtAuthGuard } from '../../../accounts';
 import {
-  CreateLevelInput,
-  ListLevelsInput,
+  ICreateLevelUseCase,
+  IListLevelsUseCase,
   ListLevelsOutput,
-  UpdateLevelInput,
+  IUpdateLevelUseCase,
 } from '../../application';
 import { LevelDocumentObject } from '../../domain';
 import { CREATE_LEVEL_USE_CASE, LIST_LEVELS_USE_CASE, UPDATE_LEVEL_USE_CASE } from '../tokens';
@@ -32,11 +31,11 @@ export interface RequestWithActor {
 export class LevelsController {
   constructor(
     @Inject(LIST_LEVELS_USE_CASE)
-    private readonly listLevelsUseCase: IUseCase<ListLevelsInput, ListLevelsOutput>,
+    private readonly listLevelsUseCase: IListLevelsUseCase,
     @Inject(CREATE_LEVEL_USE_CASE)
-    private readonly createLevelUseCase: IUseCase<CreateLevelInput, LevelDocumentObject>,
+    private readonly createLevelUseCase: ICreateLevelUseCase,
     @Inject(UPDATE_LEVEL_USE_CASE)
-    private readonly updateLevelUseCase: IUseCase<UpdateLevelInput, LevelDocumentObject>,
+    private readonly updateLevelUseCase: IUpdateLevelUseCase,
   ) {}
 
   @Get()

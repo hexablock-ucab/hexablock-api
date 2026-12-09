@@ -1,5 +1,4 @@
 import { PageRequest } from '../../../../shared/application/page-request';
-import { IUseCase } from '../../../../shared/application/ports/use-case';
 import { GameId, LevelId, UserId, ValidationError } from '../../../../shared/domain';
 import { GameHasNoLevelsError, LevelNotFoundError } from '../../domain';
 import { LevelLeaderboardEntry } from '../leaderboards/leaderboard-entries';
@@ -8,19 +7,13 @@ import { GameCatalog } from '../ports/game-catalog';
 import { LeaderboardQuery } from '../ports/leaderboard-query';
 import { LevelCatalog } from '../ports/level-catalog';
 import { UsernameDirectory } from '../ports/username-directory';
+import {
+  GetLevelLeaderboardInput,
+  IGetLevelLeaderboardUseCase,
+} from '../ports/input/get-level-leaderboard.port';
 import { GetLevelLeaderboardOutput, toLevelLeaderboardEntryOutput } from './leaderboard-output';
 
-export interface GetLevelLeaderboardInput {
-  readonly gameId: string;
-  readonly levelId: string;
-  readonly limit?: number;
-  readonly offset?: number;
-}
-
-export class GetLevelLeaderboardUseCase implements IUseCase<
-  GetLevelLeaderboardInput,
-  GetLevelLeaderboardOutput
-> {
+export class GetLevelLeaderboardUseCase implements IGetLevelLeaderboardUseCase {
   constructor(
     private readonly gameCatalog: GameCatalog,
     private readonly levelCatalog: LevelCatalog,

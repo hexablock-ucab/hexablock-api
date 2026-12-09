@@ -1,3 +1,5 @@
+// The module's public entry: input ports and their types. The Nest module and
+// its tokens leave through ./frameworks/index.ts.
 export type {
   EndlessGameProgressOutput,
   EndlessLeaderboardEntryOutput,
@@ -10,6 +12,10 @@ export type {
   GetProgressOutput,
   GlobalLeaderboardDataOutput,
   GlobalLeaderboardEntryOutput,
+  IGetGlobalLeaderboardUseCase,
+  IGetLevelLeaderboardUseCase,
+  IGetProgressUseCase,
+  ISyncProgressUseCase,
   LeaderboardPaginationOutput,
   LevelBasedGameProgressOutput,
   LevelBasedLeaderboardEntryOutput,
@@ -18,10 +24,4 @@ export type {
   LevelProgressItemOutput,
   SyncLevelItemInput,
   SyncProgressInput,
-} from './application';
-export {
-  GetGlobalLeaderboardUseCase,
-  GetLevelLeaderboardUseCase,
-  GetProgressUseCase,
-  SyncProgressUseCase,
 } from './application';

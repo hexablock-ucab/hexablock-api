@@ -3,21 +3,14 @@ import { Prisma } from '@prisma/client';
 import { decorateUseCase } from '../../../shared/application/decorators';
 import { Clock } from '../../../shared/application/ports/clock';
 import { ServiceUnavailableError } from '../../../shared/application/ports/database-health-check';
-import { IUseCase } from '../../../shared/application/ports/use-case';
 import { UseCaseLogger } from '../../../shared/application/ports/use-case-logger';
-import { DomainError, LevelId } from '../../../shared/domain';
+import { DomainError } from '../../../shared/domain';
 import { PrismaService } from '../../../shared/frameworks/database/prisma.service';
 import { SharedModule } from '../../../shared/frameworks/shared.module';
 import { CLOCK, USE_CASE_LOGGER } from '../../../shared/interface-adapters/tokens';
-import { FindUsernamesInput, FindUsernamesOutput } from '../../accounts';
+import { IFindUsernamesUseCase } from '../../accounts';
 import { AccountsModule, FIND_USERNAMES_USE_CASE } from '../../accounts/frameworks';
-import {
-  FindGameInput,
-  FindGameOutput,
-  FindLevelIdsOfGameInput,
-  ListLevelsInput,
-  ListLevelsOutput,
-} from '../../levels';
+import { IFindGameUseCase, IFindLevelIdsOfGameUseCase, IListLevelsUseCase } from '../../levels';
 import {
   FIND_GAME_USE_CASE,
   FIND_LEVEL_IDS_OF_GAME_USE_CASE,
@@ -34,6 +27,10 @@ import {
   ProgressRepository,
   SyncProgressUseCase,
   UsernameDirectory,
+  IGetProgressUseCase,
+  ISyncProgressUseCase,
+  IGetGlobalLeaderboardUseCase,
+  IGetLevelLeaderboardUseCase,
 } from '../application';
 import { AccountsUsernameDirectoryAdapter } from '../interface-adapters/adapters/accounts-username-directory.adapter';
 import { LevelsGameCatalogAdapter } from '../interface-adapters/adapters/levels-game-catalog.adapter';
@@ -79,21 +76,21 @@ function translateDatabaseError(error: unknown): DomainError | null {
   providers: [
     {
       provide: GAME_CATALOG,
-      useFactory: (findGameUseCase: IUseCase<FindGameInput, FindGameOutput>) =>
+      useFactory: (findGameUseCase: IFindGameUseCase) =>
         new LevelsGameCatalogAdapter(findGameUseCase),
       inject: [FIND_GAME_USE_CASE],
     },
     {
       provide: LEVEL_CATALOG,
       useFactory: (
-        findLevelIdsOfGameUseCase: IUseCase<FindLevelIdsOfGameInput, readonly LevelId[]>,
-        listLevelsUseCase: IUseCase<ListLevelsInput, ListLevelsOutput>,
+        findLevelIdsOfGameUseCase: IFindLevelIdsOfGameUseCase,
+        listLevelsUseCase: IListLevelsUseCase,
       ) => new LevelsLevelCatalogAdapter(findLevelIdsOfGameUseCase, listLevelsUseCase),
       inject: [FIND_LEVEL_IDS_OF_GAME_USE_CASE, LIST_LEVELS_USE_CASE],
     },
     {
       provide: USERNAME_DIRECTORY,
-      useFactory: (findUsernamesUseCase: IUseCase<FindUsernamesInput, FindUsernamesOutput>) =>
+      useFactory: (findUsernamesUseCase: IFindUsernamesUseCase) =>
         new AccountsUsernameDirectoryAdapter(findUsernamesUseCase),
       inject: [FIND_USERNAMES_USE_CASE],
     },
@@ -115,7 +112,7 @@ function translateDatabaseError(error: unknown): DomainError | null {
         progressRepository: ProgressRepository,
         clock: Clock,
         logger: UseCaseLogger,
-      ) =>
+      ): IGetProgressUseCase =>
         decorateUseCase(new GetProgressUseCase(gameCatalog, levelCatalog, progressRepository), {
           useCaseName: 'GetProgressUseCase',
           logger,
@@ -142,7 +139,7 @@ function translateDatabaseError(error: unknown): DomainError | null {
         progressRepository: ProgressRepository,
         clock: Clock,
         logger: UseCaseLogger,
-      ) =>
+      ): ISyncProgressUseCase =>
         decorateUseCase(
           new SyncProgressUseCase(gameCatalog, levelCatalog, progressRepository, clock),
           {
@@ -173,7 +170,7 @@ function translateDatabaseError(error: unknown): DomainError | null {
         usernameDirectory: UsernameDirectory,
         clock: Clock,
         logger: UseCaseLogger,
-      ) =>
+      ): IGetGlobalLeaderboardUseCase =>
         decorateUseCase(
           new GetGlobalLeaderboardUseCase(
             gameCatalog,
@@ -215,7 +212,7 @@ function translateDatabaseError(error: unknown): DomainError | null {
         usernameDirectory: UsernameDirectory,
         clock: Clock,
         logger: UseCaseLogger,
-      ) =>
+      ): IGetLevelLeaderboardUseCase =>
         decorateUseCase(
           new GetLevelLeaderboardUseCase(
             gameCatalog,

@@ -1,6 +1,4 @@
-import { AuthorizedInput } from '../../../../shared/application/decorators';
 import { Clock } from '../../../../shared/application/ports/clock';
-import { IUseCase } from '../../../../shared/application/ports/use-case';
 import { LevelId, Timestamp } from '../../../../shared/domain';
 import {
   LevelDocument,
@@ -10,13 +8,9 @@ import {
   LevelValidatorRegistry,
 } from '../../domain';
 import { LevelRepository } from '../ports/level-repository';
+import { IUpdateLevelUseCase, UpdateLevelInput } from '../ports/input/update-level.port';
 
-export interface UpdateLevelInput extends AuthorizedInput {
-  readonly levelId: string;
-  readonly document: unknown;
-}
-
-export class UpdateLevelUseCase implements IUseCase<UpdateLevelInput, LevelDocumentObject> {
+export class UpdateLevelUseCase implements IUpdateLevelUseCase {
   constructor(
     private readonly levelRepository: LevelRepository,
     private readonly validatorRegistry: LevelValidatorRegistry,

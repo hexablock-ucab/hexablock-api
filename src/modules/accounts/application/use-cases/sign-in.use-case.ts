@@ -1,4 +1,3 @@
-import { IUseCase } from '../../../../shared/application/ports/use-case';
 import { DomainErrorDetail } from '../../../../shared/domain/domain-error';
 import { AccountValidationError, InvalidCredentialsError } from '../../domain/account-errors';
 import { Email } from '../../domain/email';
@@ -6,12 +5,8 @@ import { PlainPassword } from '../../domain/plain-password';
 import { PasswordHasher } from '../ports/password-hasher';
 import { TokenIssuer } from '../ports/token-issuer';
 import { UserRepository } from '../ports/user-repository';
+import { ISignInUseCase, SignInInput } from '../ports/input/sign-in.port';
 import { AuthOutput, buildAuthOutput } from './auth-output';
-
-export interface SignInInput {
-  readonly email: string;
-  readonly password: string;
-}
 
 function parseValueObject<T>(factory: () => T, details: DomainErrorDetail[]): T | undefined {
   try {
@@ -25,7 +20,7 @@ function parseValueObject<T>(factory: () => T, details: DomainErrorDetail[]): T 
   }
 }
 
-export class SignInUseCase implements IUseCase<SignInInput, AuthOutput> {
+export class SignInUseCase implements ISignInUseCase {
   constructor(
     private readonly users: UserRepository,
     private readonly passwordHasher: PasswordHasher,

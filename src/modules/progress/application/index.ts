@@ -23,17 +23,25 @@ export {
 export { UsernameDirectory } from './ports/username-directory';
 export {
   GetGlobalLeaderboardInput,
-  GetGlobalLeaderboardUseCase,
-} from './use-cases/get-global-leaderboard.use-case';
+  IGetGlobalLeaderboardUseCase,
+} from './ports/input/get-global-leaderboard.port';
 export {
   GetLevelLeaderboardInput,
-  GetLevelLeaderboardUseCase,
-} from './use-cases/get-level-leaderboard.use-case';
+  IGetLevelLeaderboardUseCase,
+} from './ports/input/get-level-leaderboard.port';
 export {
   GetProgressInput,
   GetProgressOutput,
-  GetProgressUseCase,
-} from './use-cases/get-progress.use-case';
+  IGetProgressUseCase,
+} from './ports/input/get-progress.port';
+export {
+  ISyncProgressUseCase,
+  SyncLevelItemInput,
+  SyncProgressInput,
+} from './ports/input/sync-progress.port';
+export { GetGlobalLeaderboardUseCase } from './use-cases/get-global-leaderboard.use-case';
+export { GetLevelLeaderboardUseCase } from './use-cases/get-level-leaderboard.use-case';
+export { GetProgressUseCase } from './use-cases/get-progress.use-case';
 export {
   EndlessLeaderboardEntryOutput,
   GetGlobalLeaderboardOutput,
@@ -55,8 +63,4 @@ export {
   LevelProgressItemOutput,
   toGameProgressOutput,
 } from './use-cases/progress-output';
-export {
-  SyncLevelItemInput,
-  SyncProgressInput,
-  SyncProgressUseCase,
-} from './use-cases/sync-progress.use-case';
+export { SyncProgressUseCase } from './use-cases/sync-progress.use-case';

@@ -2,14 +2,19 @@ import { DomainError, GameId, LevelId } from '../../../src/shared/domain';
 import {
   CreateLevelInput,
   CreateLevelUseCase,
+  ICreateLevelUseCase,
   FindGameOutput,
   FindGameUseCase,
+  IFindGameUseCase,
   FindLevelIdsOfGameUseCase,
+  IFindLevelIdsOfGameUseCase,
   ListLevelsInput,
   ListLevelsOutput,
   ListLevelsUseCase,
+  IListLevelsUseCase,
   UpdateLevelInput,
   UpdateLevelUseCase,
+  IUpdateLevelUseCase,
 } from '../../../src/modules/levels/application';
 import {
   Game,
@@ -57,12 +62,16 @@ export class LevelsUseCasesTestApi {
   }
 
   public async whenListingLevels(input: ListLevelsInput = {}): Promise<void> {
-    const useCase = new ListLevelsUseCase(this.gameCatalog, this.levelRepository, this.clock);
+    const useCase: IListLevelsUseCase = new ListLevelsUseCase(
+      this.gameCatalog,
+      this.levelRepository,
+      this.clock,
+    );
     await this.capture(() => useCase.execute(input));
   }
 
   public async whenCreatingLevel(input: CreateLevelInput): Promise<void> {
-    const useCase = new CreateLevelUseCase(
+    const useCase: ICreateLevelUseCase = new CreateLevelUseCase(
       this.gameCatalog,
       this.levelRepository,
       this.validatorRegistry,
@@ -72,7 +81,7 @@ export class LevelsUseCasesTestApi {
   }
 
   public async whenUpdatingLevel(input: UpdateLevelInput): Promise<void> {
-    const useCase = new UpdateLevelUseCase(
+    const useCase: IUpdateLevelUseCase = new UpdateLevelUseCase(
       this.levelRepository,
       this.validatorRegistry,
       this.clock,
@@ -81,12 +90,15 @@ export class LevelsUseCasesTestApi {
   }
 
   public async whenFindingGame(gameId: string): Promise<void> {
-    const useCase = new FindGameUseCase(this.gameCatalog);
+    const useCase: IFindGameUseCase = new FindGameUseCase(this.gameCatalog);
     await this.capture(() => useCase.execute({ gameId: GameId.create(gameId) }));
   }
 
   public async whenFindingLevelIdsOfGame(gameId: string): Promise<void> {
-    const useCase = new FindLevelIdsOfGameUseCase(this.gameCatalog, this.levelRepository);
+    const useCase: IFindLevelIdsOfGameUseCase = new FindLevelIdsOfGameUseCase(
+      this.gameCatalog,
+      this.levelRepository,
+    );
     await this.capture(() => useCase.execute({ gameId: GameId.create(gameId) }));
   }
 

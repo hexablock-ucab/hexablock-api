@@ -1,10 +1,10 @@
 import { decorateUseCase } from '../../../src/shared/application/decorators';
 import { ServiceUnavailableError } from '../../../src/shared/application/ports/database-health-check';
-import { IUseCase } from '../../../src/shared/application/ports/use-case';
 import { DomainError, GameId, LevelId, ProgressMode, UserId } from '../../../src/shared/domain';
 import {
   GameProgressOutput,
   SyncProgressInput,
+  ISyncProgressUseCase,
   SyncProgressUseCase,
 } from '../../../src/modules/progress/application';
 import { PlayerProgress } from '../../../src/modules/progress/domain';
@@ -25,7 +25,7 @@ export class SyncProgressUseCaseTestApi {
   private readonly repository = new InMemoryProgressRepository();
   private readonly logger = new RecordingUseCaseLogger();
   private readonly clock = new FixedClock(ProgressMother.NOW);
-  private useCase: IUseCase<SyncProgressInput, GameProgressOutput>;
+  private useCase: ISyncProgressUseCase;
   private output: GameProgressOutput | undefined;
   private error: unknown;
 

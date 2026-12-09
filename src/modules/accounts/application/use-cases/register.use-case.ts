@@ -1,5 +1,4 @@
 import { Clock } from '../../../../shared/application/ports/clock';
-import { IUseCase } from '../../../../shared/application/ports/use-case';
 import { DomainErrorDetail } from '../../../../shared/domain/domain-error';
 import {
   AccountValidationError,
@@ -14,13 +13,8 @@ import { IdGenerator } from '../ports/id-generator';
 import { PasswordHasher } from '../ports/password-hasher';
 import { TokenIssuer } from '../ports/token-issuer';
 import { UserRepository } from '../ports/user-repository';
+import { IRegisterUseCase, RegisterInput } from '../ports/input/register.port';
 import { AuthOutput, buildAuthOutput } from './auth-output';
-
-export interface RegisterInput {
-  readonly email: string;
-  readonly username: string;
-  readonly password: string;
-}
 
 function parseValueObject<T>(factory: () => T, details: DomainErrorDetail[]): T | undefined {
   try {
@@ -34,7 +28,7 @@ function parseValueObject<T>(factory: () => T, details: DomainErrorDetail[]): T 
   }
 }
 
-export class RegisterUseCase implements IUseCase<RegisterInput, AuthOutput> {
+export class RegisterUseCase implements IRegisterUseCase {
   constructor(
     private readonly users: UserRepository,
     private readonly passwordHasher: PasswordHasher,

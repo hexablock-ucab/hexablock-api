@@ -1,17 +1,13 @@
-import { IUseCase } from '../../../../shared/application/ports/use-case';
-import { GameId, LevelId } from '../../../../shared/domain';
+import { LevelId } from '../../../../shared/domain';
 import { GameHasNoLevelsError, GameNotFoundError } from '../../domain';
 import { GameCatalogReader } from '../ports/game-catalog-reader';
 import { LevelRepository } from '../ports/level-repository';
-
-export interface FindLevelIdsOfGameInput {
-  readonly gameId: GameId;
-}
-
-export class FindLevelIdsOfGameUseCase implements IUseCase<
+import {
   FindLevelIdsOfGameInput,
-  readonly LevelId[]
-> {
+  IFindLevelIdsOfGameUseCase,
+} from '../ports/input/find-level-ids-of-game.port';
+
+export class FindLevelIdsOfGameUseCase implements IFindLevelIdsOfGameUseCase {
   constructor(
     private readonly gameCatalogReader: GameCatalogReader,
     private readonly levelRepository: LevelRepository,

@@ -1,10 +1,10 @@
 import { decorateUseCase } from '../../../src/shared/application/decorators';
 import { ServiceUnavailableError } from '../../../src/shared/application/ports/database-health-check';
-import { IUseCase } from '../../../src/shared/application/ports/use-case';
 import { DomainError, GameId, ProgressMode, Timestamp, UserId } from '../../../src/shared/domain';
 import {
   EndlessLeaderboardRow,
   GetGlobalLeaderboardInput,
+  IGetGlobalLeaderboardUseCase,
   GetGlobalLeaderboardOutput,
   GetGlobalLeaderboardUseCase,
   LevelBasedGlobalLeaderboardRow,
@@ -131,7 +131,7 @@ export class GetGlobalLeaderboardUseCaseTestApi {
       this.usernameDirectory,
     );
 
-    const useCase: IUseCase<GetGlobalLeaderboardInput, GetGlobalLeaderboardOutput> = this.decorated
+    const useCase: IGetGlobalLeaderboardUseCase = this.decorated
       ? decorateUseCase(core, {
           useCaseName: 'GetGlobalLeaderboardUseCase',
           logger: this.logger,

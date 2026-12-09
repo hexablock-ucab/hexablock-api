@@ -1,6 +1,4 @@
-import { AuthorizedInput } from '../../../../shared/application/decorators';
 import { Clock } from '../../../../shared/application/ports/clock';
-import { IUseCase } from '../../../../shared/application/ports/use-case';
 import { Timestamp } from '../../../../shared/domain';
 import {
   GameHasNoLevelsError,
@@ -13,12 +11,9 @@ import {
 } from '../../domain';
 import { GameCatalogReader } from '../ports/game-catalog-reader';
 import { LevelRepository } from '../ports/level-repository';
+import { CreateLevelInput, ICreateLevelUseCase } from '../ports/input/create-level.port';
 
-export interface CreateLevelInput extends AuthorizedInput {
-  readonly document: unknown;
-}
-
-export class CreateLevelUseCase implements IUseCase<CreateLevelInput, LevelDocumentObject> {
+export class CreateLevelUseCase implements ICreateLevelUseCase {
   constructor(
     private readonly gameCatalogReader: GameCatalogReader,
     private readonly levelRepository: LevelRepository,

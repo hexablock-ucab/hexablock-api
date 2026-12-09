@@ -1,8 +1,8 @@
 import { decorateUseCase } from '../../../src/shared/application/decorators';
-import { IUseCase } from '../../../src/shared/application/ports/use-case';
 import { DomainError, GameId, ProgressMode } from '../../../src/shared/domain';
 import {
   GetProgressInput,
+  IGetProgressUseCase,
   GetProgressOutput,
   GetProgressUseCase,
 } from '../../../src/modules/progress/application';
@@ -20,7 +20,7 @@ export class GetProgressUseCaseTestApi {
   private readonly repository = new InMemoryProgressRepository();
   private readonly logger = new RecordingUseCaseLogger();
   private readonly clock = new FixedClock(ProgressMother.NOW);
-  private useCase: IUseCase<GetProgressInput, GetProgressOutput>;
+  private useCase: IGetProgressUseCase;
   private output: GetProgressOutput | undefined;
   private error: unknown;
 

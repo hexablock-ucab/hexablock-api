@@ -17,6 +17,11 @@ import {
   LevelRepository,
   ListLevelsUseCase,
   UpdateLevelUseCase,
+  IListLevelsUseCase,
+  ICreateLevelUseCase,
+  IUpdateLevelUseCase,
+  IFindGameUseCase,
+  IFindLevelIdsOfGameUseCase,
 } from '../application';
 import { HexaFitLevelValidator, HexaSortLevelValidator, LevelValidatorRegistry } from '../domain';
 import { LevelsController } from '../interface-adapters/controllers/levels.controller';
@@ -78,7 +83,7 @@ function translateDatabaseError(error: unknown): DomainError | null {
         levelRepository: LevelRepository,
         clock: Clock,
         logger: UseCaseLogger,
-      ) =>
+      ): IListLevelsUseCase =>
         decorateUseCase(new ListLevelsUseCase(gameCatalogReader, levelRepository, clock), {
           useCaseName: 'ListLevelsUseCase',
           logger,
@@ -103,7 +108,7 @@ function translateDatabaseError(error: unknown): DomainError | null {
         validatorRegistry: LevelValidatorRegistry,
         clock: Clock,
         logger: UseCaseLogger,
-      ) =>
+      ): ICreateLevelUseCase =>
         decorateUseCase(
           new CreateLevelUseCase(gameCatalogReader, levelRepository, validatorRegistry, clock),
           {
@@ -136,7 +141,7 @@ function translateDatabaseError(error: unknown): DomainError | null {
         validatorRegistry: LevelValidatorRegistry,
         clock: Clock,
         logger: UseCaseLogger,
-      ) =>
+      ): IUpdateLevelUseCase =>
         decorateUseCase(new UpdateLevelUseCase(levelRepository, validatorRegistry, clock), {
           useCaseName: 'UpdateLevelUseCase',
           logger,
@@ -156,7 +161,11 @@ function translateDatabaseError(error: unknown): DomainError | null {
     },
     {
       provide: FIND_GAME_USE_CASE,
-      useFactory: (gameCatalogReader: GameCatalogReader, clock: Clock, logger: UseCaseLogger) =>
+      useFactory: (
+        gameCatalogReader: GameCatalogReader,
+        clock: Clock,
+        logger: UseCaseLogger,
+      ): IFindGameUseCase =>
         decorateUseCase(new FindGameUseCase(gameCatalogReader), {
           useCaseName: 'FindGameUseCase',
           logger,
@@ -179,7 +188,7 @@ function translateDatabaseError(error: unknown): DomainError | null {
         levelRepository: LevelRepository,
         clock: Clock,
         logger: UseCaseLogger,
-      ) =>
+      ): IFindLevelIdsOfGameUseCase =>
         decorateUseCase(new FindLevelIdsOfGameUseCase(gameCatalogReader, levelRepository), {
           useCaseName: 'FindLevelIdsOfGameUseCase',
           logger,

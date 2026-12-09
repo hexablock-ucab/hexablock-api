@@ -1,5 +1,4 @@
 import { PageRequest } from '../../../../shared/application/page-request';
-import { IUseCase } from '../../../../shared/application/ports/use-case';
 import { GameId, UserId } from '../../../../shared/domain';
 import {
   EndlessLeaderboardEntry,
@@ -11,21 +10,16 @@ import { LeaderboardQuery } from '../ports/leaderboard-query';
 import { LevelCatalog } from '../ports/level-catalog';
 import { UsernameDirectory } from '../ports/username-directory';
 import {
+  GetGlobalLeaderboardInput,
+  IGetGlobalLeaderboardUseCase,
+} from '../ports/input/get-global-leaderboard.port';
+import {
   GetGlobalLeaderboardOutput,
   toEndlessLeaderboardEntryOutput,
   toLevelBasedLeaderboardEntryOutput,
 } from './leaderboard-output';
 
-export interface GetGlobalLeaderboardInput {
-  readonly gameId: string;
-  readonly limit?: number;
-  readonly offset?: number;
-}
-
-export class GetGlobalLeaderboardUseCase implements IUseCase<
-  GetGlobalLeaderboardInput,
-  GetGlobalLeaderboardOutput
-> {
+export class GetGlobalLeaderboardUseCase implements IGetGlobalLeaderboardUseCase {
   constructor(
     private readonly gameCatalog: GameCatalog,
     private readonly levelCatalog: LevelCatalog,
