@@ -8,7 +8,7 @@ import { DomainError } from '../../../shared/domain';
 import { PrismaService } from '../../../shared/frameworks/database/prisma.service';
 import { SharedModule } from '../../../shared/frameworks/shared.module';
 import { CLOCK, USE_CASE_LOGGER } from '../../../shared/interface-adapters/tokens';
-import { AccountsModule } from '../../accounts';
+import { AccountsModule } from '../../accounts/frameworks';
 import {
   CreateLevelUseCase,
   FindGameUseCase,

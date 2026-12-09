@@ -5,13 +5,12 @@ import request, { Response } from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from '../../../src/app.module';
 import {
-  AccountsModule,
   AuthenticatedRequest,
-  FIND_USERNAMES_USE_CASE,
   FindUsernamesInput,
   FindUsernamesOutput,
   JwtAuthGuard,
 } from '../../../src/modules/accounts';
+import { AccountsModule, FIND_USERNAMES_USE_CASE } from '../../../src/modules/accounts/frameworks';
 import { Email } from '../../../src/modules/accounts/domain/email';
 import { PasswordHash } from '../../../src/modules/accounts/domain/password-hash';
 import { UserAccount } from '../../../src/modules/accounts/domain/user-account';

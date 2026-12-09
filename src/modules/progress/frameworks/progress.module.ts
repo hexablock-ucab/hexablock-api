@@ -9,23 +9,21 @@ import { DomainError, LevelId } from '../../../shared/domain';
 import { PrismaService } from '../../../shared/frameworks/database/prisma.service';
 import { SharedModule } from '../../../shared/frameworks/shared.module';
 import { CLOCK, USE_CASE_LOGGER } from '../../../shared/interface-adapters/tokens';
+import { FindUsernamesInput, FindUsernamesOutput } from '../../accounts';
+import { AccountsModule, FIND_USERNAMES_USE_CASE } from '../../accounts/frameworks';
 import {
-  AccountsModule,
-  FIND_USERNAMES_USE_CASE,
-  FindUsernamesInput,
-  FindUsernamesOutput,
-} from '../../accounts';
-import {
-  FIND_GAME_USE_CASE,
-  FIND_LEVEL_IDS_OF_GAME_USE_CASE,
   FindGameInput,
   FindGameOutput,
   FindLevelIdsOfGameInput,
-  LIST_LEVELS_USE_CASE,
-  LevelsModule,
   ListLevelsInput,
   ListLevelsOutput,
 } from '../../levels';
+import {
+  FIND_GAME_USE_CASE,
+  FIND_LEVEL_IDS_OF_GAME_USE_CASE,
+  LIST_LEVELS_USE_CASE,
+  LevelsModule,
+} from '../../levels/frameworks';
 import {
   GameCatalog,
   GetGlobalLeaderboardUseCase,

@@ -9,12 +9,14 @@ import { AppModule } from '../../../src/app.module';
 import { JwtTokenIssuer } from '../../../src/modules/accounts/frameworks/security/jwt-token-issuer';
 import { JWT_CONFIG } from '../../../src/modules/accounts/interface-adapters/tokens';
 import {
-  FIND_GAME_USE_CASE,
-  FIND_LEVEL_IDS_OF_GAME_USE_CASE,
   FindGameInput,
   FindGameOutput,
   FindLevelIdsOfGameInput,
 } from '../../../src/modules/levels';
+import {
+  FIND_GAME_USE_CASE,
+  FIND_LEVEL_IDS_OF_GAME_USE_CASE,
+} from '../../../src/modules/levels/frameworks';
 import { LevelDefinition, LevelDocumentObject } from '../../../src/modules/levels/domain';
 import { PrismaLevelRepository } from '../../../src/modules/levels/interface-adapters/repositories/prisma-level-repository';
 import { IUseCase } from '../../../src/shared/application/ports/use-case';
