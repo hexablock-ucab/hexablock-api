@@ -156,3 +156,65 @@ test('should_pass_when_levels_domain_names_a_game', () => {
 
   assert.equal(code, 0, output);
 });
+
+test('should_fail_with_adapters_rule_when_module_adapter_imports_shared_frameworks', () => {
+  const root = makeTree({
+    'src/shared/frameworks/database/prisma.service.ts': 'export class PrismaService {}\n',
+    'src/modules/progress/interface-adapters/r.ts': "import { PrismaService } from '../../../shared/frameworks/database/prisma.service';\n",
+  });
+
+  const { code, output } = runCheck(root);
+
+  assert.equal(code, 1);
+  assert.match(output, /\[adapters-do-not-import-frameworks\]/);
+});
+
+test('should_fail_with_adapters_rule_when_adapter_reaches_frameworks_through_another_module_entry', () => {
+  const root = makeTree({
+    'src/modules/accounts/index.ts': "export { AccountsModule } from './frameworks/accounts.module';\n",
+    'src/modules/accounts/frameworks/accounts.module.ts': 'export class AccountsModule {}\n',
+    'src/modules/progress/interface-adapters/c.ts': "import { AccountsModule } from '../../accounts';\n",
+  });
+
+  const { code, output } = runCheck(root);
+
+  assert.equal(code, 1);
+  assert.match(output, /\[adapters-do-not-import-frameworks\]/);
+});
+
+test('should_pass_when_adapter_imports_another_module_entry_without_frameworks', () => {
+  const root = makeTree({
+    'src/modules/accounts/index.ts': "export type { IFindUsernamesUseCase } from './application/ports/input/find-usernames.port';\n",
+    'src/modules/accounts/application/ports/input/find-usernames.port.ts': 'export interface IFindUsernamesUseCase {}\n',
+    'src/modules/progress/interface-adapters/c.ts': "import { IFindUsernamesUseCase } from '../../accounts';\n",
+  });
+
+  const { code, output } = runCheck(root);
+
+  assert.equal(code, 0, output);
+});
+
+test('should_fail_with_module_boundary_rule_when_adapter_imports_another_module_frameworks_entry', () => {
+  const root = makeTree({
+    'src/modules/accounts/frameworks/index.ts': "export { AccountsModule } from './accounts.module';\n",
+    'src/modules/accounts/frameworks/accounts.module.ts': 'export class AccountsModule {}\n',
+    'src/modules/progress/interface-adapters/c.ts': "import { AccountsModule } from '../../accounts/frameworks';\n",
+  });
+
+  const { code, output } = runCheck(root);
+
+  assert.equal(code, 1);
+  assert.match(output, /\[modules-use-each-other-through-index\]/);
+});
+
+test('should_pass_when_nest_module_imports_another_module_frameworks_entry', () => {
+  const root = makeTree({
+    'src/modules/accounts/frameworks/index.ts': "export { AccountsModule } from './accounts.module';\n",
+    'src/modules/accounts/frameworks/accounts.module.ts': 'export class AccountsModule {}\n',
+    'src/modules/progress/frameworks/progress.module.ts': "import { AccountsModule } from '../../accounts/frameworks';\n",
+  });
+
+  const { code, output } = runCheck(root);
+
+  assert.equal(code, 0, output);
+});
