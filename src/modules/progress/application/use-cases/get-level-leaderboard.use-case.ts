@@ -1,8 +1,9 @@
 import { PageRequest } from '../../../../shared/application/page-request';
-import { GameId, LevelId, UserId, ValidationError } from '../../../../shared/domain';
+import { GameId, LevelId, ValidationError } from '../../../../shared/domain';
 import { GameHasNoLevelsError, LevelNotFoundError } from '../../domain';
 import { LevelLeaderboardEntry } from '../leaderboards/leaderboard-entries';
 import { Rank } from '../leaderboards/rank';
+import { requireUsername } from '../leaderboards/require-username';
 import { GameCatalog } from '../ports/game-catalog';
 import { LeaderboardQuery } from '../ports/leaderboard-query';
 import { LevelCatalog } from '../ports/level-catalog';
@@ -46,7 +47,7 @@ export class GetLevelLeaderboardUseCase implements IGetLevelLeaderboardUseCase {
       LevelLeaderboardEntry.create({
         rank: Rank.at(page, index),
         userId: row.userId,
-        username: this.requireUsername(usernames, row.userId),
+        username: requireUsername(usernames, row.userId),
         stats: row.stats,
         achievedAt: row.achievedAt,
       }),
@@ -85,13 +86,5 @@ export class GetLevelLeaderboardUseCase implements IGetLevelLeaderboardUseCase {
         issue: `Level ${levelId.value} does not belong to variant ${gameId.value}`,
       },
     ]);
-  }
-
-  private requireUsername(usernames: ReadonlyMap<string, string>, userId: UserId): string {
-    const username = usernames.get(userId.value);
-    if (username === undefined) {
-      throw new Error(`Username not found for user ${userId.value}`);
-    }
-    return username;
   }
 }

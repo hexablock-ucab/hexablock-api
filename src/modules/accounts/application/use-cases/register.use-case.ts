@@ -15,18 +15,7 @@ import { TokenIssuer } from '../ports/token-issuer';
 import { UserRepository } from '../ports/user-repository';
 import { IRegisterUseCase, RegisterInput } from '../ports/input/register.port';
 import { AuthOutput, buildAuthOutput } from './auth-output';
-
-function parseValueObject<T>(factory: () => T, details: DomainErrorDetail[]): T | undefined {
-  try {
-    return factory();
-  } catch (error: unknown) {
-    if (error instanceof AccountValidationError) {
-      details.push(...error.details());
-      return undefined;
-    }
-    throw error;
-  }
-}
+import { parseValueObject } from './parse-value-object';
 
 export class RegisterUseCase implements IRegisterUseCase {
   constructor(

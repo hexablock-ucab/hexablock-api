@@ -5,6 +5,7 @@ import {
   LevelBasedLeaderboardEntry,
 } from '../leaderboards/leaderboard-entries';
 import { Rank } from '../leaderboards/rank';
+import { requireUsername } from '../leaderboards/require-username';
 import { GameCatalog } from '../ports/game-catalog';
 import { LeaderboardQuery } from '../ports/leaderboard-query';
 import { LevelCatalog } from '../ports/level-catalog';
@@ -42,7 +43,7 @@ export class GetGlobalLeaderboardUseCase implements IGetGlobalLeaderboardUseCase
         EndlessLeaderboardEntry.create({
           rank: Rank.at(page, index),
           userId: row.userId,
-          username: this.requireUsername(usernames, row.userId),
+          username: requireUsername(usernames, row.userId),
           stats: row.stats,
           achievedAt: row.achievedAt,
         }),
@@ -88,7 +89,7 @@ export class GetGlobalLeaderboardUseCase implements IGetGlobalLeaderboardUseCase
       LevelBasedLeaderboardEntry.create({
         rank: Rank.at(page, index),
         userId: row.userId,
-        username: this.requireUsername(usernames, row.userId),
+        username: requireUsername(usernames, row.userId),
         levelsCompleted: row.levelsCompleted,
         stats: row.stats,
         achievedAt: row.achievedAt,
@@ -114,13 +115,5 @@ export class GetGlobalLeaderboardUseCase implements IGetGlobalLeaderboardUseCase
       return new Map();
     }
     return this.usernameDirectory.findByUserIds(userIds);
-  }
-
-  private requireUsername(usernames: ReadonlyMap<string, string>, userId: UserId): string {
-    const username = usernames.get(userId.value);
-    if (username === undefined) {
-      throw new Error(`Username not found for user ${userId.value}`);
-    }
-    return username;
   }
 }
