@@ -1,6 +1,6 @@
 # ADR-0010: Two entries per module, one for the ports and one for the Nest wiring
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-09
 - **Proposed by:** Valentina Maza
 - **Deciders:** Eduard Velasco, Ali Dahouk, Valentina Maza
