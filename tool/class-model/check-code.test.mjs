@@ -149,3 +149,41 @@ test('should_accept_an_excluded_class_when_the_exclusion_gives_its_reason', () =
 
   assert.deepEqual(differences, []);
 });
+
+const BOUND = {
+  ...CODE,
+  'src/modules/shop/application/ports/box.ts': `import { Price } from '../../domain/price';
+export interface Box<T> { get(): T; }
+export interface IPriceBox extends Box<Price> { get(): Price; }
+`,
+};
+function boundModel() {
+  const m = model();
+  const port = { ...m.classes[1], relations: [], operations: [{ name: 'get', parameters: [], returns: 'T', visibility: 'public', static: false, abstract: false, kind: 'query' }] };
+  m.classes.push({ ...port, name: 'Box', port: null, typeParameters: [{ name: 'T', bound: null }], summary: 'A box.' });
+  m.classes.push({ ...port, name: 'IPriceBox', port: 'input', operations: [{ ...port.operations[0], returns: 'Price' }], relations: [{ type: 'bind', target: 'Box', targetType: 'Box<Price>', bindings: [{ parameter: 'T', argument: 'Price' }] }], summary: 'A port.' });
+  return m;
+}
+
+test('should_accept_a_bind_as_the_heritage_clause_when_an_interface_extends_a_bound_template', () => {
+  const differences = run(boundModel(), BOUND);
+
+  assert.deepEqual(differences, []);
+});
+
+test('should_report_a_bind_when_neither_heritage_nor_a_member_uses_those_arguments', () => {
+  const m = boundModel();
+  m.classes[1].relations.push({ type: 'bind', target: 'Box', targetType: 'Box<number>', bindings: [{ parameter: 'T', argument: 'number' }] });
+
+  const differences = run(m, BOUND);
+
+  assert.ok(differences.some((d) => d.includes('«bind» to Box <number> is neither a heritage clause nor the type of a member')));
+});
+
+test('should_compare_types_through_the_uml_text_when_the_code_writes_readonly_and_null', () => {
+  const files = { ...CODE, 'src/modules/shop/application/ports/price-repository.ts': CODE['src/modules/shop/application/ports/price-repository.ts'].replace('load(): Promise<Price>;', 'load(): Promise<Price | null>;') };
+
+  const differences = run(model(), files);
+
+  assert.deepEqual(differences, []);
+});

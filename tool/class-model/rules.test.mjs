@@ -81,7 +81,7 @@ test('should_reject_a_line_to_an_error_when_the_model_draws_an_association_to_it
 });
 
 test('should_turn_a_violation_into_a_warning_when_known_contradictions_explain_it', () => {
-  const model = { classes: [cls({ attributes: [{ name: 'cents', type: 'number', visibility: 'public', static: false }] }), other], knownContradictions: [{ class: 'Price', rule: 'public-attribute', reason: 'The code has it.' }] };
+  const model = { classes: [cls({ attributes: [{ name: 'cents', type: 'number', visibility: 'public', static: false }] }), other], knownContradictions: [{ class: 'Price', rule: 'public-attribute', member: 'cents', reason: 'The code has it.' }] };
 
   const { errors, warnings } = classify(model, umlViolations(model));
 
@@ -95,4 +95,48 @@ test('should_break_no_rule_except_the_known_contradictions_when_the_repository_m
   const { errors } = classify(model, umlViolations(model));
 
   assert.deepEqual(errors, []);
+});
+
+test('should_keep_a_new_violation_an_error_when_the_known_contradiction_names_another_member', () => {
+  const model = { classes: [cls({ attributes: [{ name: 'cents', type: 'number', visibility: 'public', static: false }, { name: 'tax', type: 'number', visibility: 'public', static: false }] }), other], knownContradictions: [{ class: 'Price', rule: 'public-attribute', member: 'cents', reason: 'The code has it.' }] };
+
+  const { errors, warnings } = classify(model, umlViolations(model));
+
+  assert.deepEqual(errors.map((e) => [e.rule, e.member]), [['public-attribute', 'tax']]);
+  assert.equal(warnings.length, 1);
+});
+
+test('should_fail_on_a_known_contradiction_when_it_no_longer_happens', () => {
+  const model = { classes: [cls(), other], knownContradictions: [{ class: 'Price', rule: 'public-attribute', member: 'cents', reason: 'Fixed since.' }] };
+
+  const { errors } = classify(model, umlViolations(model));
+
+  assert.deepEqual(errors.map((e) => e.rule), ['stale-contradiction']);
+});
+
+test('should_reject_typescript_syntax_when_a_drawn_type_keeps_readonly_or_an_optional_union', () => {
+  const found = rules(
+    cls({ attributes: [{ name: 'cents', type: 'readonly number[]', visibility: 'private', static: false }], operations: [{ name: 'next', parameters: [], returns: 'Price | null', visibility: 'public', kind: 'query' }] }),
+    other,
+  );
+
+  assert.equal(found.filter((r) => r === 'typescript-syntax').length, 2);
+});
+
+const template = cls({ name: 'Box', kind: 'interface', typeParameters: [{ name: 'T' }], attributes: [], operations: [{ name: 'get', parameters: [], returns: 'T', visibility: 'public', kind: 'query' }] });
+
+test('should_require_a_bind_when_a_realization_binds_concrete_arguments', () => {
+  const found = rules(cls({ relations: [{ type: 'realization', target: 'Box', bindings: [{ parameter: 'T', argument: 'number' }] }] }), other, template);
+
+  assert.ok(found.includes('bind-as-realization'));
+});
+
+test('should_require_a_bind_when_a_member_uses_a_generic_with_concrete_arguments', () => {
+  const user = cls({ operations: [{ name: 'boxed', parameters: [], returns: 'Promise<Box<Price>>', visibility: 'public', kind: 'query' }] });
+
+  const without = rules(user, other, template);
+  const withBind = rules({ ...user, relations: [{ type: 'bind', target: 'Box', bindings: [{ parameter: 'T', argument: 'Price' }] }] }, other, template);
+
+  assert.ok(without.includes('generic-without-bind'));
+  assert.ok(!withBind.includes('generic-without-bind'));
 });

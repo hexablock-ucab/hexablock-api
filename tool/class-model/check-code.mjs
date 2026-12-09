@@ -17,9 +17,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readCode, typeText } from './code-model.mjs';
+import { umlType } from './uml.mjs';
+import { genericUses } from './rules.mjs';
 
 const baseName = (t) => String(t).replace(/<.*$/s, '').trim();
-const norm = (t) => typeText(String(t)).replace(/\s*\|\s*undefined$/, '');
+// The model writes types as UML does; the code's types go through the same function (uml.mjs).
+const norm = (t) => umlType(typeText(String(t)));
 const sig = (params) => params.map((p) => `${p.name}: ${norm(p.type)}`).join(', ');
 const isRecordDecl = (d) => d.kind === 'type' || (d.kind === 'interface' && d.methods.length === 0);
 
@@ -51,11 +54,26 @@ export function compare(model, code) {
     // Heritage: generalizations and realizations to classes of the model.
     const inModel = (t) => byModelName.has(nameInModel(baseName(t), d.module)) || byModelName.has(baseName(t));
     const heritage = (xs) => xs.filter(inModel).map((t) => norm(t).replace(/\s/g, '')).sort().join(' ');
-    const modelGen = c.relations.filter((r) => r.type === 'generalization').map((r) => norm(r.targetType || r.target).replace(/\s/g, '').replace(/^[a-z]+::/, ''));
-    const modelReal = c.relations.filter((r) => r.type === 'realization').map((r) => norm(r.targetType || r.target).replace(/\s/g, '').replace(/^[a-z]+::/, ''));
-    if (modelGen.sort().join(' ') !== heritage(d.kind === 'interface' ? [] : d.extends)) diff(at, `generalizes ${modelGen.join(', ') || 'nothing'} in the model, ${heritage(d.kind === 'interface' ? [] : d.extends) || 'nothing'} in the code`);
-    const codeReal = d.kind === 'interface' ? d.extends : d.implements;
-    if (modelReal.sort().join(' ') !== heritage(codeReal)) diff(at, `realizes ${modelReal.join(', ') || 'nothing'} in the model, ${heritage(codeReal) || 'nothing'} in the code`);
+    // A «bind» to a template the code extends or implements is that heritage clause (an input port
+    // extending IUseCase<A, B>); any other «bind» is a use of the template in a member's type.
+    const targetCodeName = (r) => { const t = byModelName.get(r.target); return t ? t.codeName || t.name : r.target; };
+    const inHeritage = (r, xs) => xs.some((x) => baseName(x) === targetCodeName(r));
+    const heritageText = (r) => norm(r.targetType || r.target).replace(/\s/g, '').replace(/^[a-z]+::/, '');
+    const binds = c.relations.filter((r) => r.type === 'bind');
+    // An interface that extends another generalizes it (UML 2.5, 9.9.4); a class realizes what it implements.
+    const codeGenList = d.extends;
+    const codeRealList = d.kind === 'interface' ? [] : d.implements;
+    const modelGen = [...c.relations.filter((r) => r.type === 'generalization'), ...binds.filter((r) => inHeritage(r, codeGenList))].map(heritageText);
+    const modelReal = [...c.relations.filter((r) => r.type === 'realization'), ...binds.filter((r) => inHeritage(r, codeRealList))].map(heritageText);
+    const generics = new Map(model.classes.filter((x) => (x.typeParameters || []).length).map((x) => [x.codeName || x.name, x]));
+    const memberTypes = [...d.attributes.map((a) => a.type), ...d.constructors.flatMap((k) => k.parameters.map((p) => p.type)), ...d.methods.flatMap((m) => [...m.parameters.map((p) => p.type), m.returns])].map(norm);
+    for (const r of binds.filter((x) => !inHeritage(x, [...codeGenList, ...codeRealList]))) {
+      const args = (r.bindings || []).map((b) => b.argument.replace(/\s/g, ''));
+      const used = memberTypes.some((t) => genericUses(t, generics).some((u) => u.template === targetCodeName(r) && u.args.map((a) => a.replace(/\s/g, '')).join(',') === args.join(',')));
+      if (!used) diff(at, `«bind» to ${r.target} <${args.join(', ')}> is neither a heritage clause nor the type of a member`);
+    }
+    if (modelGen.sort().join(' ') !== heritage(codeGenList)) diff(at, `generalizes ${modelGen.join(', ') || 'nothing'} in the model, ${heritage(codeGenList) || 'nothing'} in the code`);
+    if (modelReal.sort().join(' ') !== heritage(codeRealList)) diff(at, `realizes ${modelReal.join(', ') || 'nothing'} in the model, ${heritage(codeRealList) || 'nothing'} in the code`);
     // Attributes: every field but the private static ones (implementation constants).
     const codeAttrs = d.attributes.filter((a) => !(a.static && a.visibility === 'private'));
     for (const a of c.attributes) {
