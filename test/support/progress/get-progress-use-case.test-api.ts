@@ -105,6 +105,10 @@ export class GetProgressUseCaseTestApi {
     expect(this.output).toEqual(expected);
   }
 
+  public thenLevelCatalogWasNotAskedForGames(): void {
+    expect(this.levelCatalog.gameLookups).toBe(0);
+  }
+
   public thenUseCaseWasNotReached(): void {
     expect(this.reached?.executions).toBe(0);
   }

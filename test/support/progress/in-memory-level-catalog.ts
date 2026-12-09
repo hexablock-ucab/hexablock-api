@@ -4,6 +4,7 @@ import { LevelCatalog } from '../../../src/modules/progress/application';
 export class InMemoryLevelCatalog implements LevelCatalog {
   private readonly levelsByGame = new Map<string, Set<string>>();
   private readonly gameByLevel = new Map<string, GameId>();
+  public gameLookups = 0;
 
   public registerLevels(gameId: GameId, levelIds: readonly string[]): void {
     const existing = this.levelsByGame.get(gameId.value) ?? new Set<string>();
@@ -21,6 +22,7 @@ export class InMemoryLevelCatalog implements LevelCatalog {
   }
 
   public findGameIdsByLevelIds(levelIds: readonly LevelId[]): Promise<ReadonlyMap<string, GameId>> {
+    this.gameLookups += 1;
     const result = new Map<string, GameId>();
     for (const id of levelIds) {
       const gameId = this.gameByLevel.get(id.value);
