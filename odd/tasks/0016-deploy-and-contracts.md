@@ -1,0 +1,96 @@
+# 0016 — OpenAPI 3.1 contract verification suite, Render deployment docs, and final documentation closure
+
+- **Status:** In review — ready for PR on `chore/deploy-and-contracts`
+- **Owner:** Ali Dahouk
+- **Branch / PR:** `chore/deploy-and-contracts` (final backend PR)
+- **Requirements:** C-09, C-10, C-13, C-18, C-23, C-24, C-26, C-28, C-29, C-31, FR-20, FR-21, FR-22, FR-23, FR-24, FR-25, NFR-02, NFR-06
+- **ADRs:** 0002 (NestJS, PostgreSQL, Prisma), 0003 (Clean Architecture modules & layers), 0004 (contract-first generic `gameId` model), 0006 (ADMIN-only level changes), 0007 (cloud deployment provider — Render + Neon), 0008 (offline play, P-1 server-side progress merge, incremental level sync), 0009 (tactical DDD without strategic DDD)
+
+## Objective
+
+Close the backend implementation with three final deliverables:
+1. An automated OpenAPI 3.1 contract verification e2e suite (`test/e2e/openapi-contract.e2e-spec.ts` backed by `OpenApiContractValidator` and `OpenApiContractTestApi` in `test/support/`) that runs real HTTP flows across all four modules (`health`, `auth`, `levels`, `progress`, and `leaderboards`) on NestJS + `PGliteTestDatabase` and validates every returned JSON payload against `docs/openapi.yaml` and `docs/schemas/level.schema.json` using `yaml` + `Ajv2020`.
+2. Verified Render cloud deployment documentation in `README.md` (`ADR-0007`: Build Command, Start Command, Health Check Path, and all 9 required environment variables without real secrets) aligned with `.env.example`.
+3. Final documentation closure: align `docs/adr/0008-offline-sync.md` to decision P-1 (`stats` key-to-integer maps and `achievedAt` instead of legacy `highScore`/`highScoreAt`), regenerate `docs/diagrams/er-diagram.png` from `docs/diagrams/er-diagram.puml`, record this closing task in `odd/tasks/0016-deploy-and-contracts.md`, and complete the `AI_USAGE.md` log and final *Critical evaluation*.
+
+## Problem
+
+Although unit, PGlite integration, and module-level HTTP e2e tests cover every business module (`0010`–`0015`), three closing gaps remained before final backend delivery:
+1. No automated provider contract suite validated live HTTP JSON responses from every endpoint and error code (`200`, `201`, `400`, `401`, `403`, `404`, `409`, `503`) directly against the compiled schemas of `docs/openapi.yaml` and `docs/schemas/level.schema.json`.
+2. `README.md` still contained a `TODO` placeholder under *Deployment* and omitted `JWT_EXPIRES_IN` and the verified Render commands (`ADR-0007`).
+3. `docs/adr/0008-offline-sync.md` still referenced pre-P-1 `highScore`/`highScoreAt` fields, `docs/diagrams/er-diagram.png` still showed pre-P-1 columns instead of the updated `er-diagram.puml`, and `AI_USAGE.md` still carried the pre-scaffold estimate in *Critical evaluation*.
+
+## Scope
+
+- In scope:
+  - OpenAPI 3.1 contract validator (`test/support/openapi-contract-validator.ts`) resolving local `#/components/responses/...`, `#/components/schemas/...`, and relative `./schemas/level.schema.json` `$ref`s with `yaml` and `Ajv2020` (with strict `date-time`, `uuid`, `email`, and `password` format checks).
+  - OpenAPI contract Testing API (`test/support/openapi-contract.test-api.ts`) booting Nest `AppModule` over `PGliteTestDatabase` with a fixed clock and runtime-generated JWT secret (zero hardcoded secrets).
+  - OpenAPI contract e2e suite (`test/e2e/openapi-contract.e2e-spec.ts`) exercising all 11 documented operations (`GET /health`, `GET /health/ready`, `POST /auth/register`, `POST /auth/login`, `GET /levels`, `POST /levels`, `PUT /levels/{levelId}`, `PUT /progress/sync`, `GET /progress`, `GET /leaderboards/{gameId}`, `GET /leaderboards/{gameId}/levels/{levelId}`) plus all documented error envelopes (`400`, `401`, `403`, `404`, `409`, `503`) and a self-check proving invalid envelopes are rejected.
+  - Verified Render deployment configuration and full 9-variable table in `README.md` and `.env.example` (zero real secrets).
+  - P-1 alignment in `docs/adr/0008-offline-sync.md` (`stats` + `achievedAt`, `VariantStatsConfig`, `GameResult.isBetterThan`, `LevelResult.isBetterThan`, `mergeTieBreakers`, `SubmittedStatsMap`).
+  - Regenerated 2x (`dpi 192`) `docs/diagrams/er-diagram.png` exported from `docs/diagrams/er-diagram.puml` via Kroki PlantUML and visually inspected.
+  - `odd/tasks/0016-deploy-and-contracts.md` and `AI_USAGE.md` (row `0016` + detail + final *Critical evaluation* covering `src/`, `prisma/`, `test/`, `docs/`, and `tool/`).
+- Out of scope: client Pact consumer files (published from `hexablock-app` once client contract tests are exported).
+
+## Specs
+
+- **S1** (C-24, C-26, FR-20 to FR-25, ADR-0004): `test/e2e/openapi-contract.e2e-spec.ts` validates live HTTP responses from all 11 operations and all error statuses (`400`, `401`, `403`, `404`, `409`, `503`) against `docs/openapi.yaml` and `docs/schemas/level.schema.json` using `Ajv2020` and `yaml`, following `Test -> Testing API -> Object Mother`, AAA, and `should_<result>_when_<condition>` naming.
+- **S2** (C-28, C-29, C-31, NFR-06e, ADR-0007): `README.md` documents the verified Render Build Command, Start Command, Health Check Path (`/api/v1/health/ready`), keep-alive vs. readiness guidance, and all 9 required environment variables (`NODE_ENV`, `PORT`, `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `ADMIN_EMAIL`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`) aligned with `.env.example` and containing zero real secrets.
+- **S3** (C-09, C-10, C-18, ADR-0008, P-1): `docs/adr/0008-offline-sync.md` is aligned to P-1 (`stats` + `achievedAt`, zero `highScore`/`highScoreAt` remnants); `docs/diagrams/er-diagram.png` matches `docs/diagrams/er-diagram.puml` with P-1 JSONB columns; `odd/tasks/0016-deploy-and-contracts.md` and `AI_USAGE.md` (entry `0016` and final *Critical evaluation*) are complete without reformatting prior rows.
+- **S4** (C-13, C-23, C-24): All 10 mandatory repository quality gates pass cleanly.
+
+## Allowed edit surfaces
+
+- `test/support/openapi-contract-validator.ts`
+- `test/support/openapi-contract.test-api.ts`
+- `test/e2e/openapi-contract.e2e-spec.ts`
+- `README.md`
+- `.env.example`
+- `docs/adr/0008-offline-sync.md`
+- `docs/diagrams/er-diagram.png`
+- `odd/tasks/0016-deploy-and-contracts.md`
+- `AI_USAGE.md`
+
+## Tasks
+
+- [x] **T1** (S1) Implement `OpenApiContractValidator` (`test/support/openapi-contract-validator.ts`) resolving local and `./schemas/level.schema.json` `$ref`s with `yaml` and `Ajv2020`.
+- [x] **T2** (S1) Implement `OpenApiContractTestApi` (`test/support/openapi-contract.test-api.ts`) and `test/e2e/openapi-contract.e2e-spec.ts` covering all 11 endpoints, error envelopes (`400`/`401`/`403`/`404`/`409`/`503`), and a negative validator self-check.
+- [x] **T3** (S2) Document verified Render Build Command, Start Command, Health Check Path, and all 9 environment variables in `README.md` and refine `.env.example`.
+- [x] **T4** (S3) Align `docs/adr/0008-offline-sync.md` to P-1 (`stats` + `achievedAt`), regenerate and visually verify `docs/diagrams/er-diagram.png` via Kroki, create `odd/tasks/0016-deploy-and-contracts.md`, and complete `AI_USAGE.md`.
+- [x] **T5** (S4) Run all 10 mandatory verification commands and record exact evidence.
+
+## Verification
+
+Commands executed:
+
+```bash
+npm run lint -- --max-warnings=0
+npm run format:check
+npm run build
+npm test -- --coverage
+npm run test:e2e
+npm run check:openapi
+node tool/check-architecture.mjs
+node tool/check-test-names.mjs
+node tool/check-coverage.mjs
+node tool/check-levels.mjs
+```
+
+| Spec | Evidence | Verdict |
+|---|---|---|
+| S1 | `test/e2e/openapi-contract.e2e-spec.ts` runs **45** AAA e2e contract tests against NestJS + `PGliteTestDatabase`, validating every live response across all 11 OpenAPI operations (`health`, `health/ready`, `auth/register`, `auth/login`, `levels` GET/POST/PUT, `progress` GET/PUT sync, `leaderboards` global and per-level) and all error codes (`400`, `401`, `403`, `404`, `409`, `503`) against `docs/openapi.yaml` and `docs/schemas/level.schema.json`, plus a negative self-check confirming non-conforming payloads fail validation. | PASS |
+| S2 | `README.md` *Deployment* documents the verified Render Build Command (`npm ci --include=dev && npm run build`), Start Command (`npx prisma migrate deploy && npm run db:seed && npm run start:prod`), Health Check Path (`/api/v1/health/ready`), keep-alive guidance (`/api/v1/health`), and all 9 environment variables aligned with `.env.example` with zero real secrets. | PASS |
+| S3 | `docs/adr/0008-offline-sync.md` aligns all merge rules, timestamp validation, and consequences to P-1 (`stats` + `achievedAt`, `VariantStatsConfig`); `docs/diagrams/er-diagram.png` was re-exported from `docs/diagrams/er-diagram.puml` via Kroki (`dpi 192`) and visually inspected (showing `games.stats_config`, `game_progress.stats`/`achieved_at`/`updated_at`, `level_progress.stats`/`achieved_at`/`updated_at` with zero overlapping labels); `AI_USAGE.md` appends entry `0016` without reformatting prior rows and closes *Critical evaluation* with measured figures across `src/`, `prisma/`, `test/`, `docs/`, and `tool/`. | PASS |
+| S4 | All 10 mandatory quality gates pass cleanly: `lint --max-warnings=0` (0 errors, 0 warnings), `format:check` (all files formatted), `build` (clean), `npm test -- --coverage` (30 suites / 292 tests), `npm run test:e2e` (7 passed + 1 skipped local concurrency suite / 129 passed + 2 skipped tests), `check:openapi` (0 errors / 0 warnings), `check-architecture.mjs` (5/5 OK), `check-test-names.mjs` (423 tests OK), `check-coverage.mjs` (`src/shared/domain` 94.8%, `src/shared/application` 100.0%, `src/modules/*/domain` 93.9%, `src/modules/*/application` 99.0%), and `check-levels.mjs` (27 valid / 10 invalid fixtures rejected). | PASS |
+
+## Open questions
+
+- None.
+
+## Next step
+
+Commit changes on `chore/deploy-and-contracts`, open the final backend PR into `main`, verify CI passes on GitHub Actions, and trigger the Render deployment from `main`.
+
+## Log
+
+- 2026-12-08 — Ali Dahouk with Antigravity (Gemini 4 Neon): created `OpenApiContractValidator` (`test/support/openapi-contract-validator.ts`), `OpenApiContractTestApi` (`test/support/openapi-contract.test-api.ts`), and `test/e2e/openapi-contract.e2e-spec.ts` (45 contract e2e tests covering all 11 endpoints and error codes `400`/`401`/`403`/`404`/`409`/`503` via `yaml` + `Ajv2020`); updated `README.md` and `.env.example` with the verified Render configuration and all 9 environment variables (`ADR-0007`); aligned `docs/adr/0008-offline-sync.md` to P-1 (`stats` + `achievedAt`); regenerated and visually verified `docs/diagrams/er-diagram.png` from `docs/diagrams/er-diagram.puml` via Kroki; wrote `odd/tasks/0016-deploy-and-contracts.md`, appended `0016` and closed *Critical evaluation* in `AI_USAGE.md`, and verified all 10 mandatory quality gates.
