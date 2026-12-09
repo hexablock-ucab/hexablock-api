@@ -5,6 +5,7 @@ export {
   LevelBasedLeaderboardEntryProps,
   LevelLeaderboardEntry,
 } from './leaderboards/leaderboard-entries';
+export { MissingUsernameError } from './leaderboards/require-username';
 export { Rank } from './leaderboards/rank';
 export { GameCatalog, GameCatalogEntry } from './ports/game-catalog';
 export {
