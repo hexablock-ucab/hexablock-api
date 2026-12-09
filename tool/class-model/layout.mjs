@@ -21,7 +21,7 @@
  * relations that explain the design (a variant realizing an extension point, an adapter
  * realizing a port).
  */
-import { measureClass, relationLabels } from './uml.mjs';
+import { measureClass, relationLabels, textWidth } from './uml.mjs';
 
 /** Bands from the top: the arrows of the Dependency Rule point up, to the domain. */
 export const LAYER_ORDER = ['domain', 'application', 'adapters', 'frameworks'];
@@ -33,12 +33,16 @@ export const BAND_TITLE = {
   frameworks: 'Frameworks and drivers',
 };
 
-/** The title of a module's container: `shared` is the shared kernel, every other one a module. */
-export const scopeTitle = (scope) => (scope === 'shared' ? 'shared (src/shared)' : `${scope} module`);
+/** The title of a module's container: `src/shared`, or the module. */
+export const scopeTitle = (scope) => (scope === 'shared' ? 'src/shared' : `${scope} module`);
 
 const STRUCTURAL = new Set(['association', 'aggregation', 'composition']);
 const GUTTER = { margin: 28, track: 9, min: 70 };
-const BAND = { padTop: 58, pad: 26 };
+const BAND = { padTop: 58, pad: 26, padInner: 14 };
+/** Width over height the whole diagram aims at, so it reads at README size (and space between scopes). */
+const TARGET_ASPECT = 1.35;
+const SCOPE_GAP = 40;
+const SCOPE_OPTIONS = { 'elk.padding': '[top=46,left=18,bottom=18,right=18]', 'elk.layered.wrapping.strategy': 'MULTI_EDGE', 'elk.aspectRatio': '1.4', 'elk.layered.wrapping.additionalEdgeSpacing': '12' };
 /** Size of the node that stands for a port on the band's border. */
 const PORT = 2;
 
@@ -67,6 +71,84 @@ export const ELK_OPTIONS = {
 
 const blockOf = (c) => `${c.layer}|${c.scope}`;
 
+/**
+ * The rows of the diagram. Each layer is one band; inside it `src/shared` comes first and the
+ * modules follow, packed into rows no wider than a target width, so a wide layer wraps instead of
+ * making the whole diagram wide (the bands of 2026-12-09 were 12 700 units wide). The target comes
+ * from the area of the scopes, each measured alone, and TARGET_ASPECT. A scope that another scope
+ * of the same layer depends on is placed before it, so every line still points up.
+ */
+export async function planRows(classes, measures, relations, elk) {
+  const layers = LAYER_ORDER.filter((l) => classes.some((c) => c.layer === l));
+  const byName = new Map(classes.map((c) => [c.name, c]));
+  const sizes = new Map();
+  for (const layer of layers) {
+    for (const scope of [...new Set(classes.filter((c) => c.layer === layer).map((c) => c.scope))]) {
+      const cs = classes.filter((c) => c.layer === layer && c.scope === scope);
+      const names = new Set(cs.map((c) => c.name));
+      // Measured as it will be laid out: a container inside a band (INCLUDE_CHILDREN).
+      const laid = await elk.layout({
+        id: `measure:${layer}:${scope}`,
+        layoutOptions: ELK_OPTIONS,
+        children: [{
+          id: `scope:${scope}`,
+          layoutOptions: SCOPE_OPTIONS,
+          children: cs.map((c) => ({ id: c.name, width: measures.get(c.name).node.width, height: measures.get(c.name).node.height })),
+        }],
+        edges: relations.filter((e) => names.has(e.source) && names.has(e.target)).map((e) => ({ id: e.id, sources: [e.source], targets: [e.target] })),
+      });
+      const box = laid.children[0];
+      sizes.set(`${layer}|${scope}`, { width: box.width, height: box.height });
+    }
+  }
+  // Pack the scopes of each layer into rows no wider than `target`; try every useful target and
+  // keep the one whose estimated width over height is nearest TARGET_ASPECT.
+  const dependsOn = (layer, a, b) => relations.some((e) => blockOf(byName.get(e.source)) === `${layer}|${a}` && blockOf(byName.get(e.target)) === `${layer}|${b}`);
+  const orderedScopes = new Map();
+  for (const layer of layers) {
+    const scopes = [...sizes.keys()].filter((k) => k.startsWith(`${layer}|`)).map((k) => k.split('|')[1]);
+    // Order: shared first, then each scope after the scopes of this layer it depends on.
+    const ordered = [];
+    const rest = [...scopes].sort((a, b) => (a === 'shared' ? -1 : b === 'shared' ? 1 : 0));
+    while (rest.length) {
+      const i = rest.findIndex((a) => rest.every((b) => b === a || !dependsOn(layer, a, b)));
+      ordered.push(...rest.splice(i < 0 ? 0 : i, 1));
+    }
+    orderedScopes.set(layer, ordered);
+  }
+  const pack = (target) => {
+    const rows = [];
+    for (const layer of layers) {
+      let row = null;
+      for (const scope of orderedScopes.get(layer)) {
+        const { width: w, height: h } = sizes.get(`${layer}|${scope}`);
+        // Two scopes of one row sit side by side only if neither uses the other; otherwise ELK
+        // stacks them, so a scope that uses one of the row starts a new row.
+        const related = row && row.scopes.some((x) => dependsOn(layer, scope, x) || dependsOn(layer, x, scope));
+        if (!row || related || row.width + SCOPE_GAP + w > target) {
+          row = { layer, scopes: [], width: w, height: h, first: !rows.some((r) => r.layer === layer) };
+          rows.push(row);
+        } else {
+          row.width += SCOPE_GAP + w;
+          row.height = Math.max(row.height, h);
+        }
+        row.scopes.push(scope);
+      }
+    }
+    const width = Math.max(...rows.map((r) => r.width)) + 2 * BAND.pad;
+    const height = rows.reduce((a, r) => a + r.height + (r.first ? BAND.padTop : BAND.padInner) + 2 * GUTTER.min, 0);
+    return { rows, score: Math.abs(Math.log(width / height / TARGET_ASPECT)) };
+  };
+  const widths = [...sizes.values()].map((x) => x.width);
+  const candidates = [...new Set([Math.max(...widths), ...layers.flatMap((layer) => {
+    const ws = orderedScopes.get(layer).map((scope) => sizes.get(`${layer}|${scope}`).width);
+    return ws.flatMap((_, i) => ws.slice(i).map((__, j) => ws.slice(i, i + j + 1).reduce((a, w) => a + w, 0) + j * SCOPE_GAP));
+  })])].filter((t) => t >= Math.max(...widths)).sort((a, b) => a - b);
+  const rows = candidates.map(pack).reduce((best, x) => (x.score < best.score - 1e-9 ? x : best)).rows;
+  rows.forEach((r, i) => { r.last = !rows[i + 1] || rows[i + 1].layer !== r.layer; });
+  return rows;
+}
+
 /** True when the box of `c` lists the association end as an attribute (same name as the role). */
 export const shownAsAttribute = (c, r) => !!r.role && (c.attributes || []).some((a) => a.name === r.role);
 
@@ -90,8 +172,8 @@ export function drawnRelations(classes, { all = false } = {}) {
 }
 
 const labelsOf = (rel) => relationLabels(rel).map((l) => ({
-  text: l.text, width: l.width, height: l.height,
-  layoutOptions: { 'elk.edgeLabels.placement': l.where === 'head' ? 'HEAD' : 'CENTER' },
+  text: l.text, width: l.width, height: l.height, where: l.where,
+  layoutOptions: { 'elk.edgeLabels.placement': l.where === 'head' ? 'HEAD' : l.where === 'tail' ? 'TAIL' : 'CENTER' },
 }));
 
 /**
@@ -102,9 +184,10 @@ const labelsOf = (rel) => relationLabels(rel).map((l) => ({
 export async function layoutDiagram(classes, elk, options = {}) {
   const byName = new Map(classes.map((c) => [c.name, c]));
   const measures = new Map(classes.map((c) => [c.name, measureClass(c)]));
-  const layers = LAYER_ORDER.filter((l) => classes.some((c) => c.layer === l));
-  const rowOf = (name) => layers.indexOf(byName.get(name).layer);
   const relations = drawnRelations(classes, options);
+  const layers = await planRows(classes, measures, relations, elk);
+  const rowIndex = new Map(layers.flatMap((row, i) => row.scopes.map((scope) => [`${row.layer}|${scope}`, i])));
+  const rowOf = (name) => rowIndex.get(blockOf(byName.get(name)));
 
   // Each line between bands is split into: the part inside the source band (class -> port),
   // one gutter part per gutter it crosses, a pass-through part in each band it skips, and the
@@ -180,9 +263,10 @@ async function sweepBands({ classes, byName, measures, layers, relations, pieces
   const rows = layers.map((_, i) => i);
   if (sweep === 'up') rows.reverse();
   for (const [k, row] of rows.entries()) {
-    const layer = layers[row];
-    const cs = classes.filter((c) => c.layer === layer);
-    const scopes = [...new Set(cs.map((c) => c.scope))];
+    const plan = layers[row];
+    const layer = plan.layer;
+    const cs = classes.filter((c) => c.layer === layer && plan.scopes.includes(c.scope));
+    const scopes = plan.scopes.filter((scope) => cs.some((c) => c.scope === scope));
     const ports = [...bandPorts[row].values()];
     // Where the other end of a port's lines sits, in the band laid out before this one.
     const other = (p) => {
@@ -203,16 +287,17 @@ async function sweepBands({ classes, byName, measures, layers, relations, pieces
       return { id: p.id, width: PORT, height: PORT, layoutOptions: options };
     };
     const graph = {
-      id: `band:${layer}`,
+      id: `band:${layer}:${row}`,
       layoutOptions: {
         ...ELK_OPTIONS,
         ...(fixed ? { 'elk.layered.crossingMinimization.semiInteractive': 'true' } : {}),
-        'elk.padding': `[top=${BAND.padTop},left=${BAND.pad},bottom=${BAND.pad},right=${BAND.pad}]`,
+        'elk.spacing.nodeNode': String(SCOPE_GAP),
+        'elk.padding': `[top=${plan.first ? BAND.padTop : BAND.padInner},left=${BAND.pad},bottom=${plan.last ? BAND.pad : BAND.padInner},right=${BAND.pad}]`,
       },
       children: [
         ...scopes.map((scope) => ({
           id: `scope:${layer}:${scope}`,
-          layoutOptions: { 'elk.padding': '[top=46,left=18,bottom=18,right=18]', 'elk.layered.wrapping.strategy': 'MULTI_EDGE', 'elk.aspectRatio': '1.4', 'elk.layered.wrapping.additionalEdgeSpacing': '12' },
+          layoutOptions: SCOPE_OPTIONS,
           children: cs.filter((c) => c.scope === scope).map((c) => ({ id: c.name, width: measures.get(c.name).node.width, height: measures.get(c.name).node.height })),
         })),
         ...north.map((p, i) => portNode(p, i, true)),
@@ -229,19 +314,23 @@ async function sweepBands({ classes, byName, measures, layers, relations, pieces
         .map((p) => other(p) - (placed.get(p.id).x + PORT / 2)).sort((x, y) => x - y);
       if (ds.length) dx = ds[Math.floor(ds.length / 2)];
     }
-    bands[row] = { row, layer, laid, dx };
+    bands[row] = { row, layer, plan, laid, dx, placed };
     for (const [id, n] of placed) {
       portX.set(id, n.x + PORT / 2 + dx);
       portY.set(id, { row, y: bandPorts[row].get(id).side === 'NORTH' ? n.y : n.y + PORT });
     }
   }
 
+  // Every row keeps its shift towards the ports it meets, but stays inside the widest row, so the
+  // diagram is as wide as its widest row and no wider.
+  const widest = Math.max(...bands.map((b) => b.laid.width));
+  for (const b of bands) {
+    b.dx = Math.min(Math.max(b.dx, 0), widest - b.laid.width);
+    for (const [id, n] of b.placed) portX.set(id, n.x + PORT / 2 + b.dx);
+  }
   // Stack the bands with room for the gutter tracks between them.
   const tracks = [];
   let y = 0;
-  const minX = Math.min(...bands.map((b) => b.dx));
-  for (const b of bands) b.dx -= minX;
-  for (const [id, x] of portX) portX.set(id, x - minX);
   for (let row = 0; row < bands.length; row++) {
     bands[row].dy = y;
     y += bands[row].laid.height;
@@ -307,10 +396,15 @@ function assemble({ classes, byName, measures, relations, pieces, bands, tracks,
   const containers = [];
   const nodes = [];
   const bandEdge = new Map();
+  // One band per layer spans the whole width and all the rows of that layer, gutters included.
+  for (const layer of [...new Set(bands.map((b) => b.layer))]) {
+    const rows = bands.filter((b) => b.layer === layer);
+    const top = rows[0].dy;
+    const bottom = rows[rows.length - 1].dy + rows[rows.length - 1].laid.height;
+    containers.push({ id: `band:${layer}`, kind: 'band', layer, x: 0, y: top, width, height: bottom - top, title: BAND_TITLE[layer] });
+  }
   for (const b of bands) {
     const L = b.laid;
-    // Bands span the whole width, so each layer reads as one stripe whatever its contents' offset.
-    containers.push({ id: `band:${b.layer}`, kind: 'band', layer: b.layer, x: 0, y: b.dy, width, height: L.height, title: BAND_TITLE[b.layer] });
     for (const s of (L.children || []).filter((n) => n.id.startsWith('scope:'))) {
       const scope = s.id.split(':')[2];
       containers.push({ id: s.id, kind: 'scope', layer: b.layer, scope, x: s.x + b.dx, y: s.y + b.dy, width: s.width, height: s.height, title: scopeTitle(scope) });
@@ -322,7 +416,7 @@ function assemble({ classes, byName, measures, relations, pieces, bands, tracks,
         if (!sec) continue;
         bandEdge.set(e.id, {
           points: [sec.startPoint, ...(sec.bendPoints || []), sec.endPoint].map((p) => shift(p, b)),
-          labels: (e.labels || []).map((l) => ({ text: l.text, x: l.x + b.dx, y: l.y + b.dy, width: l.width, height: l.height })),
+          labels: (e.labels || []).map((l) => ({ text: l.text, where: l.where, x: l.x + b.dx, y: l.y + b.dy, width: l.width, height: l.height })),
         });
       }
       for (const ch of g.children || []) walk(ch);
@@ -354,14 +448,71 @@ function assemble({ classes, byName, measures, relations, pieces, bands, tracks,
         else points.push({ x: x1, y: y1 }, { x: x1, y: yTrack }, { x: x2, y: yTrack }, { x: x2, y: y2 });
       }
     }
-    const pts = simplify(points);
     const nodeOf = new Map(nodes.map((n) => [n.id, n]));
-    snapEnd(pts, nodeOf.get(e.source), false);
-    snapEnd(pts, nodeOf.get(e.target), true);
+    let pts = simplify(points);
     orthogonalize(pts);
+    pts = attachEnd(pts, nodeOf.get(e.source), false);
+    pts = attachEnd(pts, nodeOf.get(e.target), true);
+    pts = simplify(removeJogs(simplify(pts)));
     edges.push({ id: e.id, source: e.source, target: e.target, rel: e.rel, points: pts, labels });
   }
-  return { width, height, containers, nodes, edges };
+  const scene = { width, height, containers, nodes, edges };
+  placeLabels(scene);
+  placeTitles(scene);
+  return scene;
+}
+
+/**
+ * Joins one end of a line to its class box at a right angle (decision 8). ELK ends a line on the
+ * node it placed, which also holds the template box and the pattern note, so the end may lie on
+ * those or run along the box. The line is cut back to its last point outside the node, then led
+ * to the nearest side of the box: straight down or up to the top or bottom side (clear of the
+ * template box), or across to the left or right side (clear of the note).
+ */
+export function attachEnd(points, node, atEnd) {
+  if (!node || points.length < 2) return points;
+  const pts = atEnd ? [...points].reverse() : [...points];
+  const m = node.m;
+  const box = { x: node.x + m.box.x, y: node.y + m.box.y, w: m.box.width, h: m.box.height };
+  const area = { x: node.x, y: node.y, w: node.width, h: node.height };
+  const inside = (p) => p.x > area.x - 0.5 && p.x < area.x + area.w + 0.5 && p.y > area.y - 0.5 && p.y < area.y + area.h + 0.5;
+  let k = 0;
+  while (k < pts.length - 1 && inside(pts[k])) k += 1;
+  let o = pts[k];
+  let rest = pts.slice(k);
+  if (inside(o)) {
+    // The whole line lies on the node (a very short line): leave from the top.
+    o = { x: box.x + box.w / 2, y: area.y - 12 };
+    rest = [o];
+  }
+  const templateLeft = m.template ? box.x + box.w + 14 - m.template.width : Infinity;
+  const xRange = [box.x + 8, Math.min(box.x + box.w, templateLeft) - 8];
+  const busyRight = [m.template ? [node.y, node.y + m.template.height] : null, m.comment ? [box.y, box.y + m.comment.height] : null].filter(Boolean);
+  const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), Math.max(lo, hi));
+  let head;
+  if (o.y <= area.y) {
+    const x = clamp(o.x, xRange[0], xRange[1]);
+    head = [{ x, y: box.y }, { x, y: o.y }];
+  } else if (o.y >= area.y + area.h) {
+    const x = clamp(o.x, box.x + 8, box.x + box.w - 8);
+    head = [{ x, y: box.y + box.h }, { x, y: o.y }];
+  } else if (o.x <= area.x) {
+    const y = clamp(o.y, box.y + 6, box.y + box.h - 6);
+    head = [{ x: box.x, y }, { x: o.x, y }];
+  } else {
+    // From the right: below the template box and the note when the box leaves room for it.
+    const free = Math.max(box.y + 6, ...busyRight.map(([, b]) => b + 6));
+    if (free <= box.y + box.h - 6) {
+      const y = clamp(o.y, free, box.y + box.h - 6);
+      head = [{ x: box.x + box.w, y }, { x: o.x, y }];
+    } else {
+      const x = clamp(o.x, box.x + 8, box.x + box.w - 8);
+      const below = area.y + area.h + 12;
+      head = [{ x, y: box.y + box.h }, { x, y: below }, { x: o.x, y: below }];
+    }
+  }
+  const out = [...head, ...rest];
+  return atEnd ? out.reverse() : out;
 }
 
 /**
@@ -457,7 +608,6 @@ export function linesThroughBoxes(scene) {
       const a = e.points[i - 1];
       const b = e.points[i];
       for (const box of boxes) {
-        if (box.id === e.source || box.id === e.target) continue;
         const x1 = Math.min(a.x, b.x);
         const x2 = Math.max(a.x, b.x);
         const y1 = Math.min(a.y, b.y);
@@ -466,5 +616,228 @@ export function linesThroughBoxes(scene) {
       }
     }
   }
+  return out;
+}
+
+/** The rectangles a line must not enter: the template box and the pattern note of each class. */
+export function decorations(scene) {
+  const out = [];
+  for (const n of scene.nodes) {
+    const m = n.m;
+    const bx = n.x + m.box.x;
+    const by = n.y + m.box.y;
+    if (m.template) out.push({ id: n.id, kind: 'template', x: bx + m.box.width + 14 - m.template.width, y: n.y, w: m.template.width, h: m.template.height });
+    if (m.comment) out.push({ id: n.id, kind: 'note', x: bx + m.box.width + 18, y: by, w: m.comment.width, h: m.comment.height });
+  }
+  for (const n of scene.notes || []) out.push({ id: n.id, kind: 'note', x: n.x, y: n.y, w: n.width, h: n.height });
+  return out;
+}
+
+const segmentsOf = (e) => e.points.slice(1).map((p, i) => [e.points[i], p]);
+const boxOf = (n) => ({ id: n.id, x: n.x + n.m.box.x, y: n.y + n.m.box.y, w: n.m.box.width, h: n.m.box.height });
+const crossesRect = (a, b, r, inset = 1) => {
+  const x1 = Math.min(a.x, b.x);
+  const x2 = Math.max(a.x, b.x);
+  const y1 = Math.min(a.y, b.y);
+  const y2 = Math.max(a.y, b.y);
+  return x2 > r.x + inset && x1 < r.x + r.w - inset && y2 > r.y + inset && y1 < r.y + r.h - inset;
+};
+
+/** Lines that enter a template box or a note (decision 8 holds for them as for class boxes). */
+export function linesThroughDecorations(scene) {
+  const out = [];
+  const decos = decorations(scene);
+  for (const e of scene.edges) for (const [a, b] of segmentsOf(e)) for (const d of decos) if (crossesRect(a, b, d)) out.push({ edge: e.id, box: `${d.kind} of ${d.id}` });
+  return out;
+}
+
+/**
+ * Lines that run along the border of a class box (they read as part of the outline), and line ends
+ * that do not meet their box at a right angle (decision 8). Any box counts, the line's own included.
+ */
+export function linesAlongBorders(scene) {
+  const out = [];
+  const boxes = scene.nodes.map(boxOf);
+  const near = 2.5;
+  for (const e of scene.edges) {
+    for (const [a, b] of segmentsOf(e)) {
+      const horizontal = Math.abs(a.y - b.y) < 0.01;
+      for (const r of boxes) {
+        if (horizontal) {
+          const lo = Math.max(Math.min(a.x, b.x), r.x);
+          const hi = Math.min(Math.max(a.x, b.x), r.x + r.w);
+          if (hi - lo > 4 && (Math.abs(a.y - r.y) < near || Math.abs(a.y - (r.y + r.h)) < near)) out.push({ edge: e.id, box: r.id, what: 'runs along the border of' });
+        } else {
+          const lo = Math.max(Math.min(a.y, b.y), r.y);
+          const hi = Math.min(Math.max(a.y, b.y), r.y + r.h);
+          if (hi - lo > 4 && (Math.abs(a.x - r.x) < near || Math.abs(a.x - (r.x + r.w)) < near)) out.push({ edge: e.id, box: r.id, what: 'runs along the border of' });
+        }
+      }
+    }
+    const nodeOf = new Map(scene.nodes.map((n) => [n.id, n]));
+    for (const [end, id] of [[0, e.source], [e.points.length - 1, e.target]]) {
+      const n = nodeOf.get(id);
+      if (!n || e.points.length < 2) continue;
+      const r = boxOf(n);
+      const p = e.points[end];
+      const q = e.points[end === 0 ? 1 : end - 1];
+      const onTopOrBottom = Math.abs(p.y - r.y) < 0.6 || Math.abs(p.y - (r.y + r.h)) < 0.6;
+      const vertical = Math.abs(p.x - q.x) < 0.01;
+      if (onTopOrBottom !== vertical) out.push({ edge: e.id, box: id, what: 'does not meet at a right angle' });
+    }
+  }
+  return out;
+}
+
+/** The rectangle of each label and the end markers of each line, for the label checks. */
+const MARKER = 15;
+export function labelCollisions(scene) {
+  const out = [];
+  const boxes = scene.nodes.map(boxOf);
+  const decos = decorations(scene);
+  const labels = scene.edges.flatMap((e) => e.labels.map((l) => ({ ...l, edge: e.id })));
+  const markers = scene.edges.flatMap((e) => (e.points.length < 2 ? [] : [e.points[0], e.points[e.points.length - 1]]).map((p) => ({ edge: e.id, x: p.x - MARKER / 2, y: p.y - MARKER / 2, w: MARKER, h: MARKER })));
+  const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.width && a.y < b.y + b.h && b.y < a.y + a.height;
+  for (const l of labels) {
+    const ownSegs = segmentsOf(scene.edges.find((x) => x.id === l.edge));
+    const shared = ([a, b]) => ownSegs.some(([c, d]) => (Math.abs(a.x - b.x) < 0.01 && Math.abs(c.x - d.x) < 0.01 && Math.abs(a.x - c.x) < 0.6) || (Math.abs(a.y - b.y) < 0.01 && Math.abs(c.y - d.y) < 0.01 && Math.abs(a.y - c.y) < 0.6));
+    for (const e of scene.edges) {
+      if (e.id === l.edge) continue;
+      for (const sg of segmentsOf(e)) if (!shared(sg) && crossesRect(sg[0], sg[1], { x: l.x, y: l.y, w: l.width, h: l.height }, 0.5)) { out.push({ label: l.text, edge: l.edge, with: `line ${e.id}` }); break; }
+    }
+    for (const r of [...boxes, ...decos]) if (overlap(l, r)) out.push({ label: l.text, edge: l.edge, with: `box ${r.id}` });
+    for (const m of markers) if (overlap(l, m)) out.push({ label: l.text, edge: l.edge, with: `the end of ${m.edge}` });
+    for (const o of labels) if (o !== l && overlap(l, { x: o.x, y: o.y, w: o.width, h: o.height })) out.push({ label: l.text, edge: l.edge, with: `label ${o.text}` });
+    // A label belongs next to its own line: within 46 units of one of its segments.
+    const own = scene.edges.find((e) => e.id === l.edge);
+    const cx = l.x + l.width / 2;
+    const cy = l.y + l.height / 2;
+    const dist = Math.min(...segmentsOf(own).map(([a, b]) => {
+      const x = Math.min(Math.max(cx, Math.min(a.x, b.x)), Math.max(a.x, b.x));
+      const y = Math.min(Math.max(cy, Math.min(a.y, b.y)), Math.max(a.y, b.y));
+      return Math.max(Math.abs(cx - x) - l.width / 2, 0) + Math.max(Math.abs(cy - y) - l.height / 2, 0);
+    }));
+    if (dist > 46) out.push({ label: l.text, edge: l.edge, with: 'nothing: it floats away from its line' });
+  }
+  return out;
+}
+
+/**
+ * Places every end label next to its own line (A6): a role and multiplicity beside the last
+ * segment before the target, a «bind» beside the first segment after the source. Candidates run
+ * along the line from the end, on both sides of it, and the first one that touches no other line,
+ * box, template box, note, line end or label wins; if none is free, the one with fewest contacts.
+ */
+export function placeLabels(scene) {
+  const boxes = [...scene.nodes.map(boxOf), ...decorations(scene)];
+  const segments = scene.edges.flatMap((e) => segmentsOf(e).map(([a, b]) => ({ edge: e.id, a, b })));
+  const markers = scene.edges.flatMap((e) => (e.points.length < 2 ? [] : [e.points[0], e.points[e.points.length - 1]]).map((p) => ({ x: p.x - MARKER / 2, y: p.y - MARKER / 2, w: MARKER, h: MARKER })));
+  const placed = [];
+  // A segment of another line that lies on this line's own path (a shared entry) is part of it.
+  const onPath = (sg, own) => own.some(([a, b]) => {
+    if (Math.abs(a.x - b.x) < 0.01 && Math.abs(sg.a.x - sg.b.x) < 0.01 && Math.abs(a.x - sg.a.x) < 0.6) return Math.min(sg.a.y, sg.b.y) >= Math.min(a.y, b.y) - 0.6 && Math.max(sg.a.y, sg.b.y) <= Math.max(a.y, b.y) + 0.6;
+    if (Math.abs(a.y - b.y) < 0.01 && Math.abs(sg.a.y - sg.b.y) < 0.01 && Math.abs(a.y - sg.a.y) < 0.6) return Math.min(sg.a.x, sg.b.x) >= Math.min(a.x, b.x) - 0.6 && Math.max(sg.a.x, sg.b.x) <= Math.max(a.x, b.x) + 0.6;
+    return false;
+  });
+  const hits = (r, edge) => {
+    const own = segmentsOf(scene.edges.find((x) => x.id === edge));
+    let n = 0;
+    for (const sg of segments) if (sg.edge !== edge && crossesRect(sg.a, sg.b, r, -2) && !onPath(sg, own)) n += 1;
+    for (const sg of segments) if (sg.edge === edge && crossesRect(sg.a, sg.b, r, 0.5)) n += 1;
+    for (const b of [...boxes, ...markers, ...placed]) if (r.x < b.x + b.w + 2 && b.x < r.x + r.w + 2 && r.y < b.y + b.h + 2 && b.y < r.y + r.h + 2) n += 1;
+    return n;
+  };
+  for (const e of scene.edges) {
+    for (const l of e.labels) {
+      if (e.points.length < 2) continue;
+      const fromEnd = l.where !== 'tail';
+      const path = fromEnd ? [...e.points].reverse() : e.points;
+      const candidates = [];
+      let walked = 0;
+      for (let i = 0; i < path.length - 1 && walked < 2000; i++) {
+        const a = path[i];
+        const b = path[i + 1];
+        const len = Math.hypot(b.x - a.x, b.y - a.y);
+        const vertical = Math.abs(a.x - b.x) < 0.01;
+        for (let t = i === 0 ? 16 : 0; t <= len; t += 10) {
+          if (walked + t > 2000) break;
+          const p = { x: a.x + ((b.x - a.x) * t) / len, y: a.y + ((b.y - a.y) * t) / len };
+          if (vertical) {
+            const y = b.y > a.y ? p.y : p.y - l.height;
+            for (const gap of [5, 16, 30, 44]) candidates.push({ x: p.x + gap, y }, { x: p.x - gap - l.width, y });
+          } else {
+            const x = b.x > a.x ? p.x : p.x - l.width;
+            for (const gap of [4, 14, 26, 40]) candidates.push({ x, y: p.y - gap - l.height }, { x, y: p.y + gap });
+          }
+        }
+        walked += len;
+      }
+      let best = null;
+      for (const c of candidates) {
+        const r = { x: c.x, y: c.y, w: l.width, h: l.height };
+        const n = hits(r, e.id);
+        if (!best || n < best.n) best = { n, r };
+        if (n === 0) break;
+      }
+      if (best) {
+        l.x = best.r.x;
+        l.y = best.r.y;
+        placed.push(best.r);
+      }
+    }
+  }
+}
+
+/**
+ * Removes the small steps (under 10 units) where two pieces of one line meet a few units apart:
+ * the inner point before the step moves onto the line after it. The two end segments stay.
+ */
+export function removeJogs(points) {
+  const pts = points.map((p) => ({ ...p }));
+  for (let i = 1; i + 2 < pts.length - 1; i++) {
+    const a = pts[i];
+    const b = pts[i + 1];
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    if (len === 0 || len >= 10) continue;
+    const prev = pts[i - 1];
+    if (Math.abs(a.y - b.y) < 0.01 && Math.abs(prev.x - a.x) < 0.01 && i - 1 > 0) {
+      prev.x = b.x;
+      a.x = b.x;
+    } else if (Math.abs(a.x - b.x) < 0.01 && Math.abs(prev.y - a.y) < 0.01 && i - 1 > 0) {
+      prev.y = b.y;
+      a.y = b.y;
+    }
+  }
+  return pts;
+}
+
+/** The rectangle of each band and scope title, as uml.mjs writes them (A6: no line crosses a title). */
+export function titleBoxes(scene) {
+  return scene.containers.map((c) => {
+    const dx = c.titleDx ?? 0;
+    return c.kind === 'band'
+      ? { id: c.title, x: c.x + 18 + dx, y: c.y + 12, w: textWidth(`▲  ${c.title}`, 22, true) + 8, h: 30 }
+      : { id: c.title, x: c.x + 10 + dx, y: c.y + 12, w: textWidth(c.title, 16, true) + 8, h: 22 };
+  });
+}
+
+/** Moves each title along the top of its container to the first place no line crosses. */
+export function placeTitles(scene) {
+  const segments = scene.edges.flatMap((e) => segmentsOf(e));
+  for (const c of scene.containers) {
+    for (let dx = 0; dx < c.width - 200; dx += 12) {
+      c.titleDx = dx;
+      const [t] = titleBoxes({ containers: [c] });
+      if (!segments.some(([a, b]) => crossesRect(a, b, { ...t, x: t.x - 6, w: t.w + 12 }, 0))) break;
+    }
+    if (c.titleDx >= c.width - 200) c.titleDx = 0;
+  }
+}
+
+/** Lines that cross the title of a band or of a module's container. */
+export function linesThroughTitles(scene) {
+  const out = [];
+  const titles = titleBoxes(scene);
+  for (const e of scene.edges) for (const [a, b] of segmentsOf(e)) for (const t of titles) if (crossesRect(a, b, t, 0)) out.push({ edge: e.id, box: `title ${t.id}` });
   return out;
 }

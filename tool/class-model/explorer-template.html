@@ -159,7 +159,7 @@ for (const b of document.querySelectorAll('[data-all],[data-none]')) {
     rows.push(`<div class="legend-line"><svg width="66" height="16"><path ${attrs.join(' ')}/></svg><span>${esc(k.name)}</span></div>`);
   }
   rows.unshift(`<svg width="0" height="0" style="position:absolute"><defs>${markerDefs('lg')}</defs></svg>`);
-  rows.push('<div class="legend-line"><span>«create» constructor · {readOnly} read from outside · underlined: static · italic: abstract · dashed box: template parameters · note: GoF pattern and role.</span></div>');
+  rows.push('<div class="legend-line"><span>Constructor: the class name, no return type · {exception E} · attributes private · underlined: static · italic: abstract · dashed box: template parameters · note: GoF pattern and role · «AggregateRoot», «Entity», «ValueObject»: tactical DDD (C-32).</span></div>');
   rows.push('<div class="legend-line"><span>Arrows between bands point up: the Dependency Rule. Associations across blocks are attributes of the box unless the switch above draws them.</span></div>');
   $('legend').innerHTML = rows.join('');
 })();
@@ -202,7 +202,7 @@ function draw(sc) {
     }
   }
   fit();
-  $('status').textContent = `${sc.nodes.length} classes · ${sc.edges.length} lines`;
+  $('status').textContent = `${sc.nodes.filter((n) => !String(n.id ?? n[0]).startsWith('note:')).length} classes · ${sc.edges.length} lines`;
   if (state.selected && sc.nodes.some((n) => n.id === state.selected)) select(state.selected); else select(null);
 }
 

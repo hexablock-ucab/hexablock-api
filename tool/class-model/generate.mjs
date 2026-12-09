@@ -22,8 +22,8 @@ import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { renderDiagram } from './uml.mjs';
-import { layoutDiagram, linesThroughBoxes } from './layout.mjs';
-import { layersFigure, renderFigureSvg, overlappingChips } from './figures.mjs';
+import { layoutDiagram, linesThroughBoxes, linesThroughDecorations, linesAlongBorders, labelCollisions, linesThroughTitles } from './layout.mjs';
+import { layersFigure, renderFigureSvg, overlappingChips, chipsOutsideRing, linesThroughChips } from './figures.mjs';
 import { drawioFile, classDiagramPage, figurePage } from './drawio.mjs';
 import { umlViolations, classify } from './rules.mjs';
 
@@ -89,17 +89,30 @@ export async function generate(model, { template, elkSource, modules, elk } = {}
   const svgs = new Map();
   if (structuralErrors(model).length || !elk) return { files, svgs, errors, warnings, scene: null };
   const classes = model.classes;
-  const scene = await layoutDiagram(classes, elk);
+  // The notes of the model (the composition root) are laid out with the classes of their scope.
+  const notes = (model.notes || []).map((n) => ({ ...n, name: `note:${n.id}`, kind: 'note', stereotypes: [], attributes: [], operations: [], relations: [], typeParameters: [], literals: [], patterns: [], traces: [], port: null }));
+  const scene = await layoutDiagram([...classes, ...notes], elk);
   const subtitle = `Generated from docs/diagrams/class-model.json: ${classes.length} classes, ${scene.edges.length} relations drawn as lines, ${(model.records || []).length} records and type aliases listed in the model. Do not edit by hand.`;
   const classSvg = renderDiagram(scene, { title: DIAGRAMS.class.title, subtitle });
   svgs.set(DIAGRAMS.class.base, classSvg);
   files.set(`${DIAGRAMS.class.base}.svg`, `${classSvg}\n`);
   files.set(`${DIAGRAMS.class.base}.drawio`, drawioFile([classDiagramPage(scene, { title: DIAGRAMS.class.title })]));
   for (const x of linesThroughBoxes(scene)) errors.push(`[line-through-box] the line ${x.edge} crosses the box of ${x.box}`);
+  for (const x of linesThroughDecorations(scene)) errors.push(`[line-through-box] the line ${x.edge} crosses the ${x.box}`);
+  for (const x of linesAlongBorders(scene)) errors.push(`[line-on-border] the line ${x.edge} ${x.what} the box of ${x.box}`);
+  for (const x of linesThroughTitles(scene)) errors.push(`[line-through-title] the line ${x.edge} crosses the ${x.box}`);
+  // A label on its opaque ground may hide a line that passes under it when no free place exists
+  // beside its own line; every other contact is an error.
+  for (const x of labelCollisions(scene)) {
+    if (x.with.startsWith('line ')) warnings.push({ rule: 'label-over-line', cls: x.edge, text: `the label "${x.label}" lies over the ${x.with} (no free place beside its own line; the label hides it)`, layout: true });
+    else errors.push(`[label-collision] the label "${x.label}" of ${x.edge} touches ${x.with}`);
+  }
   const drawn = new Set(scene.nodes.map((n) => n.id));
   classes.filter((c) => !drawn.has(c.name)).forEach((c) => errors.push(`${c.name} is missing from the class diagram`));
   const fig = layersFigure(model, { title: DIAGRAMS.layers.title });
   for (const o of overlappingChips(fig)) errors.push(`[layers-overlap] two boxes of the layers diagram overlap: ${o}`);
+  for (const o of chipsOutsideRing(fig)) errors.push(`[layers-ring] a box of the layers diagram leaves its ring: ${o}`);
+  for (const o of linesThroughChips(fig)) errors.push(`[layers-line-through-box] ${o}`);
   const layersSvg = renderFigureSvg(fig);
   svgs.set(DIAGRAMS.layers.base, layersSvg);
   files.set(`${DIAGRAMS.layers.base}.svg`, `${layersSvg}\n`);
@@ -123,7 +136,9 @@ export function compactScene(scene) {
 /** The explorer: the template with ELK, the shared modules, the model and the precomputed layout inlined. */
 export function explorerPage(model, scene, { template, elkSource, modules }) {
   const safe = (s) => s.replace(/<\/(script)/gi, '<\\/$1');
-  const data = JSON.stringify({ model: { classes: model.classes }, scene: compactScene(scene) }).replace(/<\//g, '<\\/');
+  // The notes (the composition root) travel with the classes, so the explorer draws them too.
+  const notes = scene.nodes.filter((n) => n.cls.kind === 'note').map((n) => ({ ...n.cls, summary: n.cls.lines.join(' ') }));
+  const data = JSON.stringify({ model: { classes: [...model.classes, ...notes] }, scene: compactScene(scene) }).replace(/<\//g, '<\\/');
   const code = modules
     .map((m) => m.replace(/^import [^;]*;$/gm, '').replace(/^export (?=(const|function|async function|let|class) )/gm, ''))
     .join('\n');
@@ -231,7 +246,7 @@ async function main() {
   const args = process.argv.slice(2);
   const root = path.resolve(args.includes('--root') ? args[args.indexOf('--root') + 1] : '.');
   const { files, svgs, errors, warnings } = await generateRepo(root);
-  for (const w of warnings) console.warn(`warning (known contradiction) [${w.rule}] ${w.cls}: ${w.text}`);
+  for (const w of warnings) console.warn(`warning${w.layout ? '' : ' (known contradiction)'} [${w.rule}] ${w.cls}: ${w.text}`);
   if (args.includes('--check')) {
     const diff = [...differences(root, files), ...pngDifferences(root, svgs)];
     if (errors.length) console.error(`Class model errors:\n  ${errors.join('\n  ')}`);
