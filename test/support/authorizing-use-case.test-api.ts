@@ -2,7 +2,6 @@ import {
   ActorExtractor,
   ActorRole,
   AuthenticatedActor,
-  AuthenticatedInput,
   AuthorizingUseCaseDecorator,
   ForbiddenError,
   UnauthorizedError,
@@ -12,10 +11,6 @@ import { DomainError } from '../../src/shared/domain/domain-error';
 
 export interface SampleAuthorizedCommand {
   readonly actor?: AuthenticatedActor | null;
-  readonly resourceId: string;
-}
-
-export interface AuthenticatedCommand extends AuthenticatedInput {
   readonly resourceId: string;
 }
 
@@ -75,10 +70,6 @@ export class AuthorizingUseCaseTestApi<TInput = SampleAuthorizedCommand> {
   }
 
   // A caller that ignores the type, as a route without the guard would, sends no actor at all.
-  public async whenExecutedWithoutActor(input: Omit<TInput, 'actor'>): Promise<void> {
-    await this.whenExecutedWith(input as TInput);
-  }
-
   public thenOutputIs(expected: string): void {
     expect(this.caughtError).toBeUndefined();
     expect(this.output).toBe(expected);
