@@ -1,4 +1,4 @@
-# 0019 — Harden API test suite and OpenAPI contract (C-23, C-24, C-26)
+# 0021 — Harden API test suite and OpenAPI contract (C-23, C-24, C-26)
 
 - **Status:** Verifying
 - **Owner:** Eduard Velasco
@@ -20,7 +20,7 @@ Make the API integration suite run cleanly on Windows, prove fifth-variant gener
 
 ## Scope
 
-- In scope: `test/**`, `docs/openapi.yaml`, `AGENTS.md`, `README.md`, `odd/tasks/0019-api-tests-and-openapi-contract.md`, `AI_USAGE.md`.
+- In scope: `test/**`, `docs/openapi.yaml`, `AGENTS.md`, `README.md`, `odd/tasks/0021-api-tests-and-openapi-contract.md`, `AI_USAGE.md`.
 - Out of scope: any production source file under `src/`.
 
 ## Specs
@@ -38,7 +38,7 @@ Make the API integration suite run cleanly on Windows, prove fifth-variant gener
 - `docs/openapi.yaml`
 - `AGENTS.md`
 - `README.md`
-- `odd/tasks/0019-api-tests-and-openapi-contract.md`
+- `odd/tasks/0021-api-tests-and-openapi-contract.md`
 - `AI_USAGE.md`
 
 ## Tasks
@@ -48,7 +48,7 @@ Make the API integration suite run cleanly on Windows, prove fifth-variant gener
 - [x] **T3** (S3) Remove disallowed unit specs (and unused support test APIs) and trim `test/unit/shared/global-exception.filter.spec.ts` to the unhandled-500 test.
 - [x] **T4** (S4) Add `givenSyncedProgress(...)` to `ProgressEndpointTestApi` and update `test/e2e/progress.e2e-spec.ts` to one `when` per test.
 - [x] **T5** (S5) Update `ErrorDetail.field` in `docs/openapi.yaml` and add indexed-path e2e assertions in `test/e2e/progress.e2e-spec.ts` (PR #41 is not yet in `main`).
-- [x] **T6** (S6) Update `AGENTS.md` §5 and `README.md` contract test documentation and add ODD task 0019 + `AI_USAGE.md` entry.
+- [x] **T6** (S6) Update `AGENTS.md` §5 and `README.md` contract test documentation and add ODD task 0021 + `AI_USAGE.md` entry.
 
 ## Verification
 
