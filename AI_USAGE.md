@@ -486,7 +486,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Team modifications:** Valentina reviews the pull request; Eduard decides on the cross-module join (open question of the task).
 - **Errors and corrections:**
   - The parsed request body was first typed as `Omit<SyncProgressInput, 'actor'>`, which collapses the new union of body shapes; the compiler rejected it and the body got its own type, `SyncProgressBody`.
-- **Verification:** `npm run lint -- --max-warnings=0`, `npm run format:check`, `npm run build`, `npm test -- --coverage` (31 suites, 300 tests; `src/modules/*/domain` 94.6 %, `src/modules/*/application` 99.7 %), `node tool/check-coverage.mjs`, `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs` (386), `node --test "tool/test/*.test.mjs"` (29 pass), `npm run check:openapi`, `node tool/check-levels.mjs`. `npm run test:e2e` runs in CI.
+- **Verification:** `npm run lint -- --max-warnings=0`, `npm run format:check`, `npm run build`, `npm test -- --coverage` (31 suites, 299 tests; `src/modules/*/domain` 94.5 %, `src/modules/*/application` 99.7 %), `node tool/check-coverage.mjs`, `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs` (385), `node --test "tool/test/*.test.mjs"` (31 pass), `npm run check:openapi`, `node tool/check-levels.mjs`. `npm run test:e2e` runs in CI.
 - **Lessons:** When a test checked a merge with `equals`, making `equals` compare identity would have turned the commutativity tests into tautologies; the Testing API now compares the results explicitly.
 
 ## Critical evaluation

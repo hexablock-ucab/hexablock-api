@@ -68,7 +68,7 @@ node --test "tool/test/*.test.mjs"
 | S4 | the two `should_fail_with_a_domain_error_naming_the_user_…` tests | Pass |
 | S5 | merge and comparison tests unchanged and green | Pass |
 
-Final numbers in the workspace: 31 suites, 300 unit tests (293 after task 0019); 386 test names; coverage `src/modules/*/domain` 94.6 %, `src/modules/*/application` 99.7 %.
+Final numbers in the workspace: 31 suites, 299 unit tests (292 after task 0019); 385 test names; 31 tool tests; coverage `src/modules/*/domain` 94.5 %, `src/modules/*/application` 99.7 %.
 
 ## Open questions
 
