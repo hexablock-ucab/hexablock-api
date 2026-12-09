@@ -12,7 +12,7 @@ import {
   GameResult,
   LevelResult,
   PlayerProgress,
-  ProgressSubmissionInput,
+  ProgressSubmission,
   ResultStats,
 } from '../../../src/modules/progress/domain';
 import { ProgressMother } from './progress.mother';
@@ -74,29 +74,29 @@ export class ProgressDomainTestApi {
     this.capture(() => candidate.isBetterThan(other, statsConfig));
   }
 
-  public whenBuildingSubmission(
-    overrides: Partial<Omit<ProgressSubmissionInput, 'gameId'>> & {
-      gameId: string;
-      mode: ProgressMode;
-      statsConfig: VariantStatsConfig;
-    },
-  ): void {
+  public whenBuildingSubmission(params: {
+    gameId: string;
+    mode: ProgressMode;
+    statsConfig: VariantStatsConfig;
+    submission: ProgressSubmission;
+    levelsOfGame?: ReadonlySet<LevelId>;
+    now?: Timestamp;
+  }): void {
     this.capture(() =>
       PlayerProgress.fromSubmission({
         userId: ProgressMother.userId(),
-        gameId: GameId.create(overrides.gameId),
-        mode: overrides.mode,
-        statsConfig: overrides.statsConfig,
-        hasStatsField: overrides.hasStatsField ?? overrides.endlessSubmission !== undefined,
-        hasAchievedAtField:
-          overrides.hasAchievedAtField ?? overrides.endlessSubmission !== undefined,
-        endlessSubmission: overrides.endlessSubmission,
-        levelSubmissions: overrides.levelSubmissions,
-        levelsOfGame: overrides.levelsOfGame ?? new Set<LevelId>(),
-        now: overrides.now ?? Timestamp.fromIsoString(ProgressMother.NOW),
-        clockSkewTolerance: overrides.clockSkewTolerance,
+        gameId: GameId.create(params.gameId),
+        mode: params.mode,
+        statsConfig: params.statsConfig,
+        submission: params.submission,
+        levelsOfGame: params.levelsOfGame ?? new Set<LevelId>(),
+        now: params.now ?? Timestamp.fromIsoString(ProgressMother.NOW),
       }),
     );
+  }
+
+  public whenComparingIdentity(left: PlayerProgress, right: PlayerProgress): void {
+    this.capture(() => left.equals(right));
   }
 
   public whenRestoringProgress(params: {
@@ -193,13 +193,27 @@ export class ProgressDomainTestApi {
     expect(this.thrownError).toBeUndefined();
     const first = this.result as PlayerProgress;
     const second = this.secondaryResult as PlayerProgress;
-    expect(first.equals(second)).toBe(true);
+    ProgressDomainTestApi.expectSameResults(first, second);
   }
 
-  public thenMergedProgressEquals(expected: PlayerProgress): void {
+  public thenMergedProgressHasTheResultsOf(expected: PlayerProgress): void {
     expect(this.thrownError).toBeUndefined();
-    const actual = this.result as PlayerProgress;
+    ProgressDomainTestApi.expectSameResults(this.result as PlayerProgress, expected);
+  }
+
+  // equals() compares identity (user and game); a merge is checked by its results.
+  private static expectSameResults(actual: PlayerProgress, expected: PlayerProgress): void {
     expect(actual.equals(expected)).toBe(true);
+    const actualEndless = actual.endlessResult;
+    const expectedEndless = expected.endlessResult;
+    expect(actualEndless === null).toBe(expectedEndless === null);
+    if (actualEndless !== null && expectedEndless !== null) {
+      expect(actualEndless.equals(expectedEndless)).toBe(true);
+    }
+    expect(actual.completedLevelCount()).toBe(expected.completedLevelCount());
+    for (const [levelId, result] of expected.levelResults) {
+      expect(actual.bestResultFor(levelId)?.equals(result)).toBe(true);
+    }
   }
 
   public thenFailedWithDomainError(expectedCode: string, expectedField?: string): void {

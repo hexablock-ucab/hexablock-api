@@ -3,72 +3,60 @@ import { ProgressDomainTestApi } from '../../support/progress/progress-domain.te
 import { ProgressMother } from '../../support/progress/progress.mother';
 
 describe('PlayerProgress submission rules and merge semantics', () => {
-  it('should_create_empty_endless_progress_when_pull_only_submission_has_no_stats', () => {
+  it('should_create_empty_endless_progress_when_submission_is_read_only', () => {
     const api = new ProgressDomainTestApi();
 
     api.whenBuildingSubmission({
       gameId: 'hexa-lines',
       mode: ProgressMode.ENDLESS,
       statsConfig: ProgressMother.endlessStatsConfig(),
-      hasStatsField: false,
-      hasAchievedAtField: false,
+      submission: { kind: 'read-only' },
     });
 
     api.thenProgressIsEmpty();
   });
 
-  it('should_reject_endless_submission_when_levels_array_is_provided', () => {
+  it('should_create_empty_level_based_progress_when_submission_is_read_only', () => {
+    const api = new ProgressDomainTestApi();
+
+    api.whenBuildingSubmission({
+      gameId: 'hexa-fit',
+      mode: ProgressMode.LEVELS,
+      statsConfig: ProgressMother.fitStatsConfig(),
+      submission: { kind: 'read-only' },
+    });
+
+    api.thenProgressIsEmpty();
+  });
+
+  it('should_reject_levels_submission_when_variant_is_endless', () => {
     const api = new ProgressDomainTestApi();
 
     api.whenBuildingSubmission({
       gameId: 'hexa-lines',
       mode: ProgressMode.ENDLESS,
       statsConfig: ProgressMother.endlessStatsConfig(),
-      levelSubmissions: [],
+      submission: { kind: 'levels', levels: [] },
     });
 
     api.thenFailedWithDomainError('VALIDATION_ERROR', 'levels');
   });
 
-  it('should_reject_endless_submission_when_stats_is_provided_without_achieved_at', () => {
-    const api = new ProgressDomainTestApi();
-
-    api.whenBuildingSubmission({
-      gameId: 'hexa-lines',
-      mode: ProgressMode.ENDLESS,
-      statsConfig: ProgressMother.endlessStatsConfig(),
-      hasStatsField: true,
-      hasAchievedAtField: false,
-    });
-
-    api.thenFailedWithDomainError('VALIDATION_ERROR', 'achievedAt');
-  });
-
-  it('should_reject_level_based_submission_when_top_level_stats_is_provided', () => {
+  it('should_reject_endless_submission_on_stats_and_achieved_at_when_variant_is_level_based', () => {
     const api = new ProgressDomainTestApi();
 
     api.whenBuildingSubmission({
       gameId: 'hexa-fit',
       mode: ProgressMode.LEVELS,
       statsConfig: ProgressMother.fitStatsConfig(),
-      hasStatsField: true,
-      hasAchievedAtField: true,
+      submission: {
+        kind: 'endless',
+        stats: { stars: 3, moves: 4, seconds: 20 },
+        achievedAt: Timestamp.fromIsoString('2026-11-28T17:00:00.000Z'),
+      },
     });
 
     api.thenFailedWithDomainError('VALIDATION_ERROR', 'stats');
-  });
-
-  it('should_reject_level_based_submission_when_top_level_achieved_at_is_provided', () => {
-    const api = new ProgressDomainTestApi();
-
-    api.whenBuildingSubmission({
-      gameId: 'hexa-fit',
-      mode: ProgressMode.LEVELS,
-      statsConfig: ProgressMother.fitStatsConfig(),
-      hasStatsField: false,
-      hasAchievedAtField: true,
-    });
-
     api.thenFailedWithDomainError('VALIDATION_ERROR', 'achievedAt');
   });
 
@@ -80,13 +68,16 @@ describe('PlayerProgress submission rules and merge semantics', () => {
       mode: ProgressMode.LEVELS,
       statsConfig: ProgressMother.fitStatsConfig(),
       levelsOfGame: new Set([LevelId.create('hexa-fit-001')]),
-      levelSubmissions: [
-        {
-          levelId: LevelId.create('hexa-sort-001'),
-          stats: { stars: 3, moves: 4, seconds: 20 },
-          achievedAt: Timestamp.fromIsoString('2026-11-28T17:00:00.000Z'),
-        },
-      ],
+      submission: {
+        kind: 'levels',
+        levels: [
+          {
+            levelId: LevelId.create('hexa-sort-001'),
+            stats: { stars: 3, moves: 4, seconds: 20 },
+            achievedAt: Timestamp.fromIsoString('2026-11-28T17:00:00.000Z'),
+          },
+        ],
+      },
     });
 
     api.thenFailedWithDomainError('VALIDATION_ERROR', 'levels[0].levelId');
@@ -100,18 +91,21 @@ describe('PlayerProgress submission rules and merge semantics', () => {
       mode: ProgressMode.LEVELS,
       statsConfig: ProgressMother.fitStatsConfig(),
       levelsOfGame: new Set([LevelId.create('hexa-fit-001')]),
-      levelSubmissions: [
-        {
-          levelId: LevelId.create('hexa-fit-001'),
-          stats: { stars: 2, moves: 8, seconds: 35 },
-          achievedAt: Timestamp.fromIsoString('2026-11-28T17:00:00.000Z'),
-        },
-        {
-          levelId: LevelId.create('hexa-fit-001'),
-          stats: { stars: 3, moves: 4, seconds: 20 },
-          achievedAt: Timestamp.fromIsoString('2026-11-28T17:10:00.000Z'),
-        },
-      ],
+      submission: {
+        kind: 'levels',
+        levels: [
+          {
+            levelId: LevelId.create('hexa-fit-001'),
+            stats: { stars: 2, moves: 8, seconds: 35 },
+            achievedAt: Timestamp.fromIsoString('2026-11-28T17:00:00.000Z'),
+          },
+          {
+            levelId: LevelId.create('hexa-fit-001'),
+            stats: { stars: 3, moves: 4, seconds: 20 },
+            achievedAt: Timestamp.fromIsoString('2026-11-28T17:10:00.000Z'),
+          },
+        ],
+      },
     });
 
     api.thenFailedWithDomainError('VALIDATION_ERROR', 'levels[1].levelId');
@@ -124,7 +118,8 @@ describe('PlayerProgress submission rules and merge semantics', () => {
       gameId: 'hexa-lines',
       mode: ProgressMode.ENDLESS,
       statsConfig: ProgressMother.endlessStatsConfig(),
-      endlessSubmission: {
+      submission: {
+        kind: 'endless',
         stats: { score: 4250 },
         achievedAt: Timestamp.fromIsoString('2026-11-28T18:06:00.000Z'),
       },
@@ -142,13 +137,16 @@ describe('PlayerProgress submission rules and merge semantics', () => {
       mode: ProgressMode.LEVELS,
       statsConfig: ProgressMother.fitStatsConfig(),
       levelsOfGame: new Set([LevelId.create('hexa-fit-001')]),
-      levelSubmissions: [
-        {
-          levelId: LevelId.create('hexa-fit-001'),
-          stats: { stars: 3, moves: 4, seconds: 20 },
-          achievedAt: Timestamp.fromIsoString('2026-11-28T18:05:01.000Z'),
-        },
-      ],
+      submission: {
+        kind: 'levels',
+        levels: [
+          {
+            levelId: LevelId.create('hexa-fit-001'),
+            stats: { stars: 3, moves: 4, seconds: 20 },
+            achievedAt: Timestamp.fromIsoString('2026-11-28T18:05:01.000Z'),
+          },
+        ],
+      },
       now: Timestamp.fromIsoString('2026-11-28T18:00:00.000Z'),
     });
 
@@ -191,7 +189,8 @@ describe('PlayerProgress submission rules and merge semantics', () => {
 
     api.thenBothMergeOrdersAreEqual();
     api.thenEndlessResultIs({ score: 5100 }, '2026-11-27T11:15:00.000Z');
-    expect(higher.mergeWith(higher, config).equals(higher)).toBe(true);
+    api.whenMerging(higher, higher, config);
+    api.thenMergedProgressHasTheResultsOf(higher);
   });
 
   it('should_take_union_of_levels_and_keep_best_per_level_when_merging_level_based_progress', () => {
@@ -300,7 +299,8 @@ describe('PlayerProgress submission rules and merge semantics', () => {
       { moves: 10, score: 180, stars: 3 },
       '2026-11-28T16:25:00.000Z',
     );
-    expect(deviceB.mergeWith(deviceB, config).equals(deviceB)).toBe(true);
+    api.whenMerging(deviceB, deviceB, config);
+    api.thenMergedProgressHasTheResultsOf(deviceB);
   });
 
   it('should_reject_merge_when_users_games_or_modes_differ', () => {
@@ -331,5 +331,25 @@ describe('PlayerProgress submission rules and merge semantics', () => {
     api.whenMerging(endless, levels, ProgressMother.endlessStatsConfig());
 
     api.thenFailedWithDomainError('VALIDATION_ERROR', 'progressMode');
+  });
+
+  it('should_be_equal_when_user_and_game_match_even_if_results_differ', () => {
+    const api = new ProgressDomainTestApi();
+    const before = ProgressMother.endlessProgress({ score: 4250 });
+    const after = ProgressMother.endlessProgress({ score: 5100 });
+
+    api.whenComparingIdentity(before, after);
+
+    api.thenBooleanResultIs(true);
+  });
+
+  it('should_not_be_equal_when_game_differs_even_if_results_match', () => {
+    const api = new ProgressDomainTestApi();
+    const lines = ProgressMother.endlessProgress({ gameId: 'hexa-lines', score: 4250 });
+    const merge = ProgressMother.endlessProgress({ gameId: 'hexa-merge', score: 4250 });
+
+    api.whenComparingIdentity(lines, merge);
+
+    api.thenBooleanResultIs(false);
   });
 });
