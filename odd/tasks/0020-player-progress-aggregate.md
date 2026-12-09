@@ -81,7 +81,23 @@ Review and merge after task 0019; then merge `main` into PR #43 and regenerate t
 
 ## Log
 
-- 2026-12-09 — Valentina (prompt, original in Spanish): Eduard's prompt `V-api-tareas-1-y-2.md`, task 2: a discriminated domain submission instead of the `has…Field` flags, with `player-progress.spec.ts` rewritten; equality by `(userId, gameId)`; `findAllForUser` with one join of `level_progress` and `levels.game_id`, and a use case that only sorts and responds; a domain error instead of `Error` in the leaderboards; one `isBetterThan`. Visible TDD.
+- 2026-12-09 — Valentina (prompt, verbatim): "ready, empecemos con las 2, te aviso cuando me aprueben", after Eduard wrote in the group: "Estoy revisandola, La 2 la puedes ir empezando desde la rama del #44, no hace falta esperar la fusión." Task 2 of his prompt `prompts/2026-12-09/V-api-tareas-1-y-2.md`, verbatim (Spanish original; the common rules are quoted in the log of task 0019):
+
+  > ## Tarea 2: el agregado `PlayerProgress` (rama `refactor/player-progress-aggregate`, desde `main` con la tarea 1 ya fusionada)
+  >
+  > 1. **La forma de la petición HTTP no entra al dominio.**
+  >    - Hoy `PlayerProgress.fromSubmission` recibe `hasStatsField`, `hasAchievedAtField` y `hasLevelsField`, y la misma regla vive en tres sitios: el DTO, el caso de uso y el dominio.
+  >    - Crea en el dominio un tipo de envío discriminado (`EndlessSubmission | LevelsSubmission`, más el caso "solo leer").
+  >    - El caso de uso traduce la entrada a ese tipo y el agregado decide si el envío es compatible con su `ProgressMode`. Desaparecen las banderas `has...Field`.
+  >    - Reescribe con los tipos nuevos las pruebas de `test/unit/progress/player-progress.spec.ts`, que hoy dependen de esas banderas.
+  > 2. **`PlayerProgress` compara por identidad** `(userId, gameId)`, como las otras raíces. Si el repositorio necesita saber qué cambió, que se lo pregunte a cada `LevelResult` o `GameResult`, como ya hace en `prisma-progress.repository.ts`.
+  > 3. **El repositorio devuelve agregados completos.**
+  >    - Para la lectura sin `gameId`, el puerto es `findAllForUser(userId): Promise<readonly PlayerProgress[]>`.
+  >    - El adaptador une `level_progress` con `levels.game_id` en una sola consulta y deja de cargar todos los documentos de nivel para mapear ids.
+  >    - `GetProgressUseCase` solo ordena y responde, sin reconstruir agregados ni descartar resultados en silencio.
+  > 4. **Un error propio en los rankings.** `GetGlobalLeaderboardUseCase` y `GetLevelLeaderboardUseCase` lanzan `Error` si falta un nombre de usuario, y el cliente recibe un `500`. Que lancen un error de dominio propio.
+  > 5. **Una sola comparación de resultados:** `isBetterThan` está casi igual en `GameResult` y `LevelResult`. Llévalo a un solo sitio.
+
 - 2026-12-09 — Valentina: "empecemos con las 2, te aviso cuando me aprueben" (start task 2 on top of task 1 while #44 waits for approval).
 - 2026-12-09 — Red (T1): `progress-domain.test-api.ts` fails to compile (`TS2724: no exported member named 'ProgressSubmission'`), and `sync-progress-request.dto.spec.ts` fails (`ParsedSyncProgressBody` still requires the flags).
 - 2026-12-09 — Red (T2): 2 of 9 tests of `get-progress.use-case.spec.ts` fail: the level catalog is asked for games, and the result of `hexa-fit-009` is dropped.
