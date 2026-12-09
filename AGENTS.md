@@ -64,7 +64,7 @@ src/
 
 Binding rules (C-05, C-08, C-22, C-29, NFR-02, NFR-03):
 
-- A module uses another module only through `src/modules/<module>/index.ts`, never a file inside it. That entry exports the input ports, their types and the guards, never layer 4: the Nest module and its injection tokens leave through `src/modules/<module>/frameworks/index.ts`, which only `app.module.ts` and the `*.module.ts` files import. Each module owns its tables.
+- A module uses another module only through `src/modules/<module>/index.ts`, never a file inside it. That entry exports the input ports, their types and the guards, never layer 4: the Nest module and its injection tokens leave through `src/modules/<module>/frameworks/index.ts`, which only `app.module.ts` and the `*.module.ts` files import (ADR-0010, which amends ADR-0003). Each module owns its tables.
 - The domain and the use cases never import `@nestjs/*`, an ORM, `express`, `jsonwebtoken`, `bcrypt`, `argon2` or any I/O library. Framework decorators live in layers 3–4 only.
 - Ports (interfaces) are declared in the inner layer that **uses** them, usually the module's `application/ports/`. Adapters implement them in an outer layer.
 - Use cases are generic over `gameId`. No `if (gameId === 'hexa-sort')` outside the level-schema validators registered per `gameId`.
@@ -132,7 +132,7 @@ Sources: assignment §3.6 (C-23 to C-26); Khorikov, *Unit Testing: Principles, P
 | Code | Test |
 |---|---|
 | Aggregates and their value objects (layer 1) | Unit tests of each rule through the operations of the aggregate root, for example `PlayerProgress.mergeWith(incoming)`. A value object is covered through the rule that uses it; one with an algorithm of its own gets its own tests. |
-| Use cases and services (layer 2) | Unit tests through the input port, with every output port replaced (see *Test doubles*). |
+| Use cases (layer 2) | Unit tests through the input port, with every output port replaced (see *Test doubles*). |
 | Aspects (C-08) | Unit tests of the decorator around a stub of the generic use-case interface: what the aspect adds (the log entry, the mapped error, the rejected call). |
 | Repository adapters, Prisma schema and migrations | Integration tests: use cases with the real repositories on an in-memory PostgreSQL. |
 | Controllers, DTOs, validation, guards, the exception filter | Endpoint tests with an HTTP test client. |
@@ -156,7 +156,7 @@ Each entity, use case and service is covered by a test of its behavior (C-23a), 
 
 ### Test doubles
 
-- Unit tests of use cases and services replace **every output port** (repository, password hasher, token service, clock, id generator) with a hand-written fake in `test/support/`, shared by every test that needs it. Clock, ids and random values are fixed.
+- Unit tests of use cases replace **every output port** (repository, password hasher, token service, clock, id generator) with a hand-written fake in `test/support/`, shared by every test that needs it. Clock, ids and random values are fixed.
 - A repository fake acts as a **stub**: it returns the aggregates it was given and keeps the aggregate the system under test saves. The test asserts that **saved state**, never how many times or in what order a port was called.
 - Verify a call only where the call itself is the observable result: the logger of an aspect, a third-party API.
 - Never replace a domain class or a use case under test. Never verify calls on a stub. No state shared between tests (`beforeEach` that mutates shared objects), no switches in production code for tests.
@@ -193,7 +193,7 @@ The backend code is test-driven: every domain rule, use case and aspect.
 
 1. **Story.** Start from a spec `S#` of the task document. Its Given – When – Then is the story of the test.
 2. **Red.** Write the test in business language, calling a Testing API that does not exist yet.
-3. **Red for the right reason.** Create the Testing API, the Mother and the empty use case (its input port), so the test compiles and fails because the behavior is missing.
+3. **Red for the right reason.** Create the Testing API, the Mother and the empty use case and its input port, so the test compiles and fails because the behavior is missing.
 4. **Green.** Write the minimum code in the aggregate or the service, and nothing for the next case.
 5. **Refactor** with the test green. If a refactoring that keeps the behavior breaks a test, the test was fragile: fix the test.
 6. **Next case** of the same rule (edges, errors), back to step 2.

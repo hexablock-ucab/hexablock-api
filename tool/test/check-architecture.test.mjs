@@ -29,8 +29,13 @@ function makeTree(files) {
   return root;
 }
 
-function runCheck(root) {
-  const result = spawnSync(process.execPath, [script, '--rules', rules], { cwd: root, encoding: 'utf8' });
+// Windows separates folders with a backslash. Setting path.sep before the script loads reproduces
+// that on any system, so the checks are proven separator-independent here and not only on Windows.
+const WINDOWS_SEPARATOR = `data:text/javascript,import path from 'node:path'; path.sep = '\\\\';`;
+
+function runCheck(root, { windowsSeparator = false } = {}) {
+  const preload = windowsSeparator ? ['--import', WINDOWS_SEPARATOR] : [];
+  const result = spawnSync(process.execPath, [...preload, script, '--rules', rules], { cwd: root, encoding: 'utf8' });
   return { code: result.status, output: result.stdout + result.stderr };
 }
 
@@ -217,4 +222,29 @@ test('should_pass_when_nest_module_imports_another_module_frameworks_entry', () 
   const { code, output } = runCheck(root);
 
   assert.equal(code, 0, output);
+});
+
+test('should_fail_with_adapters_rule_when_path_separator_is_a_backslash', () => {
+  const root = makeTree({
+    'src/shared/frameworks/database/prisma.service.ts': 'export class PrismaService {}\n',
+    'src/modules/progress/interface-adapters/r.ts': "import { PrismaService } from '../../../shared/frameworks/database/prisma.service';\n",
+  });
+
+  const { code, output } = runCheck(root, { windowsSeparator: true });
+
+  assert.equal(code, 1);
+  assert.match(output, /\[adapters-do-not-import-frameworks\]/);
+});
+
+test('should_fail_with_adapters_rule_when_path_separator_is_a_backslash_and_import_goes_through_module_entry', () => {
+  const root = makeTree({
+    'src/modules/accounts/index.ts': "export { AccountsModule } from './frameworks/accounts.module';\n",
+    'src/modules/accounts/frameworks/accounts.module.ts': 'export class AccountsModule {}\n',
+    'src/modules/progress/interface-adapters/c.ts': "import { AccountsModule } from '../../accounts';\n",
+  });
+
+  const { code, output } = runCheck(root, { windowsSeparator: true });
+
+  assert.equal(code, 1);
+  assert.match(output, /\[adapters-do-not-import-frameworks\]/);
 });
