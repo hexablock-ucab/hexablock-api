@@ -12,4 +12,5 @@ export {
   ReadOnlySubmission,
   RestorePlayerProgressInput,
 } from './player-progress';
+export { Result } from './result';
 export { ResultStats } from './result-stats';
