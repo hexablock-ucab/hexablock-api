@@ -64,6 +64,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-06               | [Progress module with P-1 generic stats, offline-first merge, advisory locking and AOP decorators](#2026-12-06--progress-module-with-p-1-generic-stats-offline-first-merge-advisory-locking-and-aop-decorators-oddtasks0014-progress-modulemd) |
 | 2026-12-08               | [Leaderboards endpoints, pagination and VariantStatsConfig SQL queries in progress](#2026-12-08--leaderboards-endpoints-pagination-and-variantstatsconfig-sql-queries-in-progress-oddtasks0015-leaderboards-modulemd) |
 | 2026-12-08               | [Entity-relationship image rendered again](#2026-12-08--entity-relationship-image-rendered-again-oddtasks0016-render-er-diagrammd)                                                                                    |
+| 2026-12-09               | [Input ports per use case and module boundaries without layer 4](#2026-12-09--input-ports-per-use-case-and-module-boundaries-without-layer-4-oddtasks0019-input-ports-and-boundariesmd) |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
 
@@ -453,6 +454,20 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** PlantUML exits 0; the image was read.
 - **Lessons:** An image is rendered in the same pull request as its source.
 
+### 2026-12-09 — Input ports per use case and module boundaries without layer 4 ([odd/tasks/0019-input-ports-and-boundaries.md](odd/tasks/0019-input-ports-and-boundaries.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5); the repository checks, Jest and `node --test` in the workspace.
+- **Task:** Give every use case a named input port, leave the session check to the authorization aspect, keep layer 4 out of the module entries with a rule that sees it, replace public attributes read by other classes with queries, and remove two repeated helpers (C-05, C-08, C-29).
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - Eduard's prompt for this task, forwarded: one `I<Name>UseCase` per use case as in the app, `AGENTS.md` §4 changed on purpose with the text he gave; `AuthenticatedInput` and no actor check in the use cases; the Nest module out of `index.ts` and the frameworks rule extended, shown failing on the old code first; `gameId()`, `code()`, `details()`, `data()`, `pagination()`; `parseValueObject` and `requireUsername` in one place; a red `test(...)` commit before each behaviour change.
+- **Result:** 12 input ports in `application/ports/input/` with their input and output types; controllers, cross-module adapters, the composition root and the Testing APIs on the ports; `<module>/frameworks/index.ts` for the Nest modules and tokens; `forbiddenTargets` in `tool/check-architecture.mjs` with 5 new tests; `AuthenticatedInput`; five queries; two shared helpers; `AGENTS.md` §3 and §4, `docs/domain-model.md` and `docs/diagrams/README.md` updated.
+- **Team modifications:** Valentina reviews the pull request before asking Eduard and Ali for approval.
+- **Errors and corrections:**
+  - The script that moved the input types into the port files appended the port import after a helper function in `register.use-case.ts` and `sign-in.use-case.ts`; seen when reading the diff and moved to the import block.
+- **Verification:** `npm run lint -- --max-warnings=0`, `npm run format:check`, `npm run build`, `npm test -- --coverage` (30 suites, 293 tests; `src/modules/*/domain` 93.9 %, `src/modules/*/application` 99.2 %), `node tool/check-coverage.mjs`, `node tool/check-architecture.mjs` (5 of 5 rules; 5 violations on the old code), `node tool/check-test-names.mjs` (379), `node --test "tool/test/*.test.mjs"` (29 pass), `node tool/check-levels.mjs`, `npm run check:openapi`. `npm run test:e2e` runs in CI.
+- **Lessons:** To turn a public field into a query, remove the field first and let the compiler list every reader; renaming it straight to a method leaves `expect(error.code)` compiling as a function reference.
+
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** Currently in pre-scaffold design and tooling phase (`src/` has not been created yet). Most deliverables so far — requirement catalog, ADRs, OpenAPI 3.1 contract, `docs/domain-model.md`, 25 level JSON files, and `tool/` validation/simulation scripts — were drafted with AI assistance and reviewed, corrected, and approved by the team; the final production-code share will be measured once `src/` implementation lands.
@@ -472,6 +487,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-01 | Initial `GET /health` entry in `docs/openapi.yaml` omitted a `4XX` response required by Redocly `recommended-strict` | Caught locally by `npm run check:openapi` | Contract |
 | 2026-12-02 | Modeled liveness health as a domain value object and use case, and added a synthetic `400` response to `GET /health` | Eduard's review on PR #31 | Design |
 | 2026-12-03 | Invoked Jest without `--experimental-vm-modules` for PGlite and sent multi-statement `DELETE` via `$executeRawUnsafe` | Caught immediately on the first `npm run test:e2e` run | Tooling |
+| 2026-12-09 | Appended the port import after a helper function while moving the input types of two use cases | Reading the diff before the commit | Tooling |
 
 - **Impact on productivity and quality:** AI tools significantly accelerated boilerplate-heavy and verification-oriented tasks — authoring the OpenAPI 3.1 contract and Redocly CI gate, generating and solving 25 progressive puzzle levels, building deterministic `tool/` checks (`check-levels.mjs`, `simulate-sort.mjs`, `check-architecture.mjs`), and drafting `docs/domain-model.md` and ADRs. Quality held up only where human review and automated checks actively challenged the output: team reviews caught requirement misclassifications, an anemic `ProgressMerger` split, a `SELECT ... FOR UPDATE` concurrency gap on first sync, and a stand-in SORT-8 generator that diverged from the app's domain model, turning each finding into a permanent CI check or ADR rule.
 
