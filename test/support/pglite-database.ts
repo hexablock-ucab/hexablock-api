@@ -53,14 +53,10 @@ export class PGliteTestDatabase {
   }
 
   private static async applyMigrations(url: string): Promise<void> {
-    const prismaBinary = path.join(
-      REPO_ROOT,
-      'node_modules',
-      '.bin',
-      process.platform === 'win32' ? 'prisma.cmd' : 'prisma',
-    );
+    // Invoke Prisma CLI via Node directly to avoid CVE-2024-27980 spawn EINVAL on Windows .cmd shims.
+    const prismaCliPath = require.resolve('prisma/build/index.js');
 
-    await execFileAsync(prismaBinary, ['migrate', 'deploy'], {
+    await execFileAsync(process.execPath, [prismaCliPath, 'migrate', 'deploy'], {
       cwd: REPO_ROOT,
       env: {
         ...process.env,
