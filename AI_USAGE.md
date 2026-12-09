@@ -65,6 +65,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-08               | [Leaderboards endpoints, pagination and VariantStatsConfig SQL queries in progress](#2026-12-08--leaderboards-endpoints-pagination-and-variantstatsconfig-sql-queries-in-progress-oddtasks0015-leaderboards-modulemd) |
 | 2026-12-08               | [Entity-relationship image rendered again](#2026-12-08--entity-relationship-image-rendered-again-oddtasks0016-render-er-diagrammd)                                                                                    |
 | 2026-12-09               | [Input ports per use case and module boundaries without layer 4](#2026-12-09--input-ports-per-use-case-and-module-boundaries-without-layer-4-oddtasks0019-input-ports-and-boundariesmd) |
+| 2026-12-09               | [The PlayerProgress aggregate: domain submissions, identity and whole loads](#2026-12-09--the-playerprogress-aggregate-domain-submissions-identity-and-whole-loads-oddtasks0020-player-progress-aggregatemd) |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
 
@@ -468,6 +469,20 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `npm run lint -- --max-warnings=0`, `npm run format:check`, `npm run build`, `npm test -- --coverage` (30 suites, 293 tests; `src/modules/*/domain` 93.9 %, `src/modules/*/application` 99.2 %), `node tool/check-coverage.mjs`, `node tool/check-architecture.mjs` (5 of 5 rules; 5 violations on the old code), `node tool/check-test-names.mjs` (379), `node --test "tool/test/*.test.mjs"` (29 pass), `node tool/check-levels.mjs`, `npm run check:openapi`. `npm run test:e2e` runs in CI.
 - **Lessons:** To turn a public field into a query, remove the field first and let the compiler list every reader; renaming it straight to a method leaves `expect(error.code)` compiling as a function reference.
 
+### 2026-12-09 — The PlayerProgress aggregate: domain submissions, identity and whole loads ([odd/tasks/0020-player-progress-aggregate.md](odd/tasks/0020-player-progress-aggregate.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5); the repository checks, Jest and `node --test` in the workspace.
+- **Task:** Keep the HTTP body shape out of `PlayerProgress`, compare it by identity, load whole aggregates for one user, report a missing username as a domain error, and decide which result is better in one place (FR-12, FR-21, FR-25, C-05).
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - Eduard's prompt for this task, forwarded: a discriminated submission type in the domain instead of the `has…Field` flags, with `player-progress.spec.ts` rewritten; `equals` by `(userId, gameId)`; `findAllForUser` joining `level_progress` with `levels.game_id` in one query; a domain error in the leaderboards; one `isBetterThan`; a red `test(...)` commit before each behaviour change.
+- **Result:** `ProgressSubmission` (`read-only`, `endless`, `levels`) and three request body shapes checked by the DTO; identity `equals`; `ProgressRepository.findAllForUser` with the SQL join and the in-memory double; `MissingUsernameError`; the abstract `Result` with `outranks`; `docs/domain-model.md` updated.
+- **Team modifications:** Valentina reviews the pull request; Eduard decides on the cross-module join (open question of the task).
+- **Errors and corrections:**
+  - The parsed request body was first typed as `Omit<SyncProgressInput, 'actor'>`, which collapses the new union of body shapes; the compiler rejected it and the body got its own type, `SyncProgressBody`.
+- **Verification:** `npm run lint -- --max-warnings=0`, `npm run format:check`, `npm run build`, `npm test -- --coverage` (31 suites, 300 tests; `src/modules/*/domain` 94.6 %, `src/modules/*/application` 99.7 %), `node tool/check-coverage.mjs`, `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs` (386), `node --test "tool/test/*.test.mjs"` (29 pass), `npm run check:openapi`, `node tool/check-levels.mjs`. `npm run test:e2e` runs in CI.
+- **Lessons:** When a test checked a merge with `equals`, making `equals` compare identity would have turned the commutativity tests into tautologies; the Testing API now compares the results explicitly.
+
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** Currently in pre-scaffold design and tooling phase (`src/` has not been created yet). Most deliverables so far — requirement catalog, ADRs, OpenAPI 3.1 contract, `docs/domain-model.md`, 25 level JSON files, and `tool/` validation/simulation scripts — were drafted with AI assistance and reviewed, corrected, and approved by the team; the final production-code share will be measured once `src/` implementation lands.
@@ -488,6 +503,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-02 | Modeled liveness health as a domain value object and use case, and added a synthetic `400` response to `GET /health` | Eduard's review on PR #31 | Design |
 | 2026-12-03 | Invoked Jest without `--experimental-vm-modules` for PGlite and sent multi-statement `DELETE` via `$executeRawUnsafe` | Caught immediately on the first `npm run test:e2e` run | Tooling |
 | 2026-12-09 | Appended the port import after a helper function while moving the input types of two use cases | Reading the diff before the commit | Tooling |
+| 2026-12-09 | Typed the parsed sync body with `Omit` over a union of shapes, which drops the union | The TypeScript compiler | Tooling |
 
 - **Impact on productivity and quality:** AI tools significantly accelerated boilerplate-heavy and verification-oriented tasks — authoring the OpenAPI 3.1 contract and Redocly CI gate, generating and solving 25 progressive puzzle levels, building deterministic `tool/` checks (`check-levels.mjs`, `simulate-sort.mjs`, `check-architecture.mjs`), and drafting `docs/domain-model.md` and ADRs. Quality held up only where human review and automated checks actively challenged the output: team reviews caught requirement misclassifications, an anemic `ProgressMerger` split, a `SELECT ... FOR UPDATE` concurrency gap on first sync, and a stand-in SORT-8 generator that diverged from the app's domain model, turning each finding into a permanent CI check or ADR rule.
 
