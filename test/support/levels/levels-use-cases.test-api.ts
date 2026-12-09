@@ -7,7 +7,10 @@ import {
   FindGameOutput,
   FindGameUseCase,
   IFindGameUseCase,
+  FindGamesOfLevelsUseCase,
   FindLevelIdsOfGameUseCase,
+  GameOfLevel,
+  IFindGamesOfLevelsUseCase,
   IFindLevelIdsOfGameUseCase,
   ListLevelsInput,
   ListLevelsOutput,
@@ -109,6 +112,11 @@ export class LevelsUseCasesTestApi {
     await this.capture(() => useCase.execute({ gameId: GameId.create(gameId) }));
   }
 
+  public async whenFindingGamesOfLevels(): Promise<void> {
+    const useCase: IFindGamesOfLevelsUseCase = new FindGamesOfLevelsUseCase();
+    await this.capture(() => useCase.execute({}));
+  }
+
   public thenListedLevelsAre(expectedLevelIds: readonly string[], expectedSyncedAt: string): void {
     expect(this.thrownError).toBeUndefined();
     const result = this.output as ListLevelsOutput;
@@ -152,6 +160,12 @@ export class LevelsUseCasesTestApi {
     expect(this.thrownError).toBeUndefined();
     const ids = this.output as readonly LevelId[];
     expect(ids.map((id) => id.value)).toEqual(expectedIds);
+  }
+
+  public thenFoundGamesOfLevelsAre(expected: readonly (readonly [string, string])[]): void {
+    expect(this.thrownError).toBeUndefined();
+    const pairs = this.output as readonly GameOfLevel[];
+    expect(pairs.map((pair) => [pair.levelId.value, pair.gameId.value])).toEqual(expected);
   }
 
   public thenFailedWithCode(expectedCode: string, expectedField?: string): void {

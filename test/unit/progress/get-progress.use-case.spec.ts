@@ -79,27 +79,7 @@ describe('GetProgressUseCase', () => {
     });
   });
 
-  it('should_read_whole_aggregates_without_asking_the_level_catalog_when_game_id_is_omitted', async () => {
-    const api = new GetProgressUseCaseTestApi().givenStandardCatalog().givenStoredProgress(
-      ProgressMother.levelBasedProgress({
-        gameId: 'hexa-fit',
-        levels: [
-          ProgressMother.fitLevelResult({
-            levelId: 'hexa-fit-001',
-            stars: 3,
-            moves: 4,
-            seconds: 22,
-          }),
-        ],
-      }),
-    );
-
-    await api.whenExecuted({ actor: ProgressMother.playerActor() });
-
-    api.thenLevelCatalogWasNotAskedForGames();
-  });
-
-  it('should_keep_every_stored_result_when_the_level_catalog_does_not_list_its_level', async () => {
+  it('should_fail_instead_of_dropping_a_result_when_the_level_catalog_does_not_know_its_level', async () => {
     const api = new GetProgressUseCaseTestApi().givenStandardCatalog().givenStoredProgress(
       ProgressMother.levelBasedProgress({
         gameId: 'hexa-fit',
@@ -117,21 +97,7 @@ describe('GetProgressUseCase', () => {
 
     await api.whenExecuted({ actor: ProgressMother.playerActor() });
 
-    api.thenReturnedProgressEquals({
-      progress: [
-        {
-          gameId: 'hexa-fit',
-          progressMode: 'LEVELS',
-          levels: [
-            {
-              levelId: 'hexa-fit-009',
-              stats: { moves: 6, seconds: 30, stars: 2 },
-              achievedAt: '2026-11-28T16:10:00.000Z',
-            },
-          ],
-        },
-      ],
-    });
+    api.thenFailedNaming('hexa-fit-009');
   });
 
   it('should_return_only_requested_variant_when_game_id_filter_is_provided', async () => {
