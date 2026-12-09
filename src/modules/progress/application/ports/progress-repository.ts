@@ -1,10 +1,5 @@
 import { GameId, LevelId, ProgressMode, Timestamp, UserId } from '../../../../shared/domain';
-import { LevelResult, PlayerProgress } from '../../domain';
-
-export interface StoredUserProgress {
-  readonly endlessProgress: readonly PlayerProgress[];
-  readonly levelResults: readonly LevelResult[];
-}
+import { PlayerProgress } from '../../domain';
 
 export interface SyncProgressLockContext {
   readonly userId: UserId;
@@ -22,7 +17,8 @@ export interface ProgressRepository {
     levelsOfGame: ReadonlySet<LevelId>,
   ): Promise<PlayerProgress>;
 
-  findAllStoredByUser(userId: UserId): Promise<StoredUserProgress>;
+  /** Every stored progress of one user, one whole aggregate per variant. */
+  findAllForUser(userId: UserId): Promise<readonly PlayerProgress[]>;
 
   syncWithLock(
     context: SyncProgressLockContext,

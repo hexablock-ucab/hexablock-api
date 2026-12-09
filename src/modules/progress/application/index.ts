@@ -15,11 +15,7 @@ export {
   LevelLeaderboardRow,
 } from './ports/leaderboard-query';
 export { LevelCatalog } from './ports/level-catalog';
-export {
-  ProgressRepository,
-  StoredUserProgress,
-  SyncProgressLockContext,
-} from './ports/progress-repository';
+export { ProgressRepository, SyncProgressLockContext } from './ports/progress-repository';
 export { UsernameDirectory } from './ports/username-directory';
 export {
   GetGlobalLeaderboardInput,

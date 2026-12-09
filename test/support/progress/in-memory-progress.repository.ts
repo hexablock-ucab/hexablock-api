@@ -1,7 +1,6 @@
 import { GameId, LevelId, ProgressMode, UserId } from '../../../src/shared/domain';
 import {
   ProgressRepository,
-  StoredUserProgress,
   SyncProgressLockContext,
 } from '../../../src/modules/progress/application';
 import { GameResult, LevelResult, PlayerProgress } from '../../../src/modules/progress/domain';
@@ -11,7 +10,10 @@ export class InMemoryProgressRepository implements ProgressRepository {
     string,
     { userId: UserId; gameId: GameId; result: GameResult }
   >();
-  private readonly levelByKey = new Map<string, { userId: UserId; result: LevelResult }>();
+  private readonly levelByKey = new Map<
+    string,
+    { userId: UserId; gameId: GameId; result: LevelResult }
+  >();
   private failOnceError: Error | null = null;
 
   public seed(progress: PlayerProgress): void {
@@ -29,6 +31,7 @@ export class InMemoryProgressRepository implements ProgressRepository {
     for (const levelResult of progress.levelResults.values()) {
       this.levelByKey.set(`${progress.userId.value}:${levelResult.levelId.value}`, {
         userId: progress.userId,
+        gameId: progress.gameId,
         result: levelResult,
       });
     }
@@ -47,11 +50,11 @@ export class InMemoryProgressRepository implements ProgressRepository {
     return Promise.resolve(this.readForGame(userId, gameId, mode, levelsOfGame));
   }
 
-  public findAllStoredByUser(userId: UserId): Promise<StoredUserProgress> {
-    const endlessProgress: PlayerProgress[] = [];
+  public findAllForUser(userId: UserId): Promise<readonly PlayerProgress[]> {
+    const found: PlayerProgress[] = [];
     for (const entry of this.endlessByKey.values()) {
       if (entry.userId.equals(userId)) {
-        endlessProgress.push(
+        found.push(
           PlayerProgress.restore({
             userId: entry.userId,
             gameId: entry.gameId,
@@ -63,14 +66,27 @@ export class InMemoryProgressRepository implements ProgressRepository {
       }
     }
 
-    const levelResults: LevelResult[] = [];
+    const levelsByGame = new Map<string, { gameId: GameId; results: LevelResult[] }>();
     for (const entry of this.levelByKey.values()) {
       if (entry.userId.equals(userId)) {
-        levelResults.push(entry.result);
+        const group = levelsByGame.get(entry.gameId.value) ?? { gameId: entry.gameId, results: [] };
+        group.results.push(entry.result);
+        levelsByGame.set(entry.gameId.value, group);
       }
     }
+    for (const group of levelsByGame.values()) {
+      found.push(
+        PlayerProgress.restore({
+          userId,
+          gameId: group.gameId,
+          mode: ProgressMode.LEVELS,
+          endlessResult: null,
+          levelResults: group.results,
+        }),
+      );
+    }
 
-    return Promise.resolve({ endlessProgress, levelResults });
+    return Promise.resolve(found);
   }
 
   public syncWithLock(

@@ -1,10 +1,18 @@
 import { Prisma, PrismaClient } from '@prisma/client';
 import { GameId, LevelId, ProgressMode, UserId } from '../../../../shared/domain';
-import { ProgressRepository, StoredUserProgress, SyncProgressLockContext } from '../../application';
-import { PlayerProgress } from '../../domain';
+import { ProgressRepository, SyncProgressLockContext } from '../../application';
+import { LevelResult, PlayerProgress } from '../../domain';
 import { ProgressPersistenceMapper } from '../mappers/progress-persistence.mapper';
 
 type PrismaQueryClient = PrismaClient | Prisma.TransactionClient;
+
+interface LevelProgressWithGameRow {
+  readonly user_id: string;
+  readonly level_id: string;
+  readonly stats: unknown;
+  readonly achieved_at: Date;
+  readonly game_id: string;
+}
 
 export class PrismaProgressRepository implements ProgressRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -18,24 +26,41 @@ export class PrismaProgressRepository implements ProgressRepository {
     return this.loadForGame(this.prisma, userId, gameId, mode, levelsOfGame);
   }
 
-  public async findAllStoredByUser(userId: UserId): Promise<StoredUserProgress> {
+  public async findAllForUser(userId: UserId): Promise<readonly PlayerProgress[]> {
     const [gameRows, levelRows] = await Promise.all([
       this.prisma.gameProgress.findMany({
         where: { userId: userId.value },
         orderBy: { gameId: 'asc' },
       }),
-      this.prisma.levelProgress.findMany({
-        where: { userId: userId.value },
-        orderBy: { levelId: 'asc' },
-      }),
+      // One query: each level result with the variant its level belongs to.
+      this.prisma.$queryRaw<readonly LevelProgressWithGameRow[]>(Prisma.sql`
+        SELECT lp.user_id, lp.level_id, lp.stats, lp.achieved_at, l.game_id
+        FROM level_progress lp
+        JOIN levels l ON l.level_id = lp.level_id
+        WHERE lp.user_id = ${userId.value}::uuid
+        ORDER BY l.game_id ASC, lp.level_id ASC
+      `),
     ]);
 
-    return {
-      endlessProgress: gameRows.map((row) =>
-        ProgressPersistenceMapper.gameProgressRowToDomain(row),
+    const levelResultsByGame = new Map<string, LevelResult[]>();
+    for (const row of levelRows) {
+      const results = levelResultsByGame.get(row.game_id) ?? [];
+      results.push(ProgressPersistenceMapper.levelProgressFieldsToResult(row));
+      levelResultsByGame.set(row.game_id, results);
+    }
+
+    return [
+      ...gameRows.map((row) => ProgressPersistenceMapper.gameProgressRowToDomain(row)),
+      ...Array.from(levelResultsByGame, ([gameId, levelResults]) =>
+        PlayerProgress.restore({
+          userId,
+          gameId: GameId.restore(gameId),
+          mode: ProgressMode.LEVELS,
+          endlessResult: null,
+          levelResults,
+        }),
       ),
-      levelResults: levelRows.map((row) => ProgressPersistenceMapper.levelProgressRowToResult(row)),
-    };
+    ];
   }
 
   public async syncWithLock(
