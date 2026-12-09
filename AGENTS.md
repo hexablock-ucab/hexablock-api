@@ -139,7 +139,7 @@ Sources: assignment §3.6 (C-23 to C-26); Khorikov, *Unit Testing: Principles, P
 | The contract with the client | Contract tests. |
 | Nest modules, getters, trivial constructors and DTOs, private methods, the folder structure | Not tested on their own. |
 
-Each entity, use case and service is covered by a test of its behavior (C-23a), entering through the public API of the aggregate root, the use case or the endpoint. Do not write one test per class or per method.
+Each entity and use case is covered by a test of its behavior (C-23a), entering through the public API of the aggregate root, the use case or the endpoint. Do not write one test per class or per method.
 
 ### Test architecture: Test → Testing API → Object Mother
 
@@ -194,7 +194,7 @@ The backend code is test-driven: every domain rule, use case and aspect.
 1. **Story.** Start from a spec `S#` of the task document. Its Given – When – Then is the story of the test.
 2. **Red.** Write the test in business language, calling a Testing API that does not exist yet.
 3. **Red for the right reason.** Create the Testing API, the Mother and the empty use case and its input port, so the test compiles and fails because the behavior is missing.
-4. **Green.** Write the minimum code in the aggregate or the service, and nothing for the next case.
+4. **Green.** Write the minimum code in the aggregate or the use case, and nothing for the next case.
 5. **Refactor** with the test green. If a refactoring that keeps the behavior breaks a test, the test was fragile: fix the test.
 6. **Next case** of the same rule (edges, errors), back to step 2.
 7. **Edges last.** Controller, DTO, mapper and module wiring are not test-driven. They get the endpoint and contract tests above.

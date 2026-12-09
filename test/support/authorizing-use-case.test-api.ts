@@ -69,7 +69,6 @@ export class AuthorizingUseCaseTestApi<TInput = SampleAuthorizedCommand> {
     }
   }
 
-  // A caller that ignores the type, as a route without the guard would, sends no actor at all.
   public thenOutputIs(expected: string): void {
     expect(this.caughtError).toBeUndefined();
     expect(this.output).toBe(expected);

@@ -7,7 +7,7 @@
 > Semester project — _Desarrollo de Software_, Universidad Católica Andrés Bello (UCAB), 2026-2.
 > Team: Valentina Maza · Ali Dahouk · Eduard Velasco — see [Team](#team).
 
-> **Project status:** design and contract baseline stage. Requirements, OpenAPI 3.1 contract, domain/data model (`docs/domain-model.md` and `docs/diagrams/er-diagram.png`), core ADRs (`Accepted`: ADR-0001 to ADR-0006, ADR-0009; `Proposed`: ADR-0007, ADR-0008, ADR-0010), and CI quality gates are in place; backend implementation starts with the NestJS scaffold (task 0001). Sections marked _TODO_ are filled as the implementation lands.
+> **Project status:** design and contract baseline stage. Requirements, OpenAPI 3.1 contract, domain/data model (`docs/domain-model.md` and `docs/diagrams/er-diagram.png`), core ADRs (`Accepted`: ADR-0001 to ADR-0006, ADR-0009, ADR-0010; `Proposed`: ADR-0007, ADR-0008), and CI quality gates are in place; backend implementation starts with the NestJS scaffold (task 0001). Sections marked _TODO_ are filled as the implementation lands.
 
 ## Description
 
