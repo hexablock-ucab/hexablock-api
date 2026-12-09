@@ -239,7 +239,12 @@ npm install                          # once after cloning: git hooks (commitlint
 node tool/check-architecture.mjs     # Clean Architecture import rules and the gameId rule
 node tool/check-test-names.mjs       # should_<result>_when_<condition>
 node tool/check-coverage.mjs         # 90% minimum in domain and use cases (after a coverage run)
+node tool/class-model/generate.mjs   # redraw the class and layers diagrams from docs/diagrams/class-model.json
+node tool/class-model/generate.mjs --check   # diagrams up to date and the UML rules of the model
+node tool/class-model/check-code.mjs # the class model and the code of src/ match, in both directions
 ```
+
+A pull request that adds, removes or changes a class, an interface, a member or a relation in `src/` updates `docs/diagrams/class-model.json` and runs the generator in the same pull request; `check-code.mjs` names every difference with its file and line.
 
 Added by task 0001 when the project is scaffolded (CI already runs them once `src/` exists):
 

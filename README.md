@@ -28,7 +28,21 @@ Stack: NestJS, TypeScript, PostgreSQL with Prisma, and Argon2id for passwords ([
 
 ## Architecture
 
-> **Diagrams:** the PostgreSQL entity-relationship diagram ([er-diagram.png](docs/diagrams/er-diagram.png)) is available in [docs/diagrams/](docs/diagrams/). The Clean Architecture layers and class diagrams are under construction and will be added as the NestJS modules are implemented.
+### Class diagram
+
+Every class, interface and port of `src/` in one UML 2.5 diagram: one band per Clean Architecture layer (domain at the top, so every line between bands points up), one container per module, the design patterns as notes and the instantiation of each generic as `«bind»`. Generated from [`docs/diagrams/class-model.json`](docs/diagrams/class-model.json), which a CI check compares with the code in both directions.
+
+[![Class diagram](docs/diagrams/class-diagram.png)](docs/diagrams/class-diagram.png)
+
+Open the [SVG](docs/diagrams/class-diagram.svg) to zoom, the [interactive explorer](docs/diagrams/class-explorer.html) (download and open it offline) to filter by module, layer or pattern, or the editable [draw.io source](docs/diagrams/class-diagram.drawio).
+
+### Clean Architecture layers
+
+The four concentric layers with the real classes of each module in its sector, the ports on the border between the use cases and the adapters, the adapters that realize them, the aspects and the tests as the outer ring. Every dependency points to the center.
+
+[![Clean Architecture layers](docs/diagrams/clean-architecture.png)](docs/diagrams/clean-architecture.png)
+
+[SVG](docs/diagrams/clean-architecture.svg) · [draw.io source](docs/diagrams/clean-architecture.drawio) · supporting: the PostgreSQL [entity-relationship diagram](docs/diagrams/er-diagram.png). How the diagrams are generated and the notation: [docs/diagrams/README.md](docs/diagrams/README.md).
 
 Clean Architecture (Martin, 2017) inside NestJS, organized by module first and by layer inside each module ([ADR-0003](docs/adr/0003-clean-architecture-in-nestjs.md)). The framework, the database and HTTP stay in the two outer layers. One deployable service with three business modules (C-29):
 

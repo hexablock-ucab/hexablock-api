@@ -63,6 +63,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-04               | [Accounts module with Argon2id, JWT, JwtAuthGuard and Prisma persistence](#2026-12-04--accounts-module-with-argon2id-jwt-jwtauthguard-and-prisma-persistence-oddtasks0013-accounts-modulemd) |
 | 2026-12-06               | [Progress module with P-1 generic stats, offline-first merge, advisory locking and AOP decorators](#2026-12-06--progress-module-with-p-1-generic-stats-offline-first-merge-advisory-locking-and-aop-decorators-oddtasks0014-progress-modulemd) |
 | 2026-12-08               | [Leaderboards endpoints, pagination and VariantStatsConfig SQL queries in progress](#2026-12-08--leaderboards-endpoints-pagination-and-variantstatsconfig-sql-queries-in-progress-oddtasks0015-leaderboards-modulemd) |
+| 2026-12-09               | [Class and Clean Architecture layers diagrams generated from a model checked against the code](#2026-12-09--class-and-clean-architecture-layers-diagrams-generated-from-a-model-checked-against-the-code-oddtasks0018-class-and-layer-diagramsmd) |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
 
@@ -439,6 +440,23 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `npm run lint -- --max-warnings=0`, `npm run format:check`, `npm run build`, `npm test -- --coverage` (30 suites, 292 unit tests; line coverage `src/shared/domain` 94.8%, `src/shared/application` 100.0%, `src/modules/*/domain` 93.9%, `src/modules/*/application` 99.0%), `npm run test:e2e` (6 suites passed + 1 skipped local concurrency suite, 84 passed + 2 skipped tests), `npm run check:openapi` (0 errors, 0 warnings), `node tool/check-architecture.mjs` (5/5 rules OK), `node tool/check-test-names.mjs` (378 tests OK), `node tool/check-coverage.mjs`, and `node tool/check-levels.mjs` (27 valid, 10 rejected).
 - **Lessons:** Running explicit `COUNT` queries alongside the paginated SQL query ensures `meta.pagination.total` stays exact even when `offset >= total` (where a `COUNT(*) OVER()` window function would return zero rows), and double-quoting `SUM(...)` aliases (`"stat_<key>"`) prevents PostgreSQL lowercase folding for future camelCase stat keys.
 
+### 2026-12-09 — Class and Clean Architecture layers diagrams generated from a model checked against the code ([odd/tasks/0018-class-and-layer-diagrams.md](odd/tasks/0018-class-and-layer-diagrams.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5); the four reference repositories cloned and their SVGs rendered with Chromium; `node tool/class-model/*`, the repository checks and `node --test` in the workspace.
+- **Task:** Make the mandatory class and layers diagrams of the API (§4, C-11) with the ELK renderer of hexablock-app PR #31, and a check that keeps the model and the code equal in both directions.
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - Eduard's prompt for this task, forwarded: review the four reference repositories first; `class-model.json` with every class of `src/`; the ELK generator of app #31 with one full image per diagram; a TypeScript check of model against code in both directions with its own tests; the layers diagram with the real classes; review every image by zones; draft PR.
+- **Result:** `docs/diagrams/class-model.json` (109 classes, 94 records, 5 exclusions, 12 known contradictions); `tool/class-model/` (renderer and layout from app #31 adapted to the 2026-12-01 notation, the layers figure, `rules.mjs`, `code-model.mjs`, `check-code.mjs` and 30 tests); the class diagram, the layers diagram and the explorer in SVG, PNG and draw.io; CI steps and a `pre-push` command.
+- **Team modifications:** Pending Eduard's review of the draft PR.
+- **Errors and corrections:**
+  - The first draft of the model came out of the code with every summary empty; the summaries now come from `docs/domain-model.md` where it describes the class, and were written for the rest.
+  - A `|` inside a union type split a Markdown cell and cut those summaries; the parser now joins the extra cells.
+  - An unannotated parameter with a default value was read as `unknown`; the reader now asks the type checker.
+  - The first layers figure placed the chips of the side sectors on top of each other (a chip is wide along the radius there); the placement now measures each chip along the radius and the arc at its angle, and the generator fails on any overlap.
+- **Verification:** `node tool/class-model/generate.mjs --check`, `node tool/class-model/check-code.mjs`, `node --test "tool/class-model/*.test.mjs"` (30 pass), `node --test "tool/test/*.test.mjs"`, `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`; every image reviewed whole and by zones.
+- **Lessons:** Deriving the first model from the code and then checking the code against the model in CI keeps the diagram honest: a contradiction with the rules shows up as a listed warning instead of being hidden in the drawing.
+
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** Currently in pre-scaffold design and tooling phase (`src/` has not been created yet). Most deliverables so far — requirement catalog, ADRs, OpenAPI 3.1 contract, `docs/domain-model.md`, 25 level JSON files, and `tool/` validation/simulation scripts — were drafted with AI assistance and reviewed, corrected, and approved by the team; the final production-code share will be measured once `src/` implementation lands.
@@ -458,6 +476,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-01 | Initial `GET /health` entry in `docs/openapi.yaml` omitted a `4XX` response required by Redocly `recommended-strict` | Caught locally by `npm run check:openapi` | Contract |
 | 2026-12-02 | Modeled liveness health as a domain value object and use case, and added a synthetic `400` response to `GET /health` | Eduard's review on PR #31 | Design |
 | 2026-12-03 | Invoked Jest without `--experimental-vm-modules` for PGlite and sent multi-statement `DELETE` via `$executeRawUnsafe` | Caught immediately on the first `npm run test:e2e` run | Tooling |
+| 2026-12-09 | Placed the chips of the side sectors of the layers diagram on top of each other, and cut model summaries at a `|` inside a union type | Looking at the generated image by zones; reading the model | Tooling |
 
 - **Impact on productivity and quality:** AI tools significantly accelerated boilerplate-heavy and verification-oriented tasks — authoring the OpenAPI 3.1 contract and Redocly CI gate, generating and solving 25 progressive puzzle levels, building deterministic `tool/` checks (`check-levels.mjs`, `simulate-sort.mjs`, `check-architecture.mjs`), and drafting `docs/domain-model.md` and ADRs. Quality held up only where human review and automated checks actively challenged the output: team reviews caught requirement misclassifications, an anemic `ProgressMerger` split, a `SELECT ... FOR UPDATE` concurrency gap on first sync, and a stand-in SORT-8 generator that diverged from the app's domain model, turning each finding into a permanent CI check or ADR rule.
 

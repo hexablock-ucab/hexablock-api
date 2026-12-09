@@ -1,0 +1,376 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="7760" height="6660" viewBox="0 0 7760 6660" font-family="Arial, 'Liberation Sans', Helvetica, sans-serif" font-size="12">
+<rect width="7760" height="6660" fill="#FFFFFF"/>
+<text x="40" y="58" font-size="34" font-weight="bold" fill="#1A1A1A">HexaBlock API — Clean Architecture layers</text>
+<text x="40" y="92" font-size="16" fill="#555555">Generated from docs/diagrams/class-model.json. Each sector is a module; every dependency points to the center (the Dependency Rule).</text>
+<circle cx="3500" cy="3370" r="3200" fill="#E3F4E6" stroke="#3C8D50" stroke-width="3"/>
+<circle cx="3500" cy="3370" r="2920" fill="#B9D2F1" stroke="#1F4F8F" stroke-width="3"/>
+<circle cx="3500" cy="3370" r="2520" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="3"/>
+<circle cx="3500" cy="3370" r="1640" fill="#E9DDF8" stroke="#6A44B0" stroke-width="3"/>
+<circle cx="3500" cy="3370" r="980" fill="#FFF1B8" stroke="#A67C00" stroke-width="3"/>
+<path d="M1237.26,1107.26 L2812.69,2682.69" fill="none" stroke="#5A5A5A" stroke-width="2.2" stroke-dasharray="7 5"/>
+<path d="M2812.69,2682.69 L2807.74,2667.84 L2797.84,2677.74 z" fill="#5A5A5A" stroke="#5A5A5A"/>
+<path d="M5762.74,1107.26 L4187.31,2682.69" fill="none" stroke="#5A5A5A" stroke-width="2.2" stroke-dasharray="7 5"/>
+<path d="M4187.31,2682.69 L4202.16,2677.74 L4192.26,2667.84 z" fill="#5A5A5A" stroke="#5A5A5A"/>
+<path d="M5762.74,5632.74 L4187.31,4057.31" fill="none" stroke="#5A5A5A" stroke-width="2.2" stroke-dasharray="7 5"/>
+<path d="M4187.31,4057.31 L4192.26,4072.16 L4202.16,4062.26 z" fill="#5A5A5A" stroke="#5A5A5A"/>
+<path d="M1237.26,5632.74 L2812.69,4057.31" fill="none" stroke="#5A5A5A" stroke-width="2.2" stroke-dasharray="7 5"/>
+<path d="M2812.69,4057.31 L2797.84,4062.26 L2807.74,4072.16 z" fill="#5A5A5A" stroke="#5A5A5A"/>
+<text x="3500" y="198" font-size="22" font-weight="bold" text-anchor="middle" fill="#1F5A2E">Tests</text>
+<text x="3500" y="478" font-size="22" font-weight="bold" text-anchor="middle" fill="#102F57">Frameworks and drivers</text>
+<text x="3500" y="878" font-size="22" font-weight="bold" text-anchor="middle" fill="#163D6B">Interface adapters</text>
+<text x="3500" y="1794" font-size="22" font-weight="bold" text-anchor="middle" fill="#3E2370">Use cases (application)</text>
+<text x="3500" y="2436" font-size="22" font-weight="bold" text-anchor="middle" fill="#5C4500">Entities (domain)</text>
+<text x="3500" y="132" font-size="24" font-weight="bold" text-anchor="middle" fill="#333333">src/shared (shared kernel)</text>
+<text x="6746" y="3378" font-size="24" font-weight="bold" text-anchor="middle" fill="#333333">src/modules/progress</text>
+<text x="3500" y="6624" font-size="24" font-weight="bold" text-anchor="middle" fill="#333333">src/modules/levels</text>
+<text x="254" y="3378" font-size="24" font-weight="bold" text-anchor="middle" fill="#333333">src/modules/accounts</text>
+<rect x="2918.5" y="2687.18" width="122" height="54" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="2979.5" y="2705.18" font-size="14" text-anchor="middle" fill="#5C4500">«Value Object»</text>
+<text x="2979.5" y="2729.18" font-size="17" font-weight="bold" text-anchor="middle" fill="#5C4500">GameId</text>
+<rect x="3040.75" y="2606.51" width="122" height="54" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="3101.75" y="2624.51" font-size="14" text-anchor="middle" fill="#5C4500">«Value Object»</text>
+<text x="3101.75" y="2648.51" font-size="17" font-weight="bold" text-anchor="middle" fill="#5C4500">LevelId</text>
+<rect x="3177.37" y="2543.97" width="145" height="54" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="3249.87" y="2561.97" font-size="14" text-anchor="middle" fill="#5C4500">«Value Object»</text>
+<text x="3249.87" y="2585.97" font-size="17" font-weight="bold" text-anchor="middle" fill="#5C4500">ProgressMode</text>
+<rect x="3672.19" y="2538.86" width="122" height="54" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="3733.19" y="2556.86" font-size="14" text-anchor="middle" fill="#5C4500">«Value Object»</text>
+<text x="3733.19" y="2580.86" font-size="17" font-weight="bold" text-anchor="middle" fill="#5C4500">Timestamp</text>
+<rect x="3811.48" y="2593.15" width="122" height="54" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="3872.48" y="2611.15" font-size="14" text-anchor="middle" fill="#5C4500">«Value Object»</text>
+<text x="3872.48" y="2635.15" font-size="17" font-weight="bold" text-anchor="middle" fill="#5C4500">UserId</text>
+<rect x="3037.62" y="2805.6" width="180" height="54" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="3127.62" y="2823.6" font-size="14" text-anchor="middle" fill="#5C4500">«Value Object»</text>
+<text x="3127.62" y="2847.6" font-size="17" font-weight="bold" text-anchor="middle" fill="#5C4500">VariantStatsConfig</text>
+<rect x="2670.46" y="1911.74" width="94" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="2717.46" y="1934.86" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► Clock</text>
+<rect x="2962.04" y="1768.88" width="227" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="3075.54" y="1792" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► DatabaseHealthCheck</text>
+<rect x="3835.96" y="1768.88" width="177" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="3924.46" y="1792" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► UseCaseLogger</text>
+<rect x="4220.04" y="1911.74" width="125" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="4282.54" y="1934.86" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ IUseCase</text>
+<rect x="2450.46" y="2218.38" width="273" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="2586.96" y="2236.38" font-size="14" text-anchor="middle" fill="#3E2370">«Aspect»</text>
+<text x="2586.96" y="2260.38" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">AuthorizingUseCaseDecorator</text>
+<rect x="2672.29" y="2077.38" width="246" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="2795.29" y="2095.38" font-size="14" text-anchor="middle" fill="#3E2370">«Aspect»</text>
+<text x="2795.29" y="2119.38" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">LoggingUseCaseDecorator</text>
+<rect x="2907.72" y="1972.01" width="249" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="3032.22" y="1990.01" font-size="14" text-anchor="middle" fill="#3E2370">«Aspect»</text>
+<text x="3032.22" y="2014.01" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">ResilientUseCaseDecorator</text>
+<rect x="3790.51" y="1939.47" width="136" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="3858.51" y="1957.47" font-size="14" text-anchor="middle" fill="#3E2370">«Request Model»</text>
+<text x="3858.51" y="1981.47" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">PageRequest</text>
+<rect x="2309.64" y="1273.76" width="133" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="2376.14" y="1291.76" font-size="14" text-anchor="middle" fill="#163D6B">«Adapter»</text>
+<text x="2376.14" y="1315.76" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">SystemClock</text>
+<rect x="4012.8" y="1068.45" width="193" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="4109.3" y="1086.45" font-size="14" text-anchor="middle" fill="#163D6B">«Adapter»</text>
+<text x="4109.3" y="1110.45" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">NestUseCaseLogger</text>
+<rect x="4222.37" y="1129.18" width="160" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="4302.37" y="1147.18" font-size="14" text-anchor="middle" fill="#163D6B">«Controller»</text>
+<text x="4302.37" y="1171.18" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">HealthController</text>
+<rect x="4391.85" y="1207.81" width="202" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="4492.85" y="1225.81" font-size="14" text-anchor="middle" fill="#163D6B">«Exception Filter»</text>
+<text x="4492.85" y="1249.81" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">GlobalExceptionFilter</text>
+<rect x="4591.44" y="1308.71" width="189" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="4685.94" y="1326.71" font-size="14" text-anchor="middle" fill="#163D6B">«Response Model»</text>
+<text x="4685.94" y="1350.71" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">PaginatedResponse</text>
+<rect x="4753.33" y="1441.8" width="272" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="4889.33" y="1459.8" font-size="14" text-anchor="middle" fill="#163D6B">«Interceptor»</text>
+<text x="4889.33" y="1483.8" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">ResponseEnvelopeInterceptor</text>
+<rect x="2657.13" y="688.52" width="262" height="54" rx="6" fill="#FFFFFF" stroke="#1F4F8F" stroke-width="1.2"/>
+<text x="2788.13" y="706.52" font-size="14" text-anchor="middle" fill="#102F57">«Adapter»</text>
+<text x="2788.13" y="730.52" font-size="17" font-weight="bold" text-anchor="middle" fill="#102F57">PrismaDatabaseHealthCheck</text>
+<rect x="4039.54" y="663.63" width="144" height="54" rx="6" fill="#FFFFFF" stroke="#1F4F8F" stroke-width="1.2"/>
+<text x="4111.54" y="681.63" font-size="14" text-anchor="middle" fill="#102F57">«Framework»</text>
+<text x="4111.54" y="705.63" font-size="17" font-weight="bold" text-anchor="middle" fill="#102F57">PrismaService</text>
+<rect x="4204" y="707.88" width="153" height="54" rx="6" fill="#FFFFFF" stroke="#1F4F8F" stroke-width="1.2"/>
+<text x="4280.5" y="725.88" font-size="14" text-anchor="middle" fill="#102F57">«Composition Root»</text>
+<text x="4280.5" y="749.88" font-size="17" font-weight="bold" text-anchor="middle" fill="#102F57">SharedModule</text>
+<rect x="4213.74" y="3115.04" width="151" height="54" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="4289.24" y="3133.04" font-size="14" text-anchor="middle" fill="#5C4500">«Aggregate Root»</text>
+<text x="4289.24" y="3157.04" font-size="17" font-weight="bold" text-anchor="middle" fill="#5C4500">PlayerProgress</text>
+<rect x="4220.32" y="3276.75" width="197" height="54" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="4318.82" y="3294.75" font-size="14" text-anchor="middle" fill="#5C4500">«Value Object»</text>
+<text x="4318.82" y="3318.75" font-size="17" font-weight="bold" text-anchor="middle" fill="#5C4500">ClockSkewTolerance</text>
+<rect x="4255.16" y="3417.03" width="126" height="54" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="4318.16" y="3435.03" font-size="14" text-anchor="middle" fill="#5C4500">«Value Object»</text>
+<text x="4318.16" y="3459.03" font-size="17" font-weight="bold" text-anchor="middle" fill="#5C4500">GameResult</text>
+<rect x="4241.09" y="3520.52" width="122" height="54" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="4302.09" y="3538.52" font-size="14" text-anchor="middle" fill="#5C4500">«Value Object»</text>
+<text x="4302.09" y="3562.52" font-size="17" font-weight="bold" text-anchor="middle" fill="#5C4500">LevelResult</text>
+<rect x="4216.7" y="3607.66" width="122" height="54" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="4277.7" y="3625.66" font-size="14" text-anchor="middle" fill="#5C4500">«Value Object»</text>
+<text x="4277.7" y="3649.66" font-size="17" font-weight="bold" text-anchor="middle" fill="#5C4500">ResultStats</text>
+<rect x="4835.52" y="2523.1" width="158" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="4914.52" y="2546.22" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► GameCatalog</text>
+<rect x="4982.63" y="2923.01" width="200" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="5082.63" y="2946.13" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► LeaderboardQuery</text>
+<rect x="5063" y="3353" width="154" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="5140" y="3376.12" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► LevelCatalog</text>
+<rect x="4977.13" y="3782.99" width="211" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="5082.63" y="3806.11" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► ProgressRepository</text>
+<rect x="4812.02" y="4182.9" width="205" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="4914.52" y="4206.02" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► UsernameDirectory</text>
+<rect x="4650.56" y="2911.42" width="283" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="4792.06" y="2929.42" font-size="14" text-anchor="middle" fill="#3E2370">«Use Case»</text>
+<text x="4792.06" y="2953.42" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">GetGlobalLeaderboardUseCase</text>
+<rect x="4710.21" y="3137.9" width="273" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="4846.71" y="3155.9" font-size="14" text-anchor="middle" fill="#3E2370">«Use Case»</text>
+<text x="4846.71" y="3179.9" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">GetLevelLeaderboardUseCase</text>
+<rect x="4762.01" y="3318.54" width="200" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="4862.01" y="3336.54" font-size="14" text-anchor="middle" fill="#3E2370">«Use Case»</text>
+<text x="4862.01" y="3360.54" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">GetProgressUseCase</text>
+<rect x="4750.62" y="3460.95" width="213" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="4857.12" y="3478.95" font-size="14" text-anchor="middle" fill="#3E2370">«Use Case»</text>
+<text x="4857.12" y="3502.95" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">SyncProgressUseCase</text>
+<rect x="4720.96" y="3588.33" width="238" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="4839.96" y="3606.33" font-size="14" text-anchor="middle" fill="#3E2370">«Read Model»</text>
+<text x="4839.96" y="3630.33" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">EndlessLeaderboardEntry</text>
+<rect x="4707.73" y="3695.91" width="216" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="4815.73" y="3713.91" font-size="14" text-anchor="middle" fill="#3E2370">«Read Model»</text>
+<text x="4815.73" y="3737.91" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">LevelLeaderboardEntry</text>
+<rect x="4655.22" y="3784.46" width="267" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="4788.72" y="3802.46" font-size="14" text-anchor="middle" fill="#3E2370">«Read Model»</text>
+<text x="4788.72" y="3826.46" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">LevelBasedLeaderboardEntry</text>
+<rect x="4701.69" y="3859.08" width="118" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="4760.69" y="3877.08" font-size="14" text-anchor="middle" fill="#3E2370">«Read Model»</text>
+<text x="4760.69" y="3901.08" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">Rank</text>
+<rect x="5365.72" y="2178.7" width="253" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="5492.22" y="2196.7" font-size="14" text-anchor="middle" fill="#163D6B">«Adapter»</text>
+<text x="5492.22" y="2220.7" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">LevelsGameCatalogAdapter</text>
+<rect x="5610.06" y="2740.9" width="235" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="5727.56" y="2758.9" font-size="14" text-anchor="middle" fill="#163D6B">«Adapter»</text>
+<text x="5727.56" y="2782.9" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">PrismaLeaderboardQuery</text>
+<rect x="5683" y="3344.94" width="249" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="5807.5" y="3362.94" font-size="14" text-anchor="middle" fill="#163D6B">«Adapter»</text>
+<text x="5807.5" y="3386.94" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">LevelsLevelCatalogAdapter</text>
+<rect x="5604.63" y="3944.84" width="246" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="5727.63" y="3962.84" font-size="14" text-anchor="middle" fill="#163D6B">«Adapter»</text>
+<text x="5727.63" y="3986.84" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">PrismaProgressRepository</text>
+<rect x="5330.98" y="4505.14" width="325" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="5493.48" y="4523.14" font-size="14" text-anchor="middle" fill="#163D6B">«Adapter»</text>
+<text x="5493.48" y="4547.14" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">AccountsUsernameDirectoryAdapter</text>
+<rect x="5275.65" y="4672.99" width="220" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="5385.65" y="4690.99" font-size="14" text-anchor="middle" fill="#163D6B">«Controller»</text>
+<text x="5385.65" y="4714.99" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">LeaderboardsController</text>
+<rect x="5187.73" y="4813.53" width="181" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="5278.23" y="4831.53" font-size="14" text-anchor="middle" fill="#163D6B">«Controller»</text>
+<text x="5278.23" y="4855.53" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">ProgressController</text>
+<rect x="5371" y="3343" width="256" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="5499" y="3361" font-size="14" text-anchor="middle" fill="#163D6B">«Mapper»</text>
+<text x="5499" y="3385" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">ProgressPersistenceMapper</text>
+<rect x="6181.43" y="3250" width="160" height="54" rx="6" fill="#FFFFFF" stroke="#1F4F8F" stroke-width="1.2"/>
+<text x="6261.43" y="3268" font-size="14" text-anchor="middle" fill="#102F57">«Composition Root»</text>
+<text x="6261.43" y="3292" font-size="17" font-weight="bold" text-anchor="middle" fill="#102F57">ProgressModule</text>
+<rect x="6164.71" y="3427.32" width="194" height="54" rx="6" fill="#FFFFFF" stroke="#1F4F8F" stroke-width="1.2"/>
+<text x="6261.71" y="3445.32" font-size="14" text-anchor="middle" fill="#102F57">«Composition Root»</text>
+<text x="6261.71" y="3469.32" font-size="17" font-weight="bold" text-anchor="middle" fill="#102F57">AppModule · main.ts</text>
+<rect x="3790.4" y="4107.4" width="148" height="54" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="3864.4" y="4125.4" font-size="14" text-anchor="middle" fill="#5C4500">«Aggregate Root»</text>
+<text x="3864.4" y="4149.4" font-size="17" font-weight="bold" text-anchor="middle" fill="#5C4500">LevelDefinition</text>
+<rect x="3697.72" y="4156.2" width="77" height="54" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="3736.22" y="4174.2" font-size="14" text-anchor="middle" fill="#5C4500">«Entity»</text>
+<text x="3736.22" y="4198.2" font-size="17" font-weight="bold" text-anchor="middle" fill="#5C4500">Game</text>
+<rect x="3546.43" y="4182.97" width="122" height="54" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="3607.43" y="4200.97" font-size="14" text-anchor="middle" fill="#5C4500">«Value Object»</text>
+<text x="3607.43" y="4224.97" font-size="17" font-weight="bold" text-anchor="middle" fill="#5C4500">GameName</text>
+<rect x="3365.74" y="4187.84" width="153" height="54" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="3442.24" y="4205.84" font-size="14" text-anchor="middle" fill="#5C4500">«Value Object»</text>
+<text x="3442.24" y="4229.84" font-size="17" font-weight="bold" text-anchor="middle" fill="#5C4500">LevelDocument</text>
+<rect x="3210.92" y="4160.18" width="134" height="54" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="3277.92" y="4178.18" font-size="14" text-anchor="middle" fill="#5C4500">«Value Object»</text>
+<text x="3277.92" y="4202.18" font-size="17" font-weight="bold" text-anchor="middle" fill="#5C4500">LevelNumber</text>
+<rect x="3066.71" y="4106.02" width="132" height="54" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="3132.71" y="4124.02" font-size="14" text-anchor="middle" fill="#5C4500">«Value Object»</text>
+<text x="3132.71" y="4148.02" font-size="17" font-weight="bold" text-anchor="middle" fill="#5C4500">LevelVersion</text>
+<rect x="3728.42" y="3927.8" width="204" height="34" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="3830.42" y="3950.92" font-size="17" font-weight="bold" text-anchor="middle" fill="#5C4500">HexaFitLevelValidator</text>
+<rect x="3527.45" y="4001.91" width="217" height="34" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="3635.95" y="4025.03" font-size="17" font-weight="bold" text-anchor="middle" fill="#5C4500">HexaSortLevelValidator</text>
+<rect x="3302.24" y="4009.55" width="211" height="34" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="3407.74" y="4032.67" font-size="17" font-weight="bold" text-anchor="middle" fill="#5C4500">LevelValidatorRegistry</text>
+<rect x="3084.08" y="3928.04" width="208" height="54" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="3188.08" y="3946.04" font-size="14" text-anchor="middle" fill="#5C4500">«interface»</text>
+<text x="3188.08" y="3970.04" font-size="17" font-weight="bold" text-anchor="middle" fill="#5C4500">LevelSchemaValidator</text>
+<rect x="3431" y="3827.48" width="138" height="54" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="3500" y="3845.48" font-size="14" text-anchor="middle" fill="#5C4500">«interface»</text>
+<text x="3500" y="3869.48" font-size="17" font-weight="bold" text-anchor="middle" fill="#5C4500">GridTopology</text>
+<rect x="3926.43" y="4903.65" width="215" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="4033.93" y="4926.77" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► GameCatalogReader</text>
+<rect x="2876.07" y="4903.65" width="180" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="2966.07" y="4926.77" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► LevelRepository</text>
+<rect x="3847.67" y="4717.8" width="195" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="3945.17" y="4735.8" font-size="14" text-anchor="middle" fill="#3E2370">«Use Case»</text>
+<text x="3945.17" y="4759.8" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">CreateLevelUseCase</text>
+<rect x="3664.91" y="4765.33" width="181" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="3755.41" y="4783.33" font-size="14" text-anchor="middle" fill="#3E2370">«Use Case»</text>
+<text x="3755.41" y="4807.33" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">FindGameUseCase</text>
+<rect x="3385.2" y="4787.96" width="268" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="3519.2" y="4805.96" font-size="14" text-anchor="middle" fill="#3E2370">«Use Case»</text>
+<text x="3519.2" y="4829.96" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">FindLevelIdsOfGameUseCase</text>
+<rect x="3186.53" y="4770.78" width="181" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="3277.03" y="4788.78" font-size="14" text-anchor="middle" fill="#3E2370">«Use Case»</text>
+<text x="3277.03" y="4812.78" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">ListLevelsUseCase</text>
+<rect x="2968.38" y="4721.96" width="199" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="3067.88" y="4739.96" font-size="14" text-anchor="middle" fill="#3E2370">«Use Case»</text>
+<text x="3067.88" y="4763.96" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">UpdateLevelUseCase</text>
+<rect x="4145.18" y="5576.45" width="250" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="4270.18" y="5594.45" font-size="14" text-anchor="middle" fill="#163D6B">«Adapter»</text>
+<text x="4270.18" y="5618.45" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">PrismaGameCatalogReader</text>
+<rect x="2623.02" y="5576.7" width="215" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="2730.52" y="5594.7" font-size="14" text-anchor="middle" fill="#163D6B">«Adapter»</text>
+<text x="2730.52" y="5618.7" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">PrismaLevelRepository</text>
+<rect x="2451.55" y="5498.13" width="161" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="2532.05" y="5516.13" font-size="14" text-anchor="middle" fill="#163D6B">«Controller»</text>
+<text x="2532.05" y="5540.13" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">LevelsController</text>
+<rect x="2226.37" y="5400.77" width="226" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="2339.37" y="5418.77" font-size="14" text-anchor="middle" fill="#163D6B">«Mapper»</text>
+<text x="2339.37" y="5442.77" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">LevelPersistenceMapper</text>
+<rect x="3423.5" y="6129.81" width="153" height="54" rx="6" fill="#FFFFFF" stroke="#1F4F8F" stroke-width="1.2"/>
+<text x="3500" y="6147.81" font-size="14" text-anchor="middle" fill="#102F57">«Composition Root»</text>
+<text x="3500" y="6171.81" font-size="17" font-weight="bold" text-anchor="middle" fill="#102F57">LevelsModule</text>
+<rect x="2625.51" y="3604.74" width="140" height="54" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="2695.51" y="3622.74" font-size="14" text-anchor="middle" fill="#5C4500">«Aggregate Root»</text>
+<text x="2695.51" y="3646.74" font-size="17" font-weight="bold" text-anchor="middle" fill="#5C4500">UserAccount</text>
+<rect x="2602.15" y="3467.1" width="122" height="54" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="2663.15" y="3485.1" font-size="14" text-anchor="middle" fill="#5C4500">«Value Object»</text>
+<text x="2663.15" y="3509.1" font-size="17" font-weight="bold" text-anchor="middle" fill="#5C4500">Email</text>
+<rect x="2580.01" y="3338.73" width="148" height="54" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="2654.01" y="3356.73" font-size="14" text-anchor="middle" fill="#5C4500">«Value Object»</text>
+<text x="2654.01" y="3380.73" font-size="17" font-weight="bold" text-anchor="middle" fill="#5C4500">PasswordHash</text>
+<rect x="2589.42" y="3220.5" width="147" height="54" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="2662.92" y="3238.5" font-size="14" text-anchor="middle" fill="#5C4500">«Value Object»</text>
+<text x="2662.92" y="3262.5" font-size="17" font-weight="bold" text-anchor="middle" fill="#5C4500">PlainPassword</text>
+<rect x="2621.96" y="3123.56" width="122" height="54" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="2682.96" y="3141.56" font-size="14" text-anchor="middle" fill="#5C4500">«Value Object»</text>
+<text x="2682.96" y="3165.56" font-size="17" font-weight="bold" text-anchor="middle" fill="#5C4500">Role</text>
+<rect x="2647.24" y="3044.96" width="122" height="54" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="2708.24" y="3062.96" font-size="14" text-anchor="middle" fill="#5C4500">«Value Object»</text>
+<text x="2708.24" y="3086.96" font-size="17" font-weight="bold" text-anchor="middle" fill="#5C4500">Username</text>
+<rect x="2013.48" y="4182.9" width="144" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="2085.48" y="4206.02" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► IdGenerator</text>
+<rect x="1824.37" y="3782.99" width="186" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="1917.37" y="3806.11" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► PasswordHasher</text>
+<rect x="1786" y="3353" width="148" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="1860" y="3376.12" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► TokenIssuer</text>
+<rect x="1838.87" y="2923.01" width="157" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="1917.37" y="2946.13" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► TokenVerifier</text>
+<rect x="1997.98" y="2523.1" width="175" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="2085.48" y="2546.22" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► UserRepository</text>
+<rect x="1991.98" y="3490.53" width="226" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="2104.98" y="3508.53" font-size="14" text-anchor="middle" fill="#3E2370">«Use Case»</text>
+<text x="2104.98" y="3532.53" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">FindUsernamesUseCase</text>
+<rect x="2014.72" y="3304.89" width="166" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="2097.72" y="3322.89" font-size="14" text-anchor="middle" fill="#3E2370">«Use Case»</text>
+<text x="2097.72" y="3346.89" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">RegisterUseCase</text>
+<rect x="2034.51" y="3157.62" width="150" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="2109.51" y="3175.62" font-size="14" text-anchor="middle" fill="#3E2370">«Use Case»</text>
+<text x="2109.51" y="3199.62" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">SignInUseCase</text>
+<rect x="1353.73" y="2148.67" width="210" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="1458.73" y="2166.67" font-size="14" text-anchor="middle" fill="#163D6B">«Adapter»</text>
+<text x="1458.73" y="2190.67" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">PrismaUserRepository</text>
+<rect x="1467.46" y="2018.83" width="146" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="1540.46" y="2036.83" font-size="14" text-anchor="middle" fill="#163D6B">«Controller»</text>
+<text x="1540.46" y="2060.83" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">AuthController</text>
+<rect x="1552.57" y="1902.17" width="144" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="1624.57" y="1920.17" font-size="14" text-anchor="middle" fill="#163D6B">«Guard»</text>
+<text x="1624.57" y="1944.17" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">JwtAuthGuard</text>
+<rect x="735.52" y="4061.23" width="224" height="54" rx="6" fill="#FFFFFF" stroke="#1F4F8F" stroke-width="1.2"/>
+<text x="847.52" y="4079.23" font-size="14" text-anchor="middle" fill="#102F57">«Adapter»</text>
+<text x="847.52" y="4103.23" font-size="17" font-weight="bold" text-anchor="middle" fill="#102F57">Argon2PasswordHasher</text>
+<rect x="674.5" y="3341.99" width="155" height="54" rx="6" fill="#FFFFFF" stroke="#1F4F8F" stroke-width="1.2"/>
+<text x="752" y="3359.99" font-size="14" text-anchor="middle" fill="#102F57">«Adapter»</text>
+<text x="752" y="3383.99" font-size="17" font-weight="bold" text-anchor="middle" fill="#102F57">JwtTokenIssuer</text>
+<rect x="672.53" y="3267.87" width="161" height="54" rx="6" fill="#FFFFFF" stroke="#1F4F8F" stroke-width="1.2"/>
+<text x="753.03" y="3285.87" font-size="14" text-anchor="middle" fill="#102F57">«Adapter»</text>
+<text x="753.03" y="3309.87" font-size="17" font-weight="bold" text-anchor="middle" fill="#102F57">UuidIdGenerator</text>
+<rect x="674.68" y="3191.52" width="163" height="54" rx="6" fill="#FFFFFF" stroke="#1F4F8F" stroke-width="1.2"/>
+<text x="756.18" y="3209.52" font-size="14" text-anchor="middle" fill="#102F57">«Composition Root»</text>
+<text x="756.18" y="3233.52" font-size="17" font-weight="bold" text-anchor="middle" fill="#102F57">AccountsModule</text>
+<path d="M2390.81,1327.76 L2708.22,1911.74" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
+<path d="M2708.22,1911.74 L2707.61,1893.86 L2693.55,1901.5 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
+<path d="M4102.07,1122.45 L3929.01,1768.88" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
+<path d="M3929.01,1768.88 L3940.88,1755.49 L3925.42,1751.36 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
+<path d="M2795.38,742.52 L3070.97,1768.88" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
+<path d="M3070.97,1768.88 L3074.55,1751.35 L3059.1,1755.5 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
+<path d="M5445.58,2232.7 L4943.89,2523.1" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
+<path d="M4943.89,2523.1 L4961.75,2522.01 L4953.73,2508.17 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
+<path d="M5626.39,2794.9 L5146.33,2923.01" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
+<path d="M5146.33,2923.01 L5163.85,2926.61 L5159.73,2911.15 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
+<path d="M5683,3371.58 L5217,3370.22" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
+<path d="M5217,3370.22 L5232.98,3378.27 L5233.02,3362.27 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
+<path d="M5626.29,3944.84 L5146.44,3816.99" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
+<path d="M5146.44,3816.99 L5159.84,3828.84 L5163.96,3813.38 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
+<path d="M5446.43,4505.14 L4944.15,4216.9" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
+<path d="M4944.15,4216.9 L4954.04,4231.8 L4962.01,4217.92 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
+<path d="M4260.84,5576.45 L4039.81,4937.65" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
+<path d="M4039.81,4937.65 L4037.49,4955.39 L4052.61,4950.16 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
+<path d="M2739.83,5576.7 L2960.21,4937.65" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
+<path d="M2960.21,4937.65 L2947.43,4950.17 L2962.55,4955.38 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
+<path d="M1505.16,2202.67 L2056.24,2523.1" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
+<path d="M2056.24,2523.1 L2046.43,2508.15 L2038.39,2521.98 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
+<path d="M947.74,4061.23 L1854.27,3816.99" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
+<path d="M1854.27,3816.99 L1836.74,3813.43 L1840.91,3828.88 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
+<path d="M829.5,3369.06 L1786,3369.93" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
+<path d="M1786,3369.93 L1770.01,3361.92 L1769.99,3377.92 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
+<path d="M825.35,3341.99 L1871.19,2957.01" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
+<path d="M1871.19,2957.01 L1853.41,2955.03 L1858.94,2970.04 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
+<path d="M792.78,3321.87 L2060.45,4182.9" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
+<path d="M2060.45,4182.9 L2051.71,4167.29 L2042.72,4180.52 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
+<rect x="2520.96" y="391.47" width="371" height="34" rx="6" fill="#FFFFFF" stroke="#3C8D50" stroke-width="1.2"/>
+<text x="2706.46" y="414.59" font-size="17" text-anchor="middle" fill="#1F5A2E">Unit tests of the aggregates and value objects</text>
+<rect x="5509.49" y="1185.01" width="317" height="34" rx="6" fill="#FFFFFF" stroke="#3C8D50" stroke-width="1.2"/>
+<text x="5667.99" y="1208.13" font-size="17" text-anchor="middle" fill="#1F5A2E">Use case tests with hand-written fakes</text>
+<rect x="6311.03" y="4146.54" width="301" height="34" rx="6" fill="#FFFFFF" stroke="#3C8D50" stroke-width="1.2"/>
+<text x="6461.53" y="4169.66" font-size="17" text-anchor="middle" fill="#1F5A2E">Aspect tests around a stub use case</text>
+<rect x="4085.54" y="6314.53" width="416" height="34" rx="6" fill="#FFFFFF" stroke="#3C8D50" stroke-width="1.2"/>
+<text x="4293.54" y="6337.65" font-size="17" text-anchor="middle" fill="#1F5A2E">Integration tests on PGlite (in-memory PostgreSQL)</text>
+<rect x="1210.01" y="5520.99" width="244" height="34" rx="6" fill="#FFFFFF" stroke="#3C8D50" stroke-width="1.2"/>
+<text x="1332.01" y="5544.11" font-size="17" text-anchor="middle" fill="#1F5A2E">Endpoint tests with supertest</text>
+<rect x="369.97" y="2559.46" width="337" height="34" rx="6" fill="#FFFFFF" stroke="#3C8D50" stroke-width="1.2"/>
+<text x="538.47" y="2582.58" font-size="17" text-anchor="middle" fill="#1F5A2E">Contract tests against docs/openapi.yaml</text>
+<rect x="2515.35" y="611" width="81" height="34" rx="6" fill="#E8EEF7" stroke="#1F4F8F" stroke-width="1.2"/>
+<text x="2555.85" y="634.12" font-size="17" text-anchor="middle" fill="#102F57">NestJS</text>
+<rect x="5363.07" y="1164.34" width="79" height="34" rx="6" fill="#E8EEF7" stroke="#1F4F8F" stroke-width="1.2"/>
+<text x="5402.57" y="1187.46" font-size="17" text-anchor="middle" fill="#102F57">Prisma</text>
+<rect x="6287.22" y="3906.35" width="119" height="34" rx="6" fill="#E8EEF7" stroke="#1F4F8F" stroke-width="1.2"/>
+<text x="6346.72" y="3929.47" font-size="17" text-anchor="middle" fill="#102F57">PostgreSQL</text>
+<rect x="4404.65" y="6095" width="79" height="34" rx="6" fill="#E8EEF7" stroke="#1F4F8F" stroke-width="1.2"/>
+<text x="4444.15" y="6118.12" font-size="17" text-anchor="middle" fill="#102F57">argon2</text>
+<rect x="1532.43" y="5541.66" width="130" height="34" rx="6" fill="#E8EEF7" stroke="#1F4F8F" stroke-width="1.2"/>
+<text x="1597.43" y="5564.78" font-size="17" text-anchor="middle" fill="#102F57">jsonwebtoken</text>
+<rect x="612.28" y="2799.65" width="82" height="34" rx="6" fill="#E8EEF7" stroke="#1F4F8F" stroke-width="1.2"/>
+<text x="653.28" y="2822.77" font-size="17" text-anchor="middle" fill="#102F57">Render</text>
+<rect x="7000" y="150" width="700" height="820" rx="10" fill="#FAFAF7" stroke="#B8B4AA" stroke-width="1.2"/>
+<text x="7024" y="190" font-size="24" font-weight="bold" fill="#1A1A1A">Legend</text>
+<rect x="7024" y="220" width="56" height="30" rx="6" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.2"/>
+<text x="7096" y="241" font-size="16" fill="#1A1A1A">Entities: aggregate roots, entities, value objects, level validators</text>
+<rect x="7024" y="266" width="56" height="30" rx="6" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="7096" y="287" font-size="16" fill="#1A1A1A">Use cases, the three aspects (Decorator) and the read models</text>
+<rect x="7024" y="312" width="56" height="30" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="7096" y="333" font-size="16" fill="#1A1A1A">Ports on the border: ◄ input (IUseCase), ► output (one per need)</text>
+<rect x="7024" y="358" width="56" height="30" rx="6" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="7096" y="379" font-size="16" fill="#1A1A1A">Interface adapters: controllers, repositories, mappers, HTTP</text>
+<rect x="7024" y="404" width="56" height="30" rx="6" fill="#B9D2F1" stroke="#1F4F8F" stroke-width="1.2"/>
+<text x="7096" y="425" font-size="16" fill="#1A1A1A">Frameworks and drivers: security, Prisma, the composition root</text>
+<rect x="7024" y="450" width="56" height="30" rx="6" fill="#E3F4E6" stroke="#3C8D50" stroke-width="1.2"/>
+<text x="7096" y="471" font-size="16" fill="#1A1A1A">Tests around the whole system (AGENTS.md §5)</text>
+<path d="M7024,528 L7110,528" fill="none" stroke="#5A5A5A" stroke-width="2.2" stroke-dasharray="7 5"/>
+<path d="M7110,528 L7096,521 L7096,535 z" fill="#5A5A5A" stroke="#5A5A5A"/>
+<text x="7126" y="534" font-size="16" fill="#1A1A1A">Dependency Rule: source code depends inward only</text>
+<path d="M7024,574 L7110,574" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
+<path d="M7110,574 L7094,566 L7094,582 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
+<text x="7126" y="580" font-size="16" fill="#1A1A1A">Realization: the adapter implements the port</text>
+<text x="7024" y="632" font-size="16" fill="#1A1A1A">Aspects (C-08): decorateUseCase() wraps every use case in</text>
+<text x="7024" y="658" font-size="16" fill="#1A1A1A">Logging → Resilient (error translation, retry) → Authorizing</text>
+<text x="7024" y="684" font-size="16" fill="#1A1A1A">→ use case, in the composition root of each module.</text>
+<text x="7024" y="710" font-size="16" fill="#1A1A1A">Controllers call the use cases through ◄ IUseCase.</text>
+<text x="7024" y="736" font-size="16" fill="#1A1A1A">Modules talk to each other only through index.ts: progress</text>
+<text x="7024" y="762" font-size="16" fill="#1A1A1A">reads levels and accounts through its own output ports</text>
+<text x="7024" y="788" font-size="16" fill="#1A1A1A">(GameCatalog, LevelCatalog, UsernameDirectory).</text>
+<text x="7024" y="814" font-size="16" fill="#1A1A1A">Errors and records are not drawn; the class diagram lists</text>
+<text x="7024" y="840" font-size="16" fill="#1A1A1A">them in the signatures of the operations.</text>
+</svg>

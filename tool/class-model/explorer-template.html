@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HexaBlock API — class explorer</title>
+<style>
+  :root { --line: #D6D3CC; --ink: #1A1A1A; --muted: #5E5A52; --accent: #D9480F; --panel: #FAF9F6; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font: 13px/1.45 Arial, 'Liberation Sans', Helvetica, sans-serif; color: var(--ink); background: #FFFFFF; }
+  body { display: grid; grid-template: "head head head" 52px "filters view details" 1fr / 250px 1fr 340px; height: 100vh; }
+  header { grid-area: head; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header h1 { font-size: 15px; margin: 0 12px 0 0; white-space: nowrap; }
+  header input[type=search] { width: 260px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+  header .spacer { flex: 1; }
+  button { font: inherit; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; background: #FFFFFF; cursor: pointer; }
+  button:hover { border-color: #A9A49A; }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #filters, #details { overflow: auto; padding: 12px 14px; background: var(--panel); }
+  #filters { grid-area: filters; border-right: 1px solid var(--line); }
+  #details { grid-area: details; border-left: 1px solid var(--line); }
+  #filters h2, #details h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 14px 0 6px; }
+  #filters h2:first-child { margin-top: 0; }
+  #filters label { display: flex; align-items: center; gap: 6px; padding: 2px 0; cursor: pointer; }
+  #filters .count { margin-left: auto; color: var(--muted); font-size: 12px; }
+  .swatch { display: inline-block; width: 14px; height: 11px; border: 1px solid; border-radius: 2px; flex: none; }
+  .row-actions { display: flex; gap: 6px; margin: 4px 0 2px; }
+  .row-actions button { padding: 2px 7px; font-size: 12px; }
+  #view { grid-area: view; position: relative; overflow: hidden; background: #FFFFFF; cursor: grab; touch-action: none; }
+  #view.dragging { cursor: grabbing; }
+  #canvas { position: absolute; inset: 0; }
+  #canvas svg { width: 100%; height: 100%; display: block; }
+  #status { position: absolute; left: 12px; bottom: 10px; padding: 4px 8px; background: rgba(255,255,255,.92); border: 1px solid var(--line); border-radius: 6px; color: var(--muted); font-size: 12px; pointer-events: none; }
+  #busy { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(255,255,255,.7); font-size: 15px; }
+  #busy.on { display: flex; }
+  .cls { cursor: pointer; }
+  svg.focus .cls:not(.hl), svg.focus .rel:not(.hl) { opacity: .12; }
+  svg.focus .band, svg.focus .scope { opacity: .55; }
+  .cls.sel rect.box { stroke: var(--accent); stroke-width: 3.5; }
+  #details .empty { color: var(--muted); }
+  #details .name { font-size: 18px; font-weight: bold; margin: 0 0 2px; word-break: break-word; }
+  #details .kind { color: var(--muted); margin: 0 0 8px; }
+  #details dl { display: grid; grid-template-columns: 82px 1fr; gap: 3px 8px; margin: 0; }
+  #details dt { color: var(--muted); }
+  #details dd { margin: 0; word-break: break-word; }
+  #details ul { list-style: none; padding: 0; margin: 0; }
+  #details li { padding: 2px 0; }
+  #details a { color: #1F4F8F; cursor: pointer; text-decoration: underline; }
+  #details code { font: 12px Consolas, 'DejaVu Sans Mono', monospace; background: #EFEDE7; padding: 0 3px; border-radius: 3px; }
+  .legend-line { display: flex; align-items: center; gap: 8px; margin: 3px 0; font-size: 12px; }
+  .legend-line svg { flex: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>HexaBlock API — class explorer</h1>
+  <input type="search" id="search" list="names" placeholder="Find a class (Enter)" aria-label="Find a class">
+  <datalist id="names"></datalist>
+  <button id="fit" title="Fit the diagram to the window">Fit</button>
+  <button id="zoomIn" title="Zoom in" aria-label="Zoom in">+</button>
+  <button id="zoomOut" title="Zoom out" aria-label="Zoom out">−</button>
+  <span class="spacer"></span>
+  <button id="neighbours" title="Lay out only the selected class and its direct relations" disabled>Only this class and its relations</button>
+  <button id="reset" title="Show every class again">Show all</button>
+  <button id="export" title="Download the diagram as it is shown now">Download SVG</button>
+</header>
+<aside id="filters" aria-label="Filters">
+  <h2>Layer</h2><div id="f-layer"></div>
+  <h2>Module</h2><div id="f-scope"></div>
+  <h2>GoF pattern</h2><div class="row-actions"><button data-all="pattern">all</button><button data-none="pattern">none</button></div><div id="f-pattern"></div>
+  <h2>Lines</h2>
+  <label><input type="checkbox" id="allAssoc"> Associations across blocks as lines</label>
+  <h2>Legend</h2><div id="legend"></div>
+</aside>
+<main id="view" aria-label="Class diagram">
+  <div id="canvas"></div>
+  <div id="status"></div>
+  <div id="busy">Laying out…</div>
+</main>
+<aside id="details" aria-label="Selected class"></aside>
+<script>/*ELK*/</script>
+<script>
+/*MODULES*/
+
+const DATA = /*DATA*/;
+const MODEL = DATA.model;
+const CLASSES = MODEL.classes;
+const BY_NAME = new Map(CLASSES.map((c) => [c.name, c]));
+const elkEngine = new ELK();
+const $ = (id) => document.getElementById(id);
+const view = $('view');
+const canvas = $('canvas');
+const HINT = '<p class="empty">Click a class to see its relations; the rest of the diagram fades. Double-click to zoom in. Drag to move, scroll to zoom.</p>';
+
+// ------------------------------------------------------------------ filters
+const state = { layers: new Set(), scopes: new Set(), patterns: new Set(), allAssoc: false, only: null, selected: null };
+const patternsOf = (c) => (c.patterns || []).map((p) => p.pattern);
+const NO_PATTERN = '(no pattern)';
+const layerNames = { domain: 'Domain (entities)', application: 'Application (use cases)', adapters: 'Interface adapters', frameworks: 'Frameworks and drivers' };
+const allPatterns = [...new Set(CLASSES.flatMap(patternsOf))].sort();
+
+function checkboxGroup(el, key, values, label, swatch) {
+  el.innerHTML = '';
+  for (const v of values) {
+    state[key].add(v);
+    const n = CLASSES.filter((c) => (key === 'layers' ? c.layer === v : key === 'scopes' ? c.scope === v : (v === NO_PATTERN ? !patternsOf(c).length : patternsOf(c).includes(v)))).length;
+    const l = document.createElement('label');
+    l.innerHTML = `<input type="checkbox" checked data-key="${key}" value="${esc(v)}">${swatch ? swatch(v) : ''}<span>${esc(label(v))}</span><span class="count">${n}</span>`;
+    el.appendChild(l);
+  }
+}
+checkboxGroup($('f-layer'), 'layers', LAYER_ORDER.filter((l) => CLASSES.some((c) => c.layer === l)), (v) => layerNames[v] || v, (v) => {
+  const s = STYLE[v];
+  return `<span class="swatch" style="background:${s.fill};border-color:${s.stroke}"></span>`;
+});
+checkboxGroup($('f-scope'), 'scopes', [...new Set(CLASSES.map((c) => c.scope))], scopeTitle);
+checkboxGroup($('f-pattern'), 'patterns', [...allPatterns, NO_PATTERN], (v) => v);
+
+function visibleClasses() {
+  if (state.only) return CLASSES.filter((c) => state.only.has(c.name));
+  return CLASSES.filter((c) => state.layers.has(c.layer) && state.scopes.has(c.scope)
+    && (patternsOf(c).length ? patternsOf(c).some((p) => state.patterns.has(p)) : state.patterns.has(NO_PATTERN)));
+}
+
+document.addEventListener('change', (ev) => {
+  const t = ev.target;
+  if (t.dataset && t.dataset.key) {
+    if (t.checked) state[t.dataset.key].add(t.value); else state[t.dataset.key].delete(t.value);
+    state.only = null;
+    refresh();
+  } else if (t.id === 'allAssoc') {
+    state[t.id] = t.checked;
+    refresh();
+  }
+});
+for (const b of document.querySelectorAll('[data-all],[data-none]')) {
+  b.addEventListener('click', () => {
+    const on = !!b.dataset.all;
+    for (const cb of document.querySelectorAll('input[data-key="patterns"]')) {
+      cb.checked = on;
+      if (on) state.patterns.add(cb.value); else state.patterns.delete(cb.value);
+    }
+    state.only = null;
+    refresh();
+  });
+}
+
+// ------------------------------------------------------------------ legend (the same marks as the image)
+(function legend() {
+  const rows = [];
+  for (const type of Object.keys(RELATION)) {
+    const k = RELATION[type];
+    const key = type === 'bind' ? 'bind' : 'strong';
+    const attrs = [`d="M${k.start ? 2 : 4},8 L52,8"`, 'fill="none"', `stroke="${RELATION_COLOR[key]}"`, 'stroke-width="1.2"'];
+    if (k.dashed) attrs.push('stroke-dasharray="6 4"');
+    attrs.push(`marker-end="url(#lg-${k.end}-${key})"`);
+    if (k.start) attrs.push(`marker-start="url(#lg-${k.start}-${key})"`);
+    rows.push(`<div class="legend-line"><svg width="66" height="16"><path ${attrs.join(' ')}/></svg><span>${esc(k.name)}</span></div>`);
+  }
+  rows.unshift(`<svg width="0" height="0" style="position:absolute"><defs>${markerDefs('lg')}</defs></svg>`);
+  rows.push('<div class="legend-line"><span>«create» constructor · {readOnly} read from outside · underlined: static · italic: abstract · dashed box: template parameters · note: GoF pattern and role.</span></div>');
+  rows.push('<div class="legend-line"><span>Arrows between bands point up: the Dependency Rule. Associations across blocks are attributes of the box unless the switch above draws them.</span></div>');
+  $('legend').innerHTML = rows.join('');
+})();
+
+// ------------------------------------------------------------------ scenes
+function fullScene(compact) {
+  const relById = new Map(drawnRelations(CLASSES).map((e) => [e.id, e]));
+  return {
+    width: compact.width,
+    height: compact.height,
+    containers: compact.containers,
+    nodes: compact.nodes.map(([id, x, y]) => {
+      const cls = BY_NAME.get(id);
+      const m = measureClass(cls);
+      return { id, x, y, width: m.node.width, height: m.node.height, cls, m };
+    }),
+    edges: compact.edges.map(([id, pts, labels]) => {
+      const e = relById.get(id);
+      return { id, source: e.source, target: e.target, rel: e.rel, points: pts.map(([x, y]) => ({ x, y })), labels: labels.map(([text, x, y, width, height]) => ({ text, x, y, width, height })) };
+    }),
+  };
+}
+const PRECOMPUTED = fullScene(DATA.scene);
+let scene = PRECOMPUTED;
+let svg = null;
+let vb = null;
+let adjacency = new Map();
+
+function draw(sc) {
+  scene = sc;
+  canvas.innerHTML = renderDiagram(sc, { legend: false, prefix: 'x' });
+  svg = canvas.querySelector('svg');
+  svg.removeAttribute('width');
+  svg.removeAttribute('height');
+  adjacency = new Map();
+  for (const e of sc.edges) {
+    for (const [a, b] of [[e.source, e.target], [e.target, e.source]]) {
+      if (!adjacency.has(a)) adjacency.set(a, []);
+      adjacency.get(a).push({ other: b, edge: e });
+    }
+  }
+  fit();
+  $('status').textContent = `${sc.nodes.length} classes · ${sc.edges.length} lines`;
+  if (state.selected && sc.nodes.some((n) => n.id === state.selected)) select(state.selected); else select(null);
+}
+
+let pending = 0;
+async function refresh() {
+  const cs = visibleClasses();
+  const isAll = !state.only && cs.length === CLASSES.length && !state.allAssoc;
+  if (isAll) { draw(PRECOMPUTED); return; }
+  const ticket = ++pending;
+  $('busy').classList.add('on');
+  await new Promise((r) => setTimeout(r, 30));
+  try {
+    const sc = cs.length ? await layoutDiagram(cs, elkEngine, { all: state.allAssoc }) : { width: 400, height: 200, containers: [], nodes: [], edges: [] };
+    if (ticket === pending) draw(sc);
+  } finally {
+    if (ticket === pending) $('busy').classList.remove('on');
+  }
+}
+
+// ------------------------------------------------------------------ pan and zoom (viewBox)
+let base = null;
+function setViewBox() { svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`); }
+function fit() {
+  if (!base || svg.dataset.base !== '1') {
+    const [, , w, h] = svg.getAttribute('viewBox').split(' ').map(Number);
+    base = { w, h };
+    svg.dataset.base = '1';
+  }
+  const r = view.getBoundingClientRect();
+  const scale = Math.max(base.w / r.width, base.h / r.height);
+  vb = { x: -(r.width * scale - base.w) / 2, y: -(r.height * scale - base.h) / 2, w: r.width * scale, h: r.height * scale };
+  setViewBox();
+}
+function zoomAt(factor, cx, cy) {
+  const r = view.getBoundingClientRect();
+  const px = vb.x + ((cx - r.left) / r.width) * vb.w;
+  const py = vb.y + ((cy - r.top) / r.height) * vb.h;
+  const w = Math.min(Math.max(vb.w * factor, 150), 80000);
+  const k = w / vb.w;
+  vb = { x: px - (px - vb.x) * k, y: py - (py - vb.y) * k, w, h: vb.h * k };
+  setViewBox();
+}
+/** renderDiagram draws the scene inside a translated group; this is its offset. */
+function renderOffset() {
+  const g = svg.querySelector('g[transform]');
+  const m = /translate\(([-\d.]+),([-\d.]+)\)/.exec(g ? g.getAttribute('transform') : '');
+  return m ? { x: Number(m[1]), y: Number(m[2]) } : { x: 0, y: 0 };
+}
+function centerOn(id, width = 1400) {
+  const n = scene.nodes.find((x) => x.id === id);
+  if (!n) return;
+  const r = view.getBoundingClientRect();
+  const w = Math.max(width, n.width * 2.2);
+  const h = (w * r.height) / r.width;
+  const off = renderOffset();
+  vb = { x: n.x + off.x + n.width / 2 - w / 2, y: n.y + off.y + n.height / 2 - h / 2, w, h };
+  setViewBox();
+}
+view.addEventListener('wheel', (ev) => { ev.preventDefault(); zoomAt(Math.exp(ev.deltaY * 0.0015), ev.clientX, ev.clientY); }, { passive: false });
+let drag = null;
+view.addEventListener('pointerdown', (ev) => { drag = { x: ev.clientX, y: ev.clientY, vb: { ...vb }, moved: false }; });
+window.addEventListener('pointermove', (ev) => {
+  if (!drag) return;
+  const r = view.getBoundingClientRect();
+  if (Math.abs(ev.clientX - drag.x) + Math.abs(ev.clientY - drag.y) > 4) { drag.moved = true; view.classList.add('dragging'); }
+  if (!drag.moved) return;
+  const dx = ((ev.clientX - drag.x) / r.width) * drag.vb.w;
+  const dy = ((ev.clientY - drag.y) / r.height) * drag.vb.h;
+  vb = { ...drag.vb, x: drag.vb.x - dx, y: drag.vb.y - dy };
+  setViewBox();
+});
+window.addEventListener('pointerup', (ev) => {
+  if (drag && !drag.moved && view.contains(ev.target)) {
+    const g = ev.target.closest && ev.target.closest('.cls');
+    select(g ? g.dataset.id : null);
+  }
+  drag = null;
+  view.classList.remove('dragging');
+});
+view.addEventListener('dblclick', (ev) => { const g = ev.target.closest('.cls'); if (g) centerOn(g.dataset.id); });
+$('fit').addEventListener('click', fit);
+$('zoomIn').addEventListener('click', () => { const r = view.getBoundingClientRect(); zoomAt(0.7, r.left + r.width / 2, r.top + r.height / 2); });
+$('zoomOut').addEventListener('click', () => { const r = view.getBoundingClientRect(); zoomAt(1.4, r.left + r.width / 2, r.top + r.height / 2); });
+
+// ------------------------------------------------------------------ selection
+const HIGHLIGHT = (url) => url.replace(/-(strong|bind)\)$/, '-highlight)');
+function clearHighlight() {
+  if (!svg) return;
+  svg.classList.remove('focus');
+  for (const el of svg.querySelectorAll('.hl, .sel')) el.classList.remove('hl', 'sel');
+  for (const p of svg.querySelectorAll('path[data-stroke]')) {
+    p.setAttribute('stroke', p.dataset.stroke);
+    if (p.dataset.end) p.setAttribute('marker-end', p.dataset.end);
+    if (p.dataset.start) p.setAttribute('marker-start', p.dataset.start);
+    delete p.dataset.stroke;
+  }
+}
+function select(id) {
+  clearHighlight();
+  state.selected = id;
+  $('neighbours').disabled = !id;
+  if (!id || !svg) { details(null); return; }
+  svg.classList.add('focus');
+  const mark = (sel) => { const el = svg.querySelector(sel); if (el) el.classList.add('hl'); return el; };
+  const self = mark(`.cls[data-id="${CSS.escape(id)}"]`);
+  if (self) self.classList.add('sel');
+  for (const { other, edge } of adjacency.get(id) || []) {
+    mark(`.cls[data-id="${CSS.escape(other)}"]`);
+    const g = mark(`.rel[data-id="${CSS.escape(edge.id)}"]`);
+    const p = g && g.querySelector('path');
+    if (!p) continue;
+    p.dataset.stroke = p.getAttribute('stroke');
+    p.setAttribute('stroke', RELATION_COLOR.highlight);
+    const end = p.getAttribute('marker-end');
+    const start = p.getAttribute('marker-start');
+    if (end) { p.dataset.end = end; p.setAttribute('marker-end', HIGHLIGHT(end)); }
+    if (start) { p.dataset.start = start; p.setAttribute('marker-start', HIGHLIGHT(start)); }
+  }
+  details(id);
+}
+
+function details(id) {
+  const box = $('details');
+  if (!id) { box.innerHTML = HINT; return; }
+  const c = BY_NAME.get(id);
+  const link = (n) => `<a data-go="${esc(n)}">${esc(n)}</a>`;
+  const kindOf = (r) => esc(r.type);
+  const outgoing = (c.relations || []).map((r) => `<li>${kindOf(r)} → ${link(r.target)}${r.multiplicity ? ` [${esc(r.multiplicity)}]` : ''}${r.role ? ` <code>${esc(r.role)}</code>` : ''}</li>`);
+  const incoming = [];
+  for (const o of CLASSES) for (const r of o.relations || []) if (r.target === id && o.name !== id) incoming.push(`<li>${link(o.name)} — ${kindOf(r)}</li>`);
+  const tp = (c.typeParameters || []).map((p) => `<code>${esc(templateParameter(p))}</code>${p.boundReason ? ` — ${esc(p.boundReason)}` : ''}`);
+  box.innerHTML = `
+    <p class="name">${esc(c.name)}</p>
+    <p class="kind">${esc([c.kind, ...(c.stereotypes || []).filter((s) => s !== 'interface')].join(' · '))}${c.port ? ` · ${esc(c.port)} port` : ''}</p>
+    <dl>
+      <dt>Layer</dt><dd>${esc(layerNames[c.layer] || c.layer)}</dd>
+      <dt>Package</dt><dd><code>${esc(c.package)}</code> / <code>${esc(c.folder)}</code></dd>
+      <dt>Module</dt><dd>${esc(scopeTitle(c.scope))}</dd>
+      ${c.patterns && c.patterns.length ? `<dt>Patterns</dt><dd>${c.patterns.map((p) => `${esc(p.pattern)} (${esc(roleText(p.role))})`).join('<br>')}</dd>` : ''}
+      ${tp.length ? `<dt>Template</dt><dd>${tp.join('<br>')}</dd>` : ''}
+      ${c.traces && c.traces.length ? `<dt>Traces</dt><dd>${c.traces.map(esc).join(', ')}</dd>` : ''}
+    </dl>
+    ${c.summary ? `<h2>Summary</h2><p>${esc(c.summary)}</p>` : ''}
+    ${c.invariant ? `<h2>Invariant</h2><p>${esc(c.invariant)}</p>` : ''}
+    <h2>Relations (${outgoing.length})</h2><ul>${outgoing.join('') || '<li class="empty">none</li>'}</ul>
+    <h2>Used by (${incoming.length})</h2><ul>${incoming.join('') || '<li class="empty">none</li>'}</ul>`;
+}
+$('details').addEventListener('click', (ev) => {
+  const a = ev.target.closest('[data-go]');
+  if (a) goTo(a.dataset.go);
+});
+async function goTo(name) {
+  if (!scene.nodes.some((n) => n.id === name)) {
+    // The class is hidden by a filter: show everything again, then go to it.
+    resetFilters();
+    await refresh();
+  }
+  select(name);
+  centerOn(name);
+}
+
+// ------------------------------------------------------------------ toolbar
+$('names').innerHTML = CLASSES.map((c) => `<option value="${esc(c.name)}">`).join('');
+$('search').addEventListener('keydown', (ev) => {
+  if (ev.key !== 'Enter') return;
+  const q = ev.target.value.trim().toLowerCase();
+  const hit = CLASSES.find((c) => c.name.toLowerCase() === q) || CLASSES.find((c) => c.name.toLowerCase().includes(q));
+  if (hit) goTo(hit.name);
+});
+function resetFilters() {
+  state.only = null;
+  for (const cb of document.querySelectorAll('input[data-key]')) { cb.checked = true; state[cb.dataset.key].add(cb.value); }
+}
+$('reset').addEventListener('click', () => { resetFilters(); refresh(); });
+$('neighbours').addEventListener('click', () => {
+  if (!state.selected) return;
+  const keep = new Set([state.selected]);
+  for (const r of BY_NAME.get(state.selected).relations || []) keep.add(r.target);
+  for (const o of CLASSES) for (const r of o.relations || []) if (r.target === state.selected) keep.add(o.name);
+  state.only = new Set([...keep].filter((n) => BY_NAME.has(n)));
+  refresh();
+});
+$('export').addEventListener('click', () => {
+  const copy = svg.cloneNode(true);
+  copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  const blob = new Blob([copy.outerHTML], { type: 'image/svg+xml' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'hexablock-class-diagram.svg';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+window.addEventListener('resize', () => { if (svg) fit(); });
+
+draw(PRECOMPUTED);
+</script>
+</body>
+</html>
