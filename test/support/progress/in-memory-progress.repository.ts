@@ -50,7 +50,10 @@ export class InMemoryProgressRepository implements ProgressRepository {
     return Promise.resolve(this.readForGame(userId, gameId, mode, levelsOfGame));
   }
 
-  public findAllForUser(userId: UserId): Promise<readonly PlayerProgress[]> {
+  public findAllForUser(
+    userId: UserId,
+    gameOfLevel: ReadonlyMap<string, GameId>,
+  ): Promise<readonly PlayerProgress[]> {
     const found: PlayerProgress[] = [];
     for (const entry of this.endlessByKey.values()) {
       if (entry.userId.equals(userId)) {
@@ -69,7 +72,15 @@ export class InMemoryProgressRepository implements ProgressRepository {
     const levelsByGame = new Map<string, { gameId: GameId; results: LevelResult[] }>();
     for (const entry of this.levelByKey.values()) {
       if (entry.userId.equals(userId)) {
-        const group = levelsByGame.get(entry.gameId.value) ?? { gameId: entry.gameId, results: [] };
+        const gameId = gameOfLevel.get(entry.result.levelId.value);
+        if (!gameId) {
+          return Promise.reject(
+            new Error(
+              `Stored progress names level ${entry.result.levelId.value}, unknown to the level catalog`,
+            ),
+          );
+        }
+        const group = levelsByGame.get(gameId.value) ?? { gameId, results: [] };
         group.results.push(entry.result);
         levelsByGame.set(entry.gameId.value, group);
       }

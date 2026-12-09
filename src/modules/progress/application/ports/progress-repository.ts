@@ -17,8 +17,15 @@ export interface ProgressRepository {
     levelsOfGame: ReadonlySet<LevelId>,
   ): Promise<PlayerProgress>;
 
-  /** Every stored progress of one user, one whole aggregate per variant. */
-  findAllForUser(userId: UserId): Promise<readonly PlayerProgress[]>;
+  /**
+   * Every stored progress of one user, one whole aggregate per variant. `gameOfLevel` maps each
+   * level id to its variant (from the level catalog); a stored level result whose level is not
+   * in it is an error, never dropped.
+   */
+  findAllForUser(
+    userId: UserId,
+    gameOfLevel: ReadonlyMap<string, GameId>,
+  ): Promise<readonly PlayerProgress[]>;
 
   syncWithLock(
     context: SyncProgressLockContext,

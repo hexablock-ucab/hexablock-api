@@ -10,11 +10,15 @@ import { SharedModule } from '../../../shared/frameworks/shared.module';
 import { CLOCK, USE_CASE_LOGGER } from '../../../shared/interface-adapters/tokens';
 import { IFindUsernamesUseCase } from '../../accounts';
 import { AccountsModule, FIND_USERNAMES_USE_CASE } from '../../accounts/frameworks';
-import { IFindGameUseCase, IFindLevelIdsOfGameUseCase, IListLevelsUseCase } from '../../levels';
+import {
+  IFindGameUseCase,
+  IFindGamesOfLevelsUseCase,
+  IFindLevelIdsOfGameUseCase,
+} from '../../levels';
 import {
   FIND_GAME_USE_CASE,
+  FIND_GAMES_OF_LEVELS_USE_CASE,
   FIND_LEVEL_IDS_OF_GAME_USE_CASE,
-  LIST_LEVELS_USE_CASE,
   LevelsModule,
 } from '../../levels/frameworks';
 import {
@@ -84,9 +88,9 @@ function translateDatabaseError(error: unknown): DomainError | null {
       provide: LEVEL_CATALOG,
       useFactory: (
         findLevelIdsOfGameUseCase: IFindLevelIdsOfGameUseCase,
-        listLevelsUseCase: IListLevelsUseCase,
-      ) => new LevelsLevelCatalogAdapter(findLevelIdsOfGameUseCase, listLevelsUseCase),
-      inject: [FIND_LEVEL_IDS_OF_GAME_USE_CASE, LIST_LEVELS_USE_CASE],
+        findGamesOfLevelsUseCase: IFindGamesOfLevelsUseCase,
+      ) => new LevelsLevelCatalogAdapter(findLevelIdsOfGameUseCase, findGamesOfLevelsUseCase),
+      inject: [FIND_LEVEL_IDS_OF_GAME_USE_CASE, FIND_GAMES_OF_LEVELS_USE_CASE],
     },
     {
       provide: USERNAME_DIRECTORY,

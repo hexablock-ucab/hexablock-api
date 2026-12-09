@@ -39,7 +39,8 @@ export class GetProgressUseCase implements IGetProgressUseCase {
       return { progress: [toGameProgressOutput(progress)] };
     }
 
-    const stored = await this.progressRepository.findAllForUser(userId);
+    const gameOfLevel = await this.levelCatalog.findGameOfEveryLevel();
+    const stored = await this.progressRepository.findAllForUser(userId, gameOfLevel);
     const items = [...stored].sort((a, b) => a.gameId.value.localeCompare(b.gameId.value));
     return {
       progress: items.map((entry) => toGameProgressOutput(entry)),

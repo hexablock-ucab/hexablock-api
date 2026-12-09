@@ -57,17 +57,4 @@ export class ProgressPersistenceMapper {
       Timestamp.restore(row.achievedAt),
     );
   }
-
-  /** The same result from a raw SQL row, whose columns keep their database names. */
-  public static levelProgressFieldsToResult(row: {
-    readonly level_id: string;
-    readonly stats: unknown;
-    readonly achieved_at: Date;
-  }): LevelResult {
-    return LevelResult.restore(
-      LevelId.restore(row.level_id),
-      ResultStats.restore(parseStoredStats(row.stats)),
-      Timestamp.restore(row.achieved_at),
-    );
-  }
 }
