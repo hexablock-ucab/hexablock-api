@@ -64,6 +64,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-06               | [Progress module with P-1 generic stats, offline-first merge, advisory locking and AOP decorators](#2026-12-06--progress-module-with-p-1-generic-stats-offline-first-merge-advisory-locking-and-aop-decorators-oddtasks0014-progress-modulemd) |
 | 2026-12-08               | [Leaderboards endpoints, pagination and VariantStatsConfig SQL queries in progress](#2026-12-08--leaderboards-endpoints-pagination-and-variantstatsconfig-sql-queries-in-progress-oddtasks0015-leaderboards-modulemd) |
 | 2026-12-09               | [Class and Clean Architecture layers diagrams generated from a model checked against the code](#2026-12-09--class-and-clean-architecture-layers-diagrams-generated-from-a-model-checked-against-the-code-oddtasks0018-class-and-layer-diagramsmd) |
+| 2026-12-08               | [Entity-relationship image rendered again](#2026-12-08--entity-relationship-image-rendered-again-oddtasks0016-render-er-diagrammd)                                                                                    |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
 
@@ -456,6 +457,18 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   - The first layers figure placed the chips of the side sectors on top of each other (a chip is wide along the radius there); the placement now measures each chip along the radius and the arc at its angle, and the generator fails on any overlap.
 - **Verification:** `node tool/class-model/generate.mjs --check`, `node tool/class-model/check-code.mjs`, `node --test "tool/class-model/*.test.mjs"` (30 pass), `node --test "tool/test/*.test.mjs"`, `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`; every image reviewed whole and by zones.
 - **Lessons:** Deriving the first model from the code and then checking the code against the model in CI keeps the diagram honest: a contradiction with the rules shows up as a listed warning instead of being hidden in the drawing.
+### 2026-12-08 — Entity-relationship image rendered again ([odd/tasks/0016-render-er-diagram.md](odd/tasks/0016-render-er-diagram.md))
+
+- **Author:** Eduard Velasco
+- **Tool / model:** Claude Code (CLI), model Claude Sonnet 5.5.
+- **Task:** Render the diagram images that are older than their sources.
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "Read and run the instructions of prompts/2026-12-08-noche/E-revisar-y-fusionar.md" (render the images of both repositories).
+- **Result:** `docs/diagrams/er-diagram.png` rendered from its current source.
+- **Team modifications:** Pending review.
+- **Errors and corrections:** None.
+- **Verification:** PlantUML exits 0; the image was read.
+- **Lessons:** An image is rendered in the same pull request as its source.
 
 ## Critical evaluation
 
