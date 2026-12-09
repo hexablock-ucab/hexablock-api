@@ -37,7 +37,7 @@ export class ProgressController {
   ): Promise<GetProgressOutput> {
     const { gameId } = parseGetProgressQuery(rawQuery);
     return this.getProgressUseCase.execute({
-      actor: request.user ?? null,
+      actor: request.user,
       gameId,
     });
   }
@@ -50,7 +50,7 @@ export class ProgressController {
   ): Promise<GameProgressOutput> {
     const parsed = parseSyncProgressRequest(body);
     return this.syncProgressUseCase.execute({
-      actor: request.user ?? null,
+      actor: request.user,
       ...parsed,
     });
   }

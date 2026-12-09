@@ -121,6 +121,7 @@ function translateDatabaseError(error: unknown): DomainError | null {
               translateError: translateDatabaseError,
             },
             extractMetadata: (input) => ({
+              // Logging runs before authorization, so the actor may still be missing.
               actorId: input.actor?.userId,
               actorRole: input.actor?.role,
             }),
@@ -153,6 +154,7 @@ function translateDatabaseError(error: unknown): DomainError | null {
           },
           extractMetadata: (input) => ({
             levelId: input.levelId,
+            // Logging runs before authorization, so the actor may still be missing.
             actorId: input.actor?.userId,
             actorRole: input.actor?.role,
           }),

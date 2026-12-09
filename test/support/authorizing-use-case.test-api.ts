@@ -3,7 +3,6 @@ import {
   ActorRole,
   AuthenticatedActor,
   AuthenticatedInput,
-  AuthorizedInput,
   AuthorizingUseCaseDecorator,
   ForbiddenError,
   UnauthorizedError,
@@ -11,7 +10,8 @@ import {
 import { IUseCase } from '../../src/shared/application/ports/use-case';
 import { DomainError } from '../../src/shared/domain/domain-error';
 
-export interface SampleAuthorizedCommand extends AuthorizedInput {
+export interface SampleAuthorizedCommand {
+  readonly actor?: AuthenticatedActor | null;
   readonly resourceId: string;
 }
 

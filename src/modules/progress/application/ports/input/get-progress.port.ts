@@ -1,8 +1,8 @@
-import { AuthorizedInput } from '../../../../../shared/application/decorators';
+import { AuthenticatedInput } from '../../../../../shared/application/decorators';
 import { IUseCase } from '../../../../../shared/application/ports/use-case';
 import { GameProgressOutput } from '../../use-cases/progress-output';
 
-export interface GetProgressInput extends AuthorizedInput {
+export interface GetProgressInput extends AuthenticatedInput {
   readonly gameId?: string;
 }
 

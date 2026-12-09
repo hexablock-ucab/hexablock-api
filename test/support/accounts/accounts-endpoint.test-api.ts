@@ -48,8 +48,8 @@ class ProtectedProbeController {
   @UseGuards(JwtAuthGuard)
   public me(@Req() req: AuthenticatedRequest): { userId: string; role: string } {
     return {
-      userId: req.user!.userId,
-      role: req.user!.role,
+      userId: req.user.userId,
+      role: req.user.role,
     };
   }
 }

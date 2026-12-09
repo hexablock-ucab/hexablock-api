@@ -1,4 +1,4 @@
-import { AuthorizedInput } from '../../../../../shared/application/decorators';
+import { AuthenticatedInput } from '../../../../../shared/application/decorators';
 import { IUseCase } from '../../../../../shared/application/ports/use-case';
 import { GameProgressOutput } from '../../use-cases/progress-output';
 
@@ -8,7 +8,7 @@ export interface SyncLevelItemInput {
   readonly achievedAt: string;
 }
 
-export interface SyncProgressInput extends AuthorizedInput {
+export interface SyncProgressInput extends AuthenticatedInput {
   readonly gameId: string;
   readonly hasStatsField: boolean;
   readonly hasAchievedAtField: boolean;

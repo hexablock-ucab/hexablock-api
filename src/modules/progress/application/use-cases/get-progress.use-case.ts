@@ -1,4 +1,3 @@
-import { UnauthorizedError } from '../../../../shared/application/decorators';
 import { GameId, LevelId, ProgressMode, UserId } from '../../../../shared/domain';
 import { LevelResult, PlayerProgress } from '../../domain';
 import { GameCatalog } from '../ports/game-catalog';
@@ -19,10 +18,6 @@ export class GetProgressUseCase implements IGetProgressUseCase {
   ) {}
 
   public async execute(input: GetProgressInput): Promise<GetProgressOutput> {
-    if (!input.actor) {
-      throw new UnauthorizedError();
-    }
-
     const userId = UserId.create(input.actor.userId);
 
     if (input.gameId !== undefined) {

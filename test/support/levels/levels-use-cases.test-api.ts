@@ -1,3 +1,4 @@
+import { AuthenticatedActor } from '../../../src/shared/application/decorators';
 import { DomainError, GameId, LevelId } from '../../../src/shared/domain';
 import {
   CreateLevelInput,
@@ -30,6 +31,8 @@ import { InMemoryLevelRepository } from './in-memory-level-repository';
 import { LevelMother } from './level.mother';
 
 export class LevelsUseCasesTestApi {
+  private static readonly ADMIN: AuthenticatedActor = { userId: 'admin-1', role: 'ADMIN' };
+
   private readonly gameCatalog = new InMemoryGameCatalogReader(LevelMother.allBuiltInGames());
   private readonly levelRepository = new InMemoryLevelRepository();
   private readonly validatorRegistry = new LevelValidatorRegistry([
@@ -70,7 +73,9 @@ export class LevelsUseCasesTestApi {
     await this.capture(() => useCase.execute(input));
   }
 
-  public async whenCreatingLevel(input: CreateLevelInput): Promise<void> {
+  // The authorization aspect admits only an ADMIN; the use case itself runs behind it.
+  public async whenCreatingLevel(command: Omit<CreateLevelInput, 'actor'>): Promise<void> {
+    const input: CreateLevelInput = { ...command, actor: LevelsUseCasesTestApi.ADMIN };
     const useCase: ICreateLevelUseCase = new CreateLevelUseCase(
       this.gameCatalog,
       this.levelRepository,
@@ -80,7 +85,9 @@ export class LevelsUseCasesTestApi {
     await this.capture(() => useCase.execute(input));
   }
 
-  public async whenUpdatingLevel(input: UpdateLevelInput): Promise<void> {
+  // The authorization aspect admits only an ADMIN; the use case itself runs behind it.
+  public async whenUpdatingLevel(command: Omit<UpdateLevelInput, 'actor'>): Promise<void> {
+    const input: UpdateLevelInput = { ...command, actor: LevelsUseCasesTestApi.ADMIN };
     const useCase: IUpdateLevelUseCase = new UpdateLevelUseCase(
       this.levelRepository,
       this.validatorRegistry,

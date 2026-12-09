@@ -1,4 +1,3 @@
-import { UnauthorizedError } from '../../../../shared/application/decorators';
 import { Clock } from '../../../../shared/application/ports/clock';
 import { GameId, LevelId, Timestamp, UserId } from '../../../../shared/domain';
 import {
@@ -22,10 +21,6 @@ export class SyncProgressUseCase implements ISyncProgressUseCase {
   ) {}
 
   public async execute(input: SyncProgressInput): Promise<GameProgressOutput> {
-    if (!input.actor) {
-      throw new UnauthorizedError();
-    }
-
     const userId = UserId.create(input.actor.userId);
     const gameId = GameId.create(input.gameId, 'gameId');
     const game = await this.gameCatalog.findById(gameId);

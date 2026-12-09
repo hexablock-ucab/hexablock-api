@@ -1,8 +1,8 @@
-import { AuthorizedInput } from '../../../../../shared/application/decorators';
+import { AuthenticatedInput } from '../../../../../shared/application/decorators';
 import { IUseCase } from '../../../../../shared/application/ports/use-case';
 import { LevelDocumentObject } from '../../../domain';
 
-export interface CreateLevelInput extends AuthorizedInput {
+export interface CreateLevelInput extends AuthenticatedInput {
   readonly document: unknown;
 }
 

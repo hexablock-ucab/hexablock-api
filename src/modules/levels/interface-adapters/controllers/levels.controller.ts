@@ -12,8 +12,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { AuthenticatedActor } from '../../../../shared/application/decorators';
-import { JwtAuthGuard } from '../../../accounts';
+import { AuthenticatedRequest, JwtAuthGuard } from '../../../accounts';
 import {
   ICreateLevelUseCase,
   IListLevelsUseCase,
@@ -22,10 +21,6 @@ import {
 } from '../../application';
 import { LevelDocumentObject } from '../../domain';
 import { CREATE_LEVEL_USE_CASE, LIST_LEVELS_USE_CASE, UPDATE_LEVEL_USE_CASE } from '../tokens';
-
-export interface RequestWithActor {
-  readonly user?: AuthenticatedActor | null;
-}
 
 @Controller('levels')
 export class LevelsController {
@@ -51,10 +46,10 @@ export class LevelsController {
   @HttpCode(HttpStatus.CREATED)
   public async createLevel(
     @Body() body: unknown,
-    @Req() request: RequestWithActor,
+    @Req() request: AuthenticatedRequest,
   ): Promise<LevelDocumentObject> {
     return this.createLevelUseCase.execute({
-      actor: request.user ?? null,
+      actor: request.user,
       document: body,
     });
   }
@@ -65,10 +60,10 @@ export class LevelsController {
   public async updateLevel(
     @Param('levelId') levelId: string,
     @Body() body: unknown,
-    @Req() request: RequestWithActor,
+    @Req() request: AuthenticatedRequest,
   ): Promise<LevelDocumentObject> {
     return this.updateLevelUseCase.execute({
-      actor: request.user ?? null,
+      actor: request.user,
       levelId,
       document: body,
     });

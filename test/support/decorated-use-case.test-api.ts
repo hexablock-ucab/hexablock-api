@@ -1,6 +1,6 @@
 import {
   ActorRole,
-  AuthorizedInput,
+  AuthenticatedActor,
   decorateUseCase,
   DecorateUseCaseOptions,
   REDACTED_VALUE,
@@ -10,7 +10,8 @@ import { DomainError } from '../../src/shared/domain/domain-error';
 import { RecordingUseCaseLogger } from './recording-use-case-logger';
 import { SteppingClock } from './stepping-clock';
 
-export interface ComposedCommand extends AuthorizedInput {
+export interface ComposedCommand {
+  readonly actor?: AuthenticatedActor | null;
   readonly gameId: string;
   readonly accessToken?: string;
 }
