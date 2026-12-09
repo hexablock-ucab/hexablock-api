@@ -3,10 +3,13 @@ export { GameHasNoLevelsError, LevelNotFoundError } from './errors';
 export { GameResult } from './game-result';
 export { LevelResult } from './level-result';
 export {
-  EndlessSubmissionInput,
+  EndlessSubmission,
   LevelSubmissionInput,
+  LevelsSubmission,
   PlayerProgress,
+  ProgressSubmission,
   ProgressSubmissionInput,
+  ReadOnlySubmission,
   RestorePlayerProgressInput,
 } from './player-progress';
 export { ResultStats } from './result-stats';

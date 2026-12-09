@@ -37,6 +37,7 @@ export {
 export {
   ISyncProgressUseCase,
   SyncLevelItemInput,
+  SyncProgressBody,
   SyncProgressInput,
 } from './ports/input/sync-progress.port';
 export { GetGlobalLeaderboardUseCase } from './use-cases/get-global-leaderboard.use-case';

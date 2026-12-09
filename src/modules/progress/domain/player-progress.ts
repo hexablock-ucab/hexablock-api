@@ -12,27 +12,39 @@ import { ClockSkewTolerance } from './clock-skew-tolerance';
 import { GameResult } from './game-result';
 import { LevelResult } from './level-result';
 
-export interface EndlessSubmissionInput {
-  readonly stats: StatEntriesInput;
-  readonly achievedAt: Timestamp;
-}
-
 export interface LevelSubmissionInput {
   readonly levelId: LevelId;
   readonly stats: StatEntriesInput;
   readonly achievedAt: Timestamp;
 }
 
+/** A sync that only reads the stored progress. */
+export interface ReadOnlySubmission {
+  readonly kind: 'read-only';
+}
+
+/** The best local result of an endless variant. */
+export interface EndlessSubmission {
+  readonly kind: 'endless';
+  readonly stats: StatEntriesInput;
+  readonly achievedAt: Timestamp;
+}
+
+/** The locally completed levels of a level-based variant. */
+export interface LevelsSubmission {
+  readonly kind: 'levels';
+  readonly levels: readonly LevelSubmissionInput[];
+}
+
+/** What a player sends to sync, in domain types; the aggregate decides if it fits its mode. */
+export type ProgressSubmission = ReadOnlySubmission | EndlessSubmission | LevelsSubmission;
+
 export interface ProgressSubmissionInput {
   readonly userId: UserId;
   readonly gameId: GameId;
   readonly mode: ProgressMode;
   readonly statsConfig: VariantStatsConfig;
-  readonly hasStatsField: boolean;
-  readonly hasAchievedAtField: boolean;
-  readonly hasLevelsField?: boolean;
-  readonly endlessSubmission?: EndlessSubmissionInput;
-  readonly levelSubmissions?: readonly LevelSubmissionInput[];
+  readonly submission: ProgressSubmission;
   readonly levelsOfGame: ReadonlySet<LevelId>;
   readonly now: Timestamp;
   readonly clockSkewTolerance?: ClockSkewTolerance;
@@ -118,7 +130,8 @@ export class PlayerProgress {
     input: ProgressSubmissionInput,
     tolerance: ClockSkewTolerance,
   ): PlayerProgress {
-    if (input.hasLevelsField || input.levelSubmissions !== undefined) {
+    const submission = input.submission;
+    if (submission.kind === 'levels') {
       throw new ValidationError('Invalid progress payload', [
         {
           field: 'levels',
@@ -127,22 +140,13 @@ export class PlayerProgress {
       ]);
     }
 
-    if (input.hasStatsField !== input.hasAchievedAtField) {
-      throw new ValidationError('Invalid progress payload', [
-        {
-          field: input.hasStatsField ? 'achievedAt' : 'stats',
-          issue: 'stats and achievedAt must be provided together',
-        },
-      ]);
-    }
-
-    if (input.endlessSubmission === undefined) {
+    if (submission.kind === 'read-only') {
       return PlayerProgress.empty(input.userId, input.gameId, input.mode);
     }
 
     const gameResult = GameResult.create(
-      input.endlessSubmission.stats,
-      input.endlessSubmission.achievedAt,
+      submission.stats,
+      submission.achievedAt,
       input.statsConfig,
       'stats',
     );
@@ -155,29 +159,19 @@ export class PlayerProgress {
     input: ProgressSubmissionInput,
     tolerance: ClockSkewTolerance,
   ): PlayerProgress {
-    if (input.hasStatsField || input.endlessSubmission !== undefined) {
+    const submission = input.submission;
+    if (submission.kind === 'endless') {
       throw new ValidationError('Invalid progress payload', [
-        {
-          field: 'stats',
-          issue: 'stats is not allowed for LEVELS variants',
-        },
+        { field: 'stats', issue: 'stats is not allowed for LEVELS variants' },
+        { field: 'achievedAt', issue: 'achievedAt is not allowed for LEVELS variants' },
       ]);
     }
 
-    if (input.hasAchievedAtField) {
-      throw new ValidationError('Invalid progress payload', [
-        {
-          field: 'achievedAt',
-          issue: 'achievedAt is not allowed for LEVELS variants',
-        },
-      ]);
-    }
-
-    const submissions = input.levelSubmissions;
-    if (submissions === undefined || submissions.length === 0) {
+    if (submission.kind === 'read-only' || submission.levels.length === 0) {
       return PlayerProgress.empty(input.userId, input.gameId, input.mode);
     }
 
+    const submissions = submission.levels;
     const allowedLevelIds = new Set(Array.from(input.levelsOfGame, (id) => id.value));
     const levelMap = new Map<string, LevelResult>();
 
@@ -324,41 +318,11 @@ export class PlayerProgress {
     );
   }
 
+  /** Entities compare by identity: one progress per user and variant. */
   public equals(other: PlayerProgress): boolean {
-    if (
-      !this.ownerUserId.equals(other.ownerUserId) ||
-      !this.variantGameId.equals(other.variantGameId) ||
-      !this.progressMode.equals(other.progressMode)
-    ) {
-      return false;
-    }
-
-    if (this.bestEndlessResult === null && other.bestEndlessResult !== null) {
-      return false;
-    }
-    if (this.bestEndlessResult !== null && other.bestEndlessResult === null) {
-      return false;
-    }
-    if (
-      this.bestEndlessResult !== null &&
-      other.bestEndlessResult !== null &&
-      !this.bestEndlessResult.equals(other.bestEndlessResult)
-    ) {
-      return false;
-    }
-
-    if (this.completedLevels.size !== other.completedLevels.size) {
-      return false;
-    }
-
-    for (const [levelKey, result] of this.completedLevels.entries()) {
-      const otherResult = other.completedLevels.get(levelKey);
-      if (!otherResult || !result.equals(otherResult)) {
-        return false;
-      }
-    }
-
-    return true;
+    return (
+      this.ownerUserId.equals(other.ownerUserId) && this.variantGameId.equals(other.variantGameId)
+    );
   }
 
   private pickBetterEndlessResult(

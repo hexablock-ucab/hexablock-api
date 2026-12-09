@@ -1,10 +1,10 @@
 import { Clock } from '../../../../shared/application/ports/clock';
 import { GameId, LevelId, Timestamp, UserId } from '../../../../shared/domain';
 import {
-  EndlessSubmissionInput,
   LevelNotFoundError,
   LevelSubmissionInput,
   PlayerProgress,
+  ProgressSubmission,
 } from '../../domain';
 import { GameCatalog } from '../ports/game-catalog';
 import { LevelCatalog } from '../ports/level-catalog';
@@ -26,36 +26,14 @@ export class SyncProgressUseCase implements ISyncProgressUseCase {
     const game = await this.gameCatalog.findById(gameId);
     const now = Timestamp.fromDate(this.clock.now());
 
-    const hasLevelsField = input.hasLevelsField ?? input.levels !== undefined;
-    let levelsOfGame: ReadonlySet<LevelId> = new Set<LevelId>();
-    let endlessSubmission: EndlessSubmissionInput | undefined;
-    let levelSubmissions: LevelSubmissionInput[] | undefined;
+    const submission = this.toSubmission(input);
+    const levelsOfGame: ReadonlySet<LevelId> = game.mode.isLevelBased()
+      ? await this.levelCatalog.findLevelIdsOfGame(gameId)
+      : new Set<LevelId>();
 
-    if (game.mode.isEndless()) {
-      if (
-        !hasLevelsField &&
-        input.hasStatsField &&
-        input.hasAchievedAtField &&
-        input.stats !== undefined &&
-        input.achievedAt !== undefined
-      ) {
-        endlessSubmission = {
-          stats: input.stats,
-          achievedAt: Timestamp.fromIsoString(input.achievedAt, 'achievedAt'),
-        };
-      }
-    } else {
-      levelsOfGame = await this.levelCatalog.findLevelIdsOfGame(gameId);
-
-      if (!input.hasStatsField && !input.hasAchievedAtField && input.levels !== undefined) {
-        levelSubmissions = input.levels.map((item, index) => ({
-          levelId: LevelId.create(item.levelId, `levels[${index}].levelId`),
-          stats: item.stats,
-          achievedAt: Timestamp.fromIsoString(item.achievedAt, `levels[${index}].achievedAt`),
-        }));
-
-        await this.ensureSubmittedLevelsExist(levelSubmissions, levelsOfGame);
-      }
+    // Tells a level that exists in no game (404) from one of another game, which the aggregate rejects.
+    if (submission.kind === 'levels' && game.mode.isLevelBased()) {
+      await this.ensureSubmittedLevelsExist(submission.levels, levelsOfGame);
     }
 
     const incoming = PlayerProgress.fromSubmission({
@@ -63,11 +41,7 @@ export class SyncProgressUseCase implements ISyncProgressUseCase {
       gameId,
       mode: game.mode,
       statsConfig: game.statsConfig,
-      hasStatsField: input.hasStatsField,
-      hasAchievedAtField: input.hasAchievedAtField,
-      hasLevelsField,
-      endlessSubmission,
-      levelSubmissions,
+      submission,
       levelsOfGame,
       now,
     });
@@ -84,6 +58,30 @@ export class SyncProgressUseCase implements ISyncProgressUseCase {
     );
 
     return toGameProgressOutput(merged);
+  }
+
+  /** Translates the request into the domain submission; the aggregate decides if it fits. */
+  private toSubmission(input: SyncProgressInput): ProgressSubmission {
+    if (input.levels !== undefined) {
+      return {
+        kind: 'levels',
+        levels: input.levels.map((item, index) => ({
+          levelId: LevelId.create(item.levelId, `levels[${index}].levelId`),
+          stats: item.stats,
+          achievedAt: Timestamp.fromIsoString(item.achievedAt, `levels[${index}].achievedAt`),
+        })),
+      };
+    }
+
+    if (input.stats !== undefined) {
+      return {
+        kind: 'endless',
+        stats: input.stats,
+        achievedAt: Timestamp.fromIsoString(input.achievedAt, 'achievedAt'),
+      };
+    }
+
+    return { kind: 'read-only' };
   }
 
   private async ensureSubmittedLevelsExist(
