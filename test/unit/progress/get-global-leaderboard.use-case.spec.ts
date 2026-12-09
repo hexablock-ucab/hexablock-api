@@ -209,7 +209,7 @@ describe('GetGlobalLeaderboardUseCase', () => {
     api.thenFailedWithCode('VALIDATION_ERROR', 'limit');
   });
 
-  it('should_fail_when_username_is_missing_for_ranked_user', async () => {
+  it('should_fail_with_a_domain_error_naming_the_user_when_username_is_missing_for_ranked_user', async () => {
     const api = new GetGlobalLeaderboardUseCaseTestApi()
       .givenStandardCatalog()
       .givenEndlessRows('hexa-lines', [
@@ -222,7 +222,7 @@ describe('GetGlobalLeaderboardUseCase', () => {
 
     await api.whenExecuted({ gameId: 'hexa-lines' });
 
-    api.thenFailedWithUnexpectedError(ProgressMother.DEFAULT_USER_ID);
+    api.thenFailedWithCode('INTERNAL_ERROR', 'userId');
   });
 
   it('should_retry_transient_failure_and_log_execution_when_wrapped_with_aop_decorators', async () => {
