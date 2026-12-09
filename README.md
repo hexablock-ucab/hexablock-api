@@ -145,7 +145,7 @@ The backend is test-driven. Every test is named `should_<expected_result>_when_<
 - **Unit:** aggregates through their roots, and use cases with every port replaced by an in-memory fake. Tests check the saved state, not the calls.
 - **Integration:** use cases with the real repositories on PostgreSQL in memory (PGlite), created by the production migrations.
 - **Endpoints:** `supertest` against the running API, including the `gameId` filter, validation errors and authorization.
-- **Contract:** the examples of `docs/openapi.yaml`, and the client's Pact verified by the API.
+- **Contract:** shared OpenAPI 3.1 schema contract (`docs/openapi.yaml`, C-26). The API's e2e suite validates requests, responses and examples against it, and `hexablock-app` validates its HTTP adapters against a CI-synced copy of the same file.
 
 The full rules are in [AGENTS.md §5](AGENTS.md#5-tests).
 
