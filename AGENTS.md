@@ -121,7 +121,7 @@ The domain uses **tactical DDD without strategic DDD** (C-32, ADR-0009): entitie
 | Logging, error policy or authorization decorator (C-08) | Aspect (GoF Decorator around a use case) |
 | DTOs, controllers, presenters, mappers, Prisma models | Boundary types of layers 3 and 4 |
 
-In the class diagram, aggregate roots, entities and value objects carry their stereotype and every other class keeps its own role, as `docs/diagrams/README.md` states.
+In the class diagram, aggregate roots carry `«AggregateRoot»`, entities `«Entity»` and value objects `«ValueObject»` (tactical DDD, C-32), and every other class carries the role it plays, as `docs/diagrams/README.md` states.
 
 ## 5. Tests
 

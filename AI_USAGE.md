@@ -450,6 +450,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Result:** `docs/diagrams/class-model.json` (109 classes, 94 records, 5 exclusions, 12 known contradictions); `tool/class-model/` (renderer and layout from app #31 adapted to the 2026-12-01 notation, the layers figure, `rules.mjs`, `code-model.mjs`, `check-code.mjs` and 30 tests); the class diagram, the layers diagram and the explorer in SVG, PNG and draw.io; CI steps and a `pre-push` command.
 - **Team modifications:** Pending Eduard's review of the draft PR.
 - **Errors and corrections:**
+  - Eduard's review found what the zone-by-zone reading had missed: arrowheads on compositions, half-underlined statics, a clipped legend, lines along borders and through template boxes, labels on lines, TypeScript syntax in types, «bind» drawn as realization, a wrong Singleton note and a misplaced layers legend. Each now has a check in `generate.mjs --check` or `rules.mjs`, so the next review does not depend on reading the image.
   - The first draft of the model came out of the code with every summary empty; the summaries now come from `docs/domain-model.md` where it describes the class, and were written for the rest.
   - A `|` inside a union type split a Markdown cell and cut those summaries; the parser now joins the extra cells.
   - An unannotated parameter with a default value was read as `unknown`; the reader now asks the type checker.

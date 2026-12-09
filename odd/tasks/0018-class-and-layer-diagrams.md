@@ -47,19 +47,19 @@ The API gets the two mandatory diagrams of assignment §4 (class diagram and Cle
 
 | Spec | Evidence | Verdict |
 |---|---|---|
-| S1 | `generate.test.mjs`: every class drawn; the `«bind»` label of each use case | Pass |
-| S2 | `rules.test.mjs` (one test per rule); `generate.mjs --check`; `linesThroughBoxes` = 0 | Pass |
-| S3 | `check-code.test.mjs` (11 tests: one per kind of difference); `check-code.mjs` on `src/` | Pass |
-| S4 | `overlappingChips` = 0; image reviewed by zones | Pass |
+| S1 | `generate.test.mjs`: every class drawn, the composition-root note drawn, width over height between 0.75 and 1.6; `uml.test.mjs` | Pass |
+| S2 | `rules.test.mjs` (one test per rule, member-matched and stale contradictions); `generate.mjs --check` with `linesThroughBoxes`, `linesThroughDecorations`, `linesAlongBorders`, `linesThroughTitles` and `labelCollisions` | Pass |
+| S3 | `check-code.test.mjs` (one test per kind of difference, «bind» as heritage or use, types through `umlType`); `check-code.mjs` on `src/` | Pass |
+| S4 | `overlappingChips`, `chipsOutsideRing`, `linesThroughChips` = 0 | Pass |
 | S5 | `generate.mjs --check` compares SVG, draw.io, explorer and the PNG's source hash | Pass |
 
 ## Open questions
 
-- **Q1:** The Nest modules are the composition root. They have no members (only decorator metadata), so they are excluded from the class diagram and drawn as «Composition Root» in the layers diagram. Is that the representation Eduard wants?
-- **Q2:** The use cases realize `IUseCase<TInput, TOutput>` with concrete types; the diagram draws that as a realization labelled `«bind» <TInput = …, TOutput = …>` instead of a separate «bind» arrow to an anonymous bound class. Acceptable?
-- **Q3:** The contradictions in the PR (public static constants, public fields read by other classes, interface properties, two error classes declared in two modules) wait for the audit's decision.
+- Answered by Eduard's review (2026-12-09): the composition root stays out as boxes and is named in a note of the class diagram that says where the aspects are applied; a binding is a «bind» (dashed line, open arrowhead), never a realization, owned by each input port; the layout must be squarer and readable at README size; the contradictions are fixed in the code by PR #44 (task 1) and PR #45 (task 2).
 
 ## Log
 
 - 2026-12-08 — Eduard Velasco (group chat, faithful paraphrase): start with the API diagrams; use the ELK generator of app PR #31, one full image per diagram; draft PR for his review.
 - 2026-12-09 — Valentina Maza with Claude: step 0 done, model and check written, diagrams generated and reviewed by zones.
+- 2026-12-09 — Eduard's review of the PR (request changes, groups A to D) and his prompt for it. Team decisions that prevail: the API keeps the tactical-DDD stereotypes `«AggregateRoot»`, `«Entity»`, `«ValueObject»` (C-32, ADR-0009; decision 19 belongs to the app); static constants are private like every attribute (decision 1, changed in PR #44); `knownContradictions` matches whole entries and fails on stale ones. Group D went into PR #44.
+- 2026-12-09 — Group A: the notation fixes (A1, A2, A3, A7, A8, A9, A10, A11), new checks for lines on borders, through template boxes, notes and titles, and for labels (A4, A5, A6), the bands wrapped into rows (A17: 11 700 x 11 400 px instead of 19 000 x 9 000), and the layers diagram fixes with two new checks (A12 to A15). Group B: `docs/diagrams/README.md`. 48 tool tests pass.

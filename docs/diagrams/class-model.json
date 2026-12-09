@@ -22,7 +22,7 @@
         },
         {
           "name": "details",
-          "type": "readonly DomainErrorDetail[]",
+          "type": "DomainErrorDetail[]",
           "visibility": "public",
           "static": false
         }
@@ -41,7 +41,7 @@
             },
             {
               "name": "details",
-              "type": "readonly DomainErrorDetail[]"
+              "type": "DomainErrorDetail[]"
             }
           ],
           "returns": null,
@@ -65,7 +65,7 @@
       "name": "GameId",
       "kind": "class",
       "stereotypes": [
-        "Value Object"
+        "ValueObject"
       ],
       "layer": "domain",
       "port": null,
@@ -183,7 +183,7 @@
       "name": "LevelId",
       "kind": "class",
       "stereotypes": [
-        "Value Object"
+        "ValueObject"
       ],
       "layer": "domain",
       "port": null,
@@ -301,7 +301,7 @@
       "name": "ProgressMode",
       "kind": "class",
       "stereotypes": [
-        "Value Object"
+        "ValueObject"
       ],
       "layer": "domain",
       "port": null,
@@ -448,7 +448,7 @@
       "name": "Timestamp",
       "kind": "class",
       "stereotypes": [
-        "Value Object"
+        "ValueObject"
       ],
       "layer": "domain",
       "port": null,
@@ -711,7 +711,7 @@
       "name": "UserId",
       "kind": "class",
       "stereotypes": [
-        "Value Object"
+        "ValueObject"
       ],
       "layer": "domain",
       "port": null,
@@ -841,7 +841,7 @@
             },
             {
               "name": "details",
-              "type": "readonly DomainErrorDetail[]"
+              "type": "DomainErrorDetail[]"
             }
           ],
           "returns": null,
@@ -873,7 +873,7 @@
       "name": "VariantStatsConfig",
       "kind": "class",
       "stereotypes": [
-        "Value Object"
+        "ValueObject"
       ],
       "layer": "domain",
       "port": null,
@@ -884,25 +884,25 @@
       "attributes": [
         {
           "name": "allowedStatsMap",
-          "type": "ReadonlyMap<string, StatRule>",
+          "type": "Map<string, StatRule>",
           "visibility": "private",
           "static": false
         },
         {
           "name": "rankingCriteria",
-          "type": "readonly RankingCriterion[]",
+          "type": "RankingCriterion[]",
           "visibility": "private",
           "static": false
         },
         {
           "name": "mergeTieBreakerCriteria",
-          "type": "readonly RankingCriterion[]",
+          "type": "RankingCriterion[]",
           "visibility": "private",
           "static": false
         },
         {
           "name": "globalRankingCriteria",
-          "type": "readonly RankingCriterion[]",
+          "type": "RankingCriterion[]",
           "visibility": "private",
           "static": false
         }
@@ -913,19 +913,19 @@
           "parameters": [
             {
               "name": "allowedStatsMap",
-              "type": "ReadonlyMap<string, StatRule>"
+              "type": "Map<string, StatRule>"
             },
             {
               "name": "rankingCriteria",
-              "type": "readonly RankingCriterion[]"
+              "type": "RankingCriterion[]"
             },
             {
               "name": "mergeTieBreakerCriteria",
-              "type": "readonly RankingCriterion[]"
+              "type": "RankingCriterion[]"
             },
             {
               "name": "globalRankingCriteria",
-              "type": "readonly RankingCriterion[] | undefined"
+              "type": "RankingCriterion[]"
             }
           ],
           "returns": null,
@@ -971,7 +971,7 @@
         {
           "name": "allowedStats",
           "parameters": [],
-          "returns": "ReadonlyMap<string, StatRule>",
+          "returns": "Map<string, StatRule>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -980,7 +980,7 @@
         {
           "name": "rankingOrder",
           "parameters": [],
-          "returns": "readonly RankingCriterion[]",
+          "returns": "RankingCriterion[]",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -989,7 +989,7 @@
         {
           "name": "mergeTieBreakers",
           "parameters": [],
-          "returns": "readonly RankingCriterion[]",
+          "returns": "RankingCriterion[]",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -998,7 +998,7 @@
         {
           "name": "globalRankingOrder",
           "parameters": [],
-          "returns": "readonly RankingCriterion[] | undefined",
+          "returns": "RankingCriterion[]",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -1088,7 +1088,7 @@
       "name": "PageRequest",
       "kind": "class",
       "stereotypes": [
-        "Request Model"
+        "RequestModel"
       ],
       "layer": "application",
       "port": null,
@@ -1254,7 +1254,7 @@
       "attributes": [
         {
           "name": "allowedRoles",
-          "type": "ReadonlySet<TRole>",
+          "type": "Set<TRole>",
           "visibility": "private",
           "static": false
         },
@@ -2093,7 +2093,7 @@
       "name": "GlobalExceptionFilter",
       "kind": "class",
       "stereotypes": [
-        "Exception Filter"
+        "ExceptionFilter"
       ],
       "layer": "adapters",
       "port": null,
@@ -2171,7 +2171,7 @@
       "name": "PaginatedResponse",
       "kind": "class",
       "stereotypes": [
-        "Response Model"
+        "ResponseModel"
       ],
       "layer": "adapters",
       "port": null,
@@ -2525,12 +2525,7 @@
       ],
       "literals": [],
       "relations": [],
-      "patterns": [
-        {
-          "pattern": "Singleton",
-          "role": "single-scope provider"
-        }
-      ],
+      "patterns": [],
       "traces": [],
       "invariant": null,
       "summary": "The Prisma client of the application, opened and closed with the Nest module (one instance per application).",
@@ -2559,7 +2554,7 @@
             },
             {
               "name": "details",
-              "type": "readonly DomainErrorDetail[]"
+              "type": "DomainErrorDetail[]"
             }
           ],
           "returns": null,
@@ -2717,7 +2712,7 @@
       "name": "Email",
       "kind": "class",
       "stereotypes": [
-        "Value Object"
+        "ValueObject"
       ],
       "layer": "domain",
       "port": null,
@@ -2813,7 +2808,7 @@
       "name": "PasswordHash",
       "kind": "class",
       "stereotypes": [
-        "Value Object"
+        "ValueObject"
       ],
       "layer": "domain",
       "port": null,
@@ -2918,7 +2913,7 @@
       "name": "PlainPassword",
       "kind": "class",
       "stereotypes": [
-        "Value Object"
+        "ValueObject"
       ],
       "layer": "domain",
       "port": null,
@@ -3022,7 +3017,7 @@
       "name": "Role",
       "kind": "class",
       "stereotypes": [
-        "Value Object"
+        "ValueObject"
       ],
       "layer": "domain",
       "port": null,
@@ -3155,7 +3150,7 @@
       "name": "UserAccount",
       "kind": "class",
       "stereotypes": [
-        "Aggregate Root"
+        "AggregateRoot"
       ],
       "layer": "domain",
       "port": null,
@@ -3400,7 +3395,7 @@
       "name": "Username",
       "kind": "class",
       "stereotypes": [
-        "Value Object"
+        "ValueObject"
       ],
       "layer": "domain",
       "port": null,
@@ -3688,7 +3683,7 @@
               "type": "Email"
             }
           ],
-          "returns": "Promise<UserAccount | null>",
+          "returns": "Promise<UserAccount>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -3727,10 +3722,10 @@
           "parameters": [
             {
               "name": "userIds",
-              "type": "readonly UserId[]"
+              "type": "UserId[]"
             }
           ],
-          "returns": "Promise<ReadonlyMap<string, Username>>",
+          "returns": "Promise<Map<string, Username>>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -3754,7 +3749,7 @@
       "name": "FindUsernamesUseCase",
       "kind": "class",
       "stereotypes": [
-        "Use Case"
+        "UseCase"
       ],
       "layer": "application",
       "port": null,
@@ -3803,7 +3798,7 @@
       "literals": [],
       "relations": [
         {
-          "type": "realization",
+          "type": "bind",
           "target": "IUseCase",
           "targetType": "IUseCase<FindUsernamesInput, FindUsernamesOutput>",
           "label": null,
@@ -3840,7 +3835,7 @@
       "name": "RegisterUseCase",
       "kind": "class",
       "stereotypes": [
-        "Use Case"
+        "UseCase"
       ],
       "layer": "application",
       "port": null,
@@ -3934,7 +3929,7 @@
       "literals": [],
       "relations": [
         {
-          "type": "realization",
+          "type": "bind",
           "target": "IUseCase",
           "targetType": "IUseCase<RegisterInput, AuthOutput>",
           "label": null,
@@ -4027,7 +4022,7 @@
       "name": "SignInUseCase",
       "kind": "class",
       "stereotypes": [
-        "Use Case"
+        "UseCase"
       ],
       "layer": "application",
       "port": null,
@@ -4100,7 +4095,7 @@
       "literals": [],
       "relations": [
         {
-          "type": "realization",
+          "type": "bind",
           "target": "IUseCase",
           "targetType": "IUseCase<SignInInput, AuthOutput>",
           "label": null,
@@ -4254,6 +4249,42 @@
           "multiplicity": "1",
           "role": "signInUseCase",
           "bindings": null
+        },
+        {
+          "type": "bind",
+          "target": "IUseCase",
+          "targetType": "IUseCase<RegisterInput, AuthOutput>",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": [
+            {
+              "parameter": "TInput",
+              "argument": "RegisterInput"
+            },
+            {
+              "parameter": "TOutput",
+              "argument": "AuthOutput"
+            }
+          ]
+        },
+        {
+          "type": "bind",
+          "target": "IUseCase",
+          "targetType": "IUseCase<SignInInput, AuthOutput>",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": [
+            {
+              "parameter": "TInput",
+              "argument": "SignInInput"
+            },
+            {
+              "parameter": "TOutput",
+              "argument": "AuthOutput"
+            }
+          ]
         }
       ],
       "patterns": [],
@@ -4394,7 +4425,7 @@
               "type": "Email"
             }
           ],
-          "returns": "Promise<UserAccount | null>",
+          "returns": "Promise<UserAccount>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -4433,10 +4464,10 @@
           "parameters": [
             {
               "name": "userIds",
-              "type": "readonly UserId[]"
+              "type": "UserId[]"
             }
           ],
-          "returns": "Promise<ReadonlyMap<string, Username>>",
+          "returns": "Promise<Map<string, Username>>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -4900,7 +4931,7 @@
             },
             {
               "name": "details",
-              "type": "readonly DomainErrorDetail[]"
+              "type": "DomainErrorDetail[]"
             }
           ],
           "returns": null,
@@ -5034,7 +5065,7 @@
             },
             {
               "name": "details",
-              "type": "readonly DomainErrorDetail[]"
+              "type": "DomainErrorDetail[]"
             }
           ],
           "returns": null,
@@ -5066,7 +5097,7 @@
       "name": "GameName",
       "kind": "class",
       "stereotypes": [
-        "Value Object"
+        "ValueObject"
       ],
       "layer": "domain",
       "port": null,
@@ -5359,7 +5390,7 @@
       "name": "LevelDefinition",
       "kind": "class",
       "stereotypes": [
-        "Aggregate Root"
+        "AggregateRoot"
       ],
       "layer": "domain",
       "port": null,
@@ -5623,7 +5654,7 @@
       "name": "LevelDocument",
       "kind": "class",
       "stereotypes": [
-        "Value Object"
+        "ValueObject"
       ],
       "layer": "domain",
       "port": null,
@@ -5676,7 +5707,7 @@
         },
         {
           "name": "payloadValue",
-          "type": "Readonly<Record<string, unknown>>",
+          "type": "Record<string, unknown>",
           "visibility": "private",
           "static": false
         },
@@ -5693,7 +5724,7 @@
           "parameters": [
             {
               "name": "params",
-              "type": "{ formatVersion: number; gameId: GameId; levelId: LevelId; number: LevelNumber; version: LevelVersion; difficulty: number; board: LevelBoard; payload: Readonly<Record<string, unknown>> }"
+              "type": "object"
             }
           ],
           "returns": null,
@@ -5802,7 +5833,7 @@
         {
           "name": "payload",
           "parameters": [],
-          "returns": "Readonly<Record<string, unknown>>",
+          "returns": "Record<string, unknown>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -5884,7 +5915,7 @@
       "name": "LevelNumber",
       "kind": "class",
       "stereotypes": [
-        "Value Object"
+        "ValueObject"
       ],
       "layer": "domain",
       "port": null,
@@ -6010,7 +6041,7 @@
       "name": "LevelVersion",
       "kind": "class",
       "stereotypes": [
-        "Value Object"
+        "ValueObject"
       ],
       "layer": "domain",
       "port": null,
@@ -6177,7 +6208,7 @@
         {
           "name": "uniquePayloadKey",
           "parameters": [],
-          "returns": "string | null",
+          "returns": "string",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -6273,7 +6304,7 @@
               "type": "LevelDocument"
             }
           ],
-          "returns": "string | null",
+          "returns": "string",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -6355,7 +6386,7 @@
               "type": "LevelDocument"
             }
           ],
-          "returns": "string | null",
+          "returns": "string",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -6402,7 +6433,7 @@
       "attributes": [
         {
           "name": "validatorsByGameId",
-          "type": "ReadonlyMap<string, LevelSchemaValidator>",
+          "type": "Map<string, LevelSchemaValidator>",
           "visibility": "private",
           "static": false
         }
@@ -6413,7 +6444,7 @@
           "parameters": [
             {
               "name": "validators",
-              "type": "readonly LevelSchemaValidator[]"
+              "type": "LevelSchemaValidator[]"
             }
           ],
           "returns": null,
@@ -6516,7 +6547,7 @@
               "type": "BoardCoordinate"
             }
           ],
-          "returns": "readonly BoardCoordinate[]",
+          "returns": "BoardCoordinate[]",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -6593,7 +6624,7 @@
               "type": "GameId"
             }
           ],
-          "returns": "Promise<Game | null>",
+          "returns": "Promise<Game>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -6628,7 +6659,7 @@
               "type": "LevelId"
             }
           ],
-          "returns": "Promise<LevelDefinition | null>",
+          "returns": "Promise<LevelDefinition>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -6642,7 +6673,7 @@
               "type": "GameId"
             }
           ],
-          "returns": "Promise<readonly LevelDefinition[]>",
+          "returns": "Promise<LevelDefinition[]>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -6656,7 +6687,7 @@
               "type": "ListLevelsFilter"
             }
           ],
-          "returns": "Promise<readonly LevelDefinition[]>",
+          "returns": "Promise<LevelDefinition[]>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -6708,7 +6739,7 @@
       "name": "CreateLevelUseCase",
       "kind": "class",
       "stereotypes": [
-        "Use Case"
+        "UseCase"
       ],
       "layer": "application",
       "port": null,
@@ -6792,7 +6823,7 @@
       "literals": [],
       "relations": [
         {
-          "type": "realization",
+          "type": "bind",
           "target": "IUseCase",
           "targetType": "IUseCase<CreateLevelInput, LevelDocumentObject>",
           "label": null,
@@ -6866,7 +6897,7 @@
       "name": "FindGameUseCase",
       "kind": "class",
       "stereotypes": [
-        "Use Case"
+        "UseCase"
       ],
       "layer": "application",
       "port": null,
@@ -6918,7 +6949,7 @@
       "literals": [],
       "relations": [
         {
-          "type": "realization",
+          "type": "bind",
           "target": "IUseCase",
           "targetType": "IUseCase<FindGameInput, FindGameOutput>",
           "label": null,
@@ -6955,7 +6986,7 @@
       "name": "FindLevelIdsOfGameUseCase",
       "kind": "class",
       "stereotypes": [
-        "Use Case"
+        "UseCase"
       ],
       "layer": "application",
       "port": null,
@@ -7004,7 +7035,7 @@
               "type": "FindLevelIdsOfGameInput"
             }
           ],
-          "returns": "Promise<readonly LevelId[]>",
+          "returns": "Promise<LevelId[]>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -7018,9 +7049,9 @@
       "literals": [],
       "relations": [
         {
-          "type": "realization",
+          "type": "bind",
           "target": "IUseCase",
-          "targetType": "IUseCase< FindLevelIdsOfGameInput, readonly LevelId[] >",
+          "targetType": "IUseCase<FindLevelIdsOfGameInput, LevelId[]>",
           "label": null,
           "multiplicity": null,
           "role": null,
@@ -7031,7 +7062,7 @@
             },
             {
               "parameter": "TOutput",
-              "argument": "readonly LevelId[]"
+              "argument": "LevelId[]"
             }
           ]
         },
@@ -7064,7 +7095,7 @@
       "name": "ListLevelsUseCase",
       "kind": "class",
       "stereotypes": [
-        "Use Case"
+        "UseCase"
       ],
       "layer": "application",
       "port": null,
@@ -7137,7 +7168,7 @@
       "literals": [],
       "relations": [
         {
-          "type": "realization",
+          "type": "bind",
           "target": "IUseCase",
           "targetType": "IUseCase<ListLevelsInput, ListLevelsOutput>",
           "label": null,
@@ -7192,7 +7223,7 @@
       "name": "UpdateLevelUseCase",
       "kind": "class",
       "stereotypes": [
-        "Use Case"
+        "UseCase"
       ],
       "layer": "application",
       "port": null,
@@ -7265,7 +7296,7 @@
       "literals": [],
       "relations": [
         {
-          "type": "realization",
+          "type": "bind",
           "target": "IUseCase",
           "targetType": "IUseCase<UpdateLevelInput, LevelDocumentObject>",
           "label": null,
@@ -7460,6 +7491,60 @@
           "bindings": null
         },
         {
+          "type": "bind",
+          "target": "IUseCase",
+          "targetType": "IUseCase<ListLevelsInput, ListLevelsOutput>",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": [
+            {
+              "parameter": "TInput",
+              "argument": "ListLevelsInput"
+            },
+            {
+              "parameter": "TOutput",
+              "argument": "ListLevelsOutput"
+            }
+          ]
+        },
+        {
+          "type": "bind",
+          "target": "IUseCase",
+          "targetType": "IUseCase<CreateLevelInput, LevelDocumentObject>",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": [
+            {
+              "parameter": "TInput",
+              "argument": "CreateLevelInput"
+            },
+            {
+              "parameter": "TOutput",
+              "argument": "LevelDocumentObject"
+            }
+          ]
+        },
+        {
+          "type": "bind",
+          "target": "IUseCase",
+          "targetType": "IUseCase<UpdateLevelInput, LevelDocumentObject>",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": [
+            {
+              "parameter": "TInput",
+              "argument": "UpdateLevelInput"
+            },
+            {
+              "parameter": "TOutput",
+              "argument": "LevelDocumentObject"
+            }
+          ]
+        },
+        {
           "type": "association",
           "target": "JwtAuthGuard",
           "targetType": "JwtAuthGuard",
@@ -7591,7 +7676,7 @@
               "type": "GameId"
             }
           ],
-          "returns": "Promise<Game | null>",
+          "returns": "Promise<Game>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -7684,7 +7769,7 @@
               "type": "LevelId"
             }
           ],
-          "returns": "Promise<LevelDefinition | null>",
+          "returns": "Promise<LevelDefinition>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -7698,7 +7783,7 @@
               "type": "GameId"
             }
           ],
-          "returns": "Promise<readonly LevelDefinition[]>",
+          "returns": "Promise<LevelDefinition[]>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -7712,7 +7797,7 @@
               "type": "ListLevelsFilter"
             }
           ],
-          "returns": "Promise<readonly LevelDefinition[]>",
+          "returns": "Promise<LevelDefinition[]>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -7798,7 +7883,7 @@
       "name": "ClockSkewTolerance",
       "kind": "class",
       "stereotypes": [
-        "Value Object"
+        "ValueObject"
       ],
       "layer": "domain",
       "port": null,
@@ -8034,7 +8119,7 @@
       "name": "GameResult",
       "kind": "class",
       "stereotypes": [
-        "Value Object"
+        "ValueObject"
       ],
       "layer": "domain",
       "port": null,
@@ -8205,7 +8290,7 @@
       "name": "LevelResult",
       "kind": "class",
       "stereotypes": [
-        "Value Object"
+        "ValueObject"
       ],
       "layer": "domain",
       "port": null,
@@ -8416,7 +8501,7 @@
       "name": "PlayerProgress",
       "kind": "class",
       "stereotypes": [
-        "Aggregate Root"
+        "AggregateRoot"
       ],
       "layer": "domain",
       "port": null,
@@ -8445,13 +8530,13 @@
         },
         {
           "name": "bestEndlessResult",
-          "type": "GameResult | null",
+          "type": "GameResult",
           "visibility": "private",
           "static": false
         },
         {
           "name": "completedLevels",
-          "type": "ReadonlyMap<string, LevelResult>",
+          "type": "Map<string, LevelResult>",
           "visibility": "private",
           "static": false
         }
@@ -8474,11 +8559,11 @@
             },
             {
               "name": "endlessResult",
-              "type": "GameResult | null"
+              "type": "GameResult"
             },
             {
               "name": "completedLevels",
-              "type": "ReadonlyMap<string, LevelResult>"
+              "type": "Map<string, LevelResult>"
             }
           ],
           "returns": null,
@@ -8573,7 +8658,7 @@
         {
           "name": "endlessResult",
           "parameters": [],
-          "returns": "GameResult | null",
+          "returns": "GameResult",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -8582,7 +8667,7 @@
         {
           "name": "levelResults",
           "parameters": [],
-          "returns": "ReadonlyMap<LevelId, LevelResult>",
+          "returns": "Map<LevelId, LevelResult>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -8596,7 +8681,7 @@
               "type": "LevelId"
             }
           ],
-          "returns": "LevelResult | null",
+          "returns": "LevelResult",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -8742,7 +8827,7 @@
       "name": "ResultStats",
       "kind": "class",
       "stereotypes": [
-        "Value Object"
+        "ValueObject"
       ],
       "layer": "domain",
       "port": null,
@@ -8753,7 +8838,7 @@
       "attributes": [
         {
           "name": "values",
-          "type": "ReadonlyMap<string, number>",
+          "type": "Map<string, number>",
           "visibility": "private",
           "static": false
         }
@@ -8764,7 +8849,7 @@
           "parameters": [
             {
               "name": "values",
-              "type": "ReadonlyMap<string, number>"
+              "type": "Map<string, number>"
             }
           ],
           "returns": null,
@@ -8824,7 +8909,7 @@
               "type": "string"
             }
           ],
-          "returns": "number | undefined",
+          "returns": "number",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -8856,7 +8941,7 @@
         {
           "name": "entries",
           "parameters": [],
-          "returns": "ReadonlyMap<string, number>",
+          "returns": "Map<string, number>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -8865,7 +8950,7 @@
         {
           "name": "toPlainObject",
           "parameters": [],
-          "returns": "Readonly<Record<string, number>>",
+          "returns": "Record<string, number>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -8903,7 +8988,7 @@
       "name": "EndlessLeaderboardEntry",
       "kind": "class",
       "stereotypes": [
-        "Read Model"
+        "ReadModel"
       ],
       "layer": "application",
       "port": null,
@@ -9083,7 +9168,7 @@
       "name": "LevelLeaderboardEntry",
       "kind": "class",
       "stereotypes": [
-        "Read Model"
+        "ReadModel"
       ],
       "layer": "application",
       "port": null,
@@ -9263,7 +9348,7 @@
       "name": "LevelBasedLeaderboardEntry",
       "kind": "class",
       "stereotypes": [
-        "Read Model"
+        "ReadModel"
       ],
       "layer": "application",
       "port": null,
@@ -9461,7 +9546,7 @@
       "name": "Rank",
       "kind": "class",
       "stereotypes": [
-        "Read Model"
+        "ReadModel"
       ],
       "layer": "application",
       "port": null,
@@ -9650,7 +9735,7 @@
           "parameters": [
             {
               "name": "levelIds",
-              "type": "readonly LevelId[]"
+              "type": "LevelId[]"
             },
             {
               "name": "statsConfig",
@@ -9718,7 +9803,7 @@
               "type": "GameId"
             }
           ],
-          "returns": "Promise<ReadonlySet<LevelId>>",
+          "returns": "Promise<Set<LevelId>>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -9729,10 +9814,10 @@
           "parameters": [
             {
               "name": "levelIds",
-              "type": "readonly LevelId[]"
+              "type": "LevelId[]"
             }
           ],
-          "returns": "Promise<ReadonlyMap<string, GameId>>",
+          "returns": "Promise<Map<string, GameId>>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -9778,7 +9863,7 @@
             },
             {
               "name": "levelsOfGame",
-              "type": "ReadonlySet<LevelId>"
+              "type": "Set<LevelId>"
             }
           ],
           "returns": "Promise<PlayerProgress>",
@@ -9810,7 +9895,7 @@
             },
             {
               "name": "merge",
-              "type": "(existing: PlayerProgress) => PlayerProgress"
+              "type": "(PlayerProgress) → PlayerProgress"
             }
           ],
           "returns": "Promise<PlayerProgress>",
@@ -9850,10 +9935,10 @@
           "parameters": [
             {
               "name": "userIds",
-              "type": "readonly UserId[]"
+              "type": "UserId[]"
             }
           ],
-          "returns": "Promise<ReadonlyMap<string, string>>",
+          "returns": "Promise<Map<string, string>>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -9872,7 +9957,7 @@
       "name": "GetGlobalLeaderboardUseCase",
       "kind": "class",
       "stereotypes": [
-        "Use Case"
+        "UseCase"
       ],
       "layer": "application",
       "port": null,
@@ -9954,9 +10039,9 @@
       "literals": [],
       "relations": [
         {
-          "type": "realization",
+          "type": "bind",
           "target": "IUseCase",
-          "targetType": "IUseCase< GetGlobalLeaderboardInput, GetGlobalLeaderboardOutput >",
+          "targetType": "IUseCase<GetGlobalLeaderboardInput, GetGlobalLeaderboardOutput>",
           "label": null,
           "multiplicity": null,
           "role": null,
@@ -10058,7 +10143,7 @@
       "name": "GetLevelLeaderboardUseCase",
       "kind": "class",
       "stereotypes": [
-        "Use Case"
+        "UseCase"
       ],
       "layer": "application",
       "port": null,
@@ -10143,9 +10228,9 @@
       "literals": [],
       "relations": [
         {
-          "type": "realization",
+          "type": "bind",
           "target": "IUseCase",
-          "targetType": "IUseCase< GetLevelLeaderboardInput, GetLevelLeaderboardOutput >",
+          "targetType": "IUseCase<GetLevelLeaderboardInput, GetLevelLeaderboardOutput>",
           "label": null,
           "multiplicity": null,
           "role": null,
@@ -10237,7 +10322,7 @@
       "name": "GetProgressUseCase",
       "kind": "class",
       "stereotypes": [
-        "Use Case"
+        "UseCase"
       ],
       "layer": "application",
       "port": null,
@@ -10309,7 +10394,7 @@
       "literals": [],
       "relations": [
         {
-          "type": "realization",
+          "type": "bind",
           "target": "IUseCase",
           "targetType": "IUseCase<GetProgressInput, GetProgressOutput>",
           "label": null,
@@ -10374,7 +10459,7 @@
       "name": "SyncProgressUseCase",
       "kind": "class",
       "stereotypes": [
-        "Use Case"
+        "UseCase"
       ],
       "layer": "application",
       "port": null,
@@ -10457,7 +10542,7 @@
       "literals": [],
       "relations": [
         {
-          "type": "realization",
+          "type": "bind",
           "target": "IUseCase",
           "targetType": "IUseCase<SyncProgressInput, GameProgressOutput>",
           "label": null,
@@ -10567,10 +10652,10 @@
           "parameters": [
             {
               "name": "userIds",
-              "type": "readonly UserId[]"
+              "type": "UserId[]"
             }
           ],
-          "returns": "Promise<ReadonlyMap<string, string>>",
+          "returns": "Promise<Map<string, string>>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -10596,6 +10681,24 @@
           "multiplicity": "1",
           "role": "findUsernamesUseCase",
           "bindings": null
+        },
+        {
+          "type": "bind",
+          "target": "IUseCase",
+          "targetType": "IUseCase<FindUsernamesInput, FindUsernamesOutput>",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": [
+            {
+              "parameter": "TInput",
+              "argument": "FindUsernamesInput"
+            },
+            {
+              "parameter": "TOutput",
+              "argument": "FindUsernamesOutput"
+            }
+          ]
         }
       ],
       "patterns": [
@@ -10678,6 +10781,24 @@
           "multiplicity": "1",
           "role": "findGameUseCase",
           "bindings": null
+        },
+        {
+          "type": "bind",
+          "target": "IUseCase",
+          "targetType": "IUseCase<FindGameInput, FindGameOutput>",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": [
+            {
+              "parameter": "TInput",
+              "argument": "FindGameInput"
+            },
+            {
+              "parameter": "TOutput",
+              "argument": "FindGameOutput"
+            }
+          ]
         }
       ],
       "patterns": [
@@ -10706,7 +10827,7 @@
       "attributes": [
         {
           "name": "findLevelIdsOfGameUseCase",
-          "type": "IUseCase< FindLevelIdsOfGameInput, readonly LevelId[] >",
+          "type": "IUseCase<FindLevelIdsOfGameInput, LevelId[]>",
           "visibility": "private",
           "static": false
         },
@@ -10723,7 +10844,7 @@
           "parameters": [
             {
               "name": "findLevelIdsOfGameUseCase",
-              "type": "IUseCase< FindLevelIdsOfGameInput, readonly LevelId[] >"
+              "type": "IUseCase<FindLevelIdsOfGameInput, LevelId[]>"
             },
             {
               "name": "listLevelsUseCase",
@@ -10744,7 +10865,7 @@
               "type": "GameId"
             }
           ],
-          "returns": "Promise<ReadonlySet<LevelId>>",
+          "returns": "Promise<Set<LevelId>>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -10755,10 +10876,10 @@
           "parameters": [
             {
               "name": "levelIds",
-              "type": "readonly LevelId[]"
+              "type": "LevelId[]"
             }
           ],
-          "returns": "Promise<ReadonlyMap<string, GameId>>",
+          "returns": "Promise<Map<string, GameId>>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -10802,6 +10923,42 @@
           "multiplicity": "1",
           "role": "listLevelsUseCase",
           "bindings": null
+        },
+        {
+          "type": "bind",
+          "target": "IUseCase",
+          "targetType": "IUseCase<FindLevelIdsOfGameInput, LevelId[]>",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": [
+            {
+              "parameter": "TInput",
+              "argument": "FindLevelIdsOfGameInput"
+            },
+            {
+              "parameter": "TOutput",
+              "argument": "LevelId[]"
+            }
+          ]
+        },
+        {
+          "type": "bind",
+          "target": "IUseCase",
+          "targetType": "IUseCase<ListLevelsInput, ListLevelsOutput>",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": [
+            {
+              "parameter": "TInput",
+              "argument": "ListLevelsInput"
+            },
+            {
+              "parameter": "TOutput",
+              "argument": "ListLevelsOutput"
+            }
+          ]
         }
       ],
       "patterns": [
@@ -10830,13 +10987,13 @@
       "attributes": [
         {
           "name": "getGlobalLeaderboardUseCase",
-          "type": "IUseCase< GetGlobalLeaderboardInput, GetGlobalLeaderboardOutput >",
+          "type": "IUseCase<GetGlobalLeaderboardInput, GetGlobalLeaderboardOutput>",
           "visibility": "private",
           "static": false
         },
         {
           "name": "getLevelLeaderboardUseCase",
-          "type": "IUseCase< GetLevelLeaderboardInput, GetLevelLeaderboardOutput >",
+          "type": "IUseCase<GetLevelLeaderboardInput, GetLevelLeaderboardOutput>",
           "visibility": "private",
           "static": false
         }
@@ -10847,11 +11004,11 @@
           "parameters": [
             {
               "name": "getGlobalLeaderboardUseCase",
-              "type": "IUseCase< GetGlobalLeaderboardInput, GetGlobalLeaderboardOutput >"
+              "type": "IUseCase<GetGlobalLeaderboardInput, GetGlobalLeaderboardOutput>"
             },
             {
               "name": "getLevelLeaderboardUseCase",
-              "type": "IUseCase< GetLevelLeaderboardInput, GetLevelLeaderboardOutput >"
+              "type": "IUseCase<GetLevelLeaderboardInput, GetLevelLeaderboardOutput>"
             }
           ],
           "returns": null,
@@ -10922,14 +11079,68 @@
           "bindings": null
         },
         {
-          "type": "association",
-          "target": "PaginatedResponse",
-          "targetType": "PaginatedResponse",
+          "type": "bind",
+          "target": "IUseCase",
+          "targetType": "IUseCase<GetGlobalLeaderboardInput, GetGlobalLeaderboardOutput>",
           "label": null,
           "multiplicity": null,
           "role": null,
-          "bindings": null,
-          "backedBy": "use"
+          "bindings": [
+            {
+              "parameter": "TInput",
+              "argument": "GetGlobalLeaderboardInput"
+            },
+            {
+              "parameter": "TOutput",
+              "argument": "GetGlobalLeaderboardOutput"
+            }
+          ]
+        },
+        {
+          "type": "bind",
+          "target": "IUseCase",
+          "targetType": "IUseCase<GetLevelLeaderboardInput, GetLevelLeaderboardOutput>",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": [
+            {
+              "parameter": "TInput",
+              "argument": "GetLevelLeaderboardInput"
+            },
+            {
+              "parameter": "TOutput",
+              "argument": "GetLevelLeaderboardOutput"
+            }
+          ]
+        },
+        {
+          "type": "bind",
+          "target": "PaginatedResponse",
+          "targetType": "PaginatedResponse<GlobalLeaderboardDataOutput>",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": [
+            {
+              "parameter": "T",
+              "argument": "GlobalLeaderboardDataOutput"
+            }
+          ]
+        },
+        {
+          "type": "bind",
+          "target": "PaginatedResponse",
+          "targetType": "PaginatedResponse<LevelLeaderboardDataOutput>",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": [
+            {
+              "parameter": "T",
+              "argument": "LevelLeaderboardDataOutput"
+            }
+          ]
         }
       ],
       "patterns": [],
@@ -11039,6 +11250,42 @@
           "multiplicity": "1",
           "role": "syncProgressUseCase",
           "bindings": null
+        },
+        {
+          "type": "bind",
+          "target": "IUseCase",
+          "targetType": "IUseCase<GetProgressInput, GetProgressOutput>",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": [
+            {
+              "parameter": "TInput",
+              "argument": "GetProgressInput"
+            },
+            {
+              "parameter": "TOutput",
+              "argument": "GetProgressOutput"
+            }
+          ]
+        },
+        {
+          "type": "bind",
+          "target": "IUseCase",
+          "targetType": "IUseCase<SyncProgressInput, GameProgressOutput>",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": [
+            {
+              "parameter": "TInput",
+              "argument": "SyncProgressInput"
+            },
+            {
+              "parameter": "TOutput",
+              "argument": "GameProgressOutput"
+            }
+          ]
         },
         {
           "type": "association",
@@ -11195,7 +11442,7 @@
           "parameters": [
             {
               "name": "levelIds",
-              "type": "readonly LevelId[]"
+              "type": "LevelId[]"
             },
             {
               "name": "statsConfig",
@@ -11320,7 +11567,7 @@
             },
             {
               "name": "levelsOfGame",
-              "type": "ReadonlySet<LevelId>"
+              "type": "Set<LevelId>"
             }
           ],
           "returns": "Promise<PlayerProgress>",
@@ -11352,7 +11599,7 @@
             },
             {
               "name": "merge",
-              "type": "(existing: PlayerProgress) => PlayerProgress"
+              "type": "(PlayerProgress) → PlayerProgress"
             }
           ],
           "returns": "Promise<PlayerProgress>",
@@ -12525,62 +12772,143 @@
     {
       "class": "DomainError",
       "rule": "public-attribute",
-      "reason": "code and details are public readonly fields that GlobalExceptionFilter reads; AGENTS.md §4 allows read-only getters, decision 1 asks for private attributes with a query."
+      "member": "code",
+      "reason": "code and details are public fields that GlobalExceptionFilter reads; PR #44 (task 1) turns them into the queries code() and details()."
+    },
+    {
+      "class": "DomainError",
+      "rule": "public-attribute",
+      "member": "details",
+      "reason": "code and details are public fields that GlobalExceptionFilter reads; PR #44 (task 1) turns them into the queries code() and details()."
     },
     {
       "class": "ProgressMode",
       "rule": "public-attribute",
-      "reason": "ENDLESS and LEVELS are public static constants (class-scope instances of the value object)."
+      "member": "ENDLESS",
+      "reason": "ENDLESS and LEVELS are public static constants; PR #44 (task 1) makes them private behind ProgressMode.endless() and levels() (decision 1)."
+    },
+    {
+      "class": "ProgressMode",
+      "rule": "public-attribute",
+      "member": "LEVELS",
+      "reason": "ENDLESS and LEVELS are public static constants; PR #44 (task 1) makes them private behind ProgressMode.endless() and levels() (decision 1)."
     },
     {
       "class": "PageRequest",
       "rule": "public-attribute",
-      "reason": "DEFAULT_LIMIT, MIN_LIMIT, MAX_LIMIT, DEFAULT_OFFSET and MIN_OFFSET are public static constants that the DTO parser reads."
+      "member": "DEFAULT_LIMIT",
+      "reason": "the limits are public static constants; PR #44 (task 1) makes them private (decision 1)."
     },
     {
-      "class": "ClockSkewTolerance",
+      "class": "PageRequest",
       "rule": "public-attribute",
-      "reason": "DEFAULT is a public static constant (300 s, ADR-0008)."
+      "member": "MIN_LIMIT",
+      "reason": "the limits are public static constants; PR #44 (task 1) makes them private (decision 1)."
+    },
+    {
+      "class": "PageRequest",
+      "rule": "public-attribute",
+      "member": "MAX_LIMIT",
+      "reason": "the limits are public static constants; PR #44 (task 1) makes them private (decision 1)."
+    },
+    {
+      "class": "PageRequest",
+      "rule": "public-attribute",
+      "member": "DEFAULT_OFFSET",
+      "reason": "the limits are public static constants; PR #44 (task 1) makes them private (decision 1)."
+    },
+    {
+      "class": "PageRequest",
+      "rule": "public-attribute",
+      "member": "MIN_OFFSET",
+      "reason": "the limits are public static constants; PR #44 (task 1) makes them private (decision 1)."
     },
     {
       "class": "PaginatedResponse",
       "rule": "public-attribute",
-      "reason": "data and pagination are public readonly fields that ResponseEnvelopeInterceptor reads."
+      "member": "data",
+      "reason": "data and pagination are public fields that ResponseEnvelopeInterceptor reads; PR #44 (task 1) turns them into the queries data() and pagination()."
+    },
+    {
+      "class": "PaginatedResponse",
+      "rule": "public-attribute",
+      "member": "pagination",
+      "reason": "data and pagination are public fields that ResponseEnvelopeInterceptor reads; PR #44 (task 1) turns them into the queries data() and pagination()."
     },
     {
       "class": "HexaFitLevelValidator",
       "rule": "public-attribute",
-      "reason": "gameId is a public readonly field required by the LevelSchemaValidator interface."
+      "member": "gameId",
+      "reason": "gameId is a public field the LevelSchemaValidator interface requires; PR #44 (task 1) turns it into the query gameId()."
     },
     {
       "class": "HexaSortLevelValidator",
       "rule": "public-attribute",
-      "reason": "gameId is a public readonly field required by the LevelSchemaValidator interface."
+      "member": "gameId",
+      "reason": "gameId is a public field the LevelSchemaValidator interface requires; PR #44 (task 1) turns it into the query gameId()."
     },
     {
       "class": "LevelSchemaValidator",
       "rule": "public-attribute",
-      "reason": "the interface declares the property gameId (decision 18: interfaces only have operations)."
+      "member": "gameId",
+      "reason": "the interface declares the property gameId; PR #44 (task 1) declares the operation gameId() instead (decision 18)."
     },
     {
       "class": "LevelSchemaValidator",
       "rule": "interface-attribute",
-      "reason": "the interface declares the property gameId (decision 18: interfaces only have operations)."
+      "member": "gameId",
+      "reason": "the interface declares the property gameId; PR #44 (task 1) declares the operation gameId() instead (decision 18)."
     },
     {
       "class": "GridTopology",
       "rule": "public-attribute",
-      "reason": "the interface declares the properties name and rotationCount (decision 18)."
+      "member": "name",
+      "reason": "the interface declares the properties name and rotationCount; PR #44 (task 1) declares operations and adds HexTopology (decision 18)."
     },
     {
       "class": "GridTopology",
       "rule": "interface-attribute",
-      "reason": "the interface declares the properties name and rotationCount (decision 18)."
+      "member": "name",
+      "reason": "the interface declares the properties name and rotationCount; PR #44 (task 1) declares operations and adds HexTopology (decision 18)."
+    },
+    {
+      "class": "GridTopology",
+      "rule": "public-attribute",
+      "member": "rotationCount",
+      "reason": "the interface declares the properties name and rotationCount; PR #44 (task 1) declares operations and adds HexTopology (decision 18)."
+    },
+    {
+      "class": "GridTopology",
+      "rule": "interface-attribute",
+      "member": "rotationCount",
+      "reason": "the interface declares the properties name and rotationCount; PR #44 (task 1) declares operations and adds HexTopology (decision 18)."
     },
     {
       "class": "GridTopology",
       "rule": "interface-unrealized",
-      "reason": "it is realized by the object literals of SUPPORTED_TOPOLOGIES (one per board topology), not by classes, so no realization line can be drawn."
+      "reason": "only an object literal realizes it today; PR #44 (task 1) adds the class HexTopology."
+    },
+    {
+      "class": "ClockSkewTolerance",
+      "rule": "public-attribute",
+      "member": "DEFAULT",
+      "reason": "DEFAULT is a public static constant; PR #44 (task 1) makes it private behind ClockSkewTolerance.default() (decision 1)."
+    }
+  ],
+  "notes": [
+    {
+      "id": "composition-root",
+      "layer": "frameworks",
+      "scope": "shared",
+      "title": "Composition root (not drawn as classes)",
+      "lines": [
+        "AppModule, SharedModule, AccountsModule, LevelsModule and",
+        "ProgressModule (Nest modules) and main.ts wire each adapter to",
+        "its port and wrap every use case with decorateUseCase():",
+        "Logging → Resilient → Authorizing → use case (the three aspects).",
+        "They are framework wiring without behaviour of their own, so the",
+        "model excludes them (exclusions) and the layers diagram shows them."
+      ]
     }
   ]
 }
