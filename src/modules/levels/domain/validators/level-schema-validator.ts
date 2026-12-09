@@ -49,7 +49,7 @@ export function validateCommonLevelRules(
         throw new LevelValidationError('Invalid level definition', [
           {
             field: `board.shape.cells[${index}]`,
-            issue: `L2: coordinate is not valid in topology "${topology.name}"`,
+            issue: `L2: coordinate is not valid in topology "${topology.name()}"`,
           },
         ]);
       }

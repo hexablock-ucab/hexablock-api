@@ -44,22 +44,22 @@ export class SyncProgressUseCaseTestApi {
   public givenStandardCatalog(): this {
     this.gameCatalog.seed({
       gameId: GameId.create('hexa-lines'),
-      mode: ProgressMode.ENDLESS,
+      mode: ProgressMode.endless(),
       statsConfig: ProgressMother.endlessStatsConfig(),
     });
     this.gameCatalog.seed({
       gameId: GameId.create('hexa-merge'),
-      mode: ProgressMode.ENDLESS,
+      mode: ProgressMode.endless(),
       statsConfig: ProgressMother.endlessStatsConfig(),
     });
     this.gameCatalog.seed({
       gameId: GameId.create('hexa-fit'),
-      mode: ProgressMode.LEVELS,
+      mode: ProgressMode.levels(),
       statsConfig: ProgressMother.fitStatsConfig(),
     });
     this.gameCatalog.seed({
       gameId: GameId.create('hexa-sort'),
-      mode: ProgressMode.LEVELS,
+      mode: ProgressMode.levels(),
       statsConfig: ProgressMother.sortStatsConfig(),
     });
 
@@ -135,7 +135,7 @@ export class SyncProgressUseCaseTestApi {
     const stored = await this.repository.findForGame(
       UserId.create(userId),
       GameId.create(gameId),
-      ProgressMode.ENDLESS,
+      ProgressMode.endless(),
       new Set<LevelId>(),
     );
     expect(stored.endlessResult?.stats.get('score')).toBe(expectedScore);
@@ -151,7 +151,7 @@ export class SyncProgressUseCaseTestApi {
     const stored = await this.repository.findForGame(
       UserId.create(userId),
       GameId.create(gameId),
-      ProgressMode.LEVELS,
+      ProgressMode.levels(),
       levelIds,
     );
     expect(stored.bestResultFor(LevelId.create(levelId))?.stats.toPlainObject()).toEqual(

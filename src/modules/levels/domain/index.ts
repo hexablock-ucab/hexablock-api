@@ -1,8 +1,6 @@
 export {
-  GameHasNoLevelsError,
   GameNotFoundError,
   LevelAlreadyExistsError,
-  LevelNotFoundError,
   LevelValidationError,
   LevelVersionNotGreaterError,
 } from './errors';
@@ -27,4 +25,4 @@ export {
   validateCommonLevelRules,
 } from './validators/level-schema-validator';
 export { LevelValidatorRegistry } from './validators/level-validator-registry';
-export { GridTopology, SUPPORTED_TOPOLOGIES } from './validators/topology';
+export { GridTopology, HexTopology, SUPPORTED_TOPOLOGIES } from './validators/topology';

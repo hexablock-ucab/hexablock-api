@@ -47,7 +47,7 @@ export class ProgressDomainTestApi {
   public whenCheckingClockSkew(
     achievedAtIso: string,
     nowIso: string,
-    tolerance: ClockSkewTolerance = ClockSkewTolerance.DEFAULT,
+    tolerance: ClockSkewTolerance = ClockSkewTolerance.default(),
   ): void {
     this.capture(() =>
       tolerance.accepts(Timestamp.fromIsoString(achievedAtIso), Timestamp.fromIsoString(nowIso)),

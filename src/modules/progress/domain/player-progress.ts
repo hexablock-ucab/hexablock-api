@@ -117,7 +117,7 @@ export class PlayerProgress {
   }
 
   public static fromSubmission(input: ProgressSubmissionInput): PlayerProgress {
-    const tolerance = input.clockSkewTolerance ?? ClockSkewTolerance.DEFAULT;
+    const tolerance = input.clockSkewTolerance ?? ClockSkewTolerance.default();
 
     if (input.mode.isEndless()) {
       return PlayerProgress.fromEndlessSubmission(input, tolerance);

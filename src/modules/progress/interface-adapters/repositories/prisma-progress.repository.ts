@@ -55,7 +55,7 @@ export class PrismaProgressRepository implements ProgressRepository {
         PlayerProgress.restore({
           userId,
           gameId: GameId.restore(gameId),
-          mode: ProgressMode.LEVELS,
+          mode: ProgressMode.levels(),
           endlessResult: null,
           levelResults,
         }),

@@ -31,22 +31,22 @@ export class GetLevelLeaderboardUseCaseTestApi {
   public givenStandardCatalog(): this {
     this.gameCatalog.seed({
       gameId: GameId.create('hexa-lines'),
-      mode: ProgressMode.ENDLESS,
+      mode: ProgressMode.endless(),
       statsConfig: ProgressMother.endlessStatsConfig(),
     });
     this.gameCatalog.seed({
       gameId: GameId.create('hexa-merge'),
-      mode: ProgressMode.ENDLESS,
+      mode: ProgressMode.endless(),
       statsConfig: ProgressMother.endlessStatsConfig(),
     });
     this.gameCatalog.seed({
       gameId: GameId.create('hexa-fit'),
-      mode: ProgressMode.LEVELS,
+      mode: ProgressMode.levels(),
       statsConfig: ProgressMother.fitStatsConfig(),
     });
     this.gameCatalog.seed({
       gameId: GameId.create('hexa-sort'),
-      mode: ProgressMode.LEVELS,
+      mode: ProgressMode.levels(),
       statsConfig: ProgressMother.sortStatsConfig(),
     });
     this.levelCatalog.registerLevels(GameId.create('hexa-fit'), ['hexa-fit-001', 'hexa-fit-002']);

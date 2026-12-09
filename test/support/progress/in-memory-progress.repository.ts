@@ -58,7 +58,7 @@ export class InMemoryProgressRepository implements ProgressRepository {
           PlayerProgress.restore({
             userId: entry.userId,
             gameId: entry.gameId,
-            mode: ProgressMode.ENDLESS,
+            mode: ProgressMode.endless(),
             endlessResult: entry.result,
             levelResults: [],
           }),
@@ -79,7 +79,7 @@ export class InMemoryProgressRepository implements ProgressRepository {
         PlayerProgress.restore({
           userId,
           gameId: group.gameId,
-          mode: ProgressMode.LEVELS,
+          mode: ProgressMode.levels(),
           endlessResult: null,
           levelResults: group.results,
         }),

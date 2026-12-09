@@ -1,10 +1,9 @@
 import { Prisma, PrismaClient } from '@prisma/client';
-import { GameId, LevelId } from '../../../../shared/domain';
+import { GameId, LevelId, LevelNotFoundError } from '../../../../shared/domain';
 import { LevelRepository, ListLevelsFilter } from '../../application';
 import {
   LevelAlreadyExistsError,
   LevelDefinition,
-  LevelNotFoundError,
   LevelVersionNotGreaterError,
 } from '../../domain';
 import { LevelPersistenceMapper } from '../mappers/level-persistence.mapper';

@@ -75,7 +75,7 @@ export class LevelMother {
     return Game.restore({
       gameId: GameId.create('hexa-lines'),
       name: GameName.create('Hexa Lines'),
-      mode: ProgressMode.ENDLESS,
+      mode: ProgressMode.endless(),
       statsConfig: VariantStatsConfig.create(LevelMother.endlessStatsConfigProps()),
     });
   }
@@ -84,7 +84,7 @@ export class LevelMother {
     return Game.restore({
       gameId: GameId.create('hexa-merge'),
       name: GameName.create('Hexa Merge'),
-      mode: ProgressMode.ENDLESS,
+      mode: ProgressMode.endless(),
       statsConfig: VariantStatsConfig.create(LevelMother.endlessStatsConfigProps()),
     });
   }
@@ -93,7 +93,7 @@ export class LevelMother {
     return Game.restore({
       gameId: GameId.create('hexa-fit'),
       name: GameName.create('Hexa Fit'),
-      mode: ProgressMode.LEVELS,
+      mode: ProgressMode.levels(),
       statsConfig: VariantStatsConfig.create(LevelMother.hexaFitStatsConfigProps()),
     });
   }
@@ -102,7 +102,7 @@ export class LevelMother {
     return Game.restore({
       gameId: GameId.create('hexa-sort'),
       name: GameName.create('Hexa Sort'),
-      mode: ProgressMode.LEVELS,
+      mode: ProgressMode.levels(),
       statsConfig: VariantStatsConfig.create(LevelMother.hexaSortStatsConfigProps()),
     });
   }

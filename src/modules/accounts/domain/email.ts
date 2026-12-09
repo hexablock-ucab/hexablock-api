@@ -4,10 +4,10 @@ const MAX_EMAIL_LENGTH = 254;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 
 export class Email {
-  private readonly _value: string;
+  private readonly rawValue: string;
 
   private constructor(value: string) {
-    this._value = value;
+    this.rawValue = value;
   }
 
   public static create(raw: string): Email {
@@ -32,14 +32,14 @@ export class Email {
   }
 
   public get value(): string {
-    return this._value;
+    return this.rawValue;
   }
 
   public equals(other: Email): boolean {
-    return this._value === other._value;
+    return this.rawValue === other.rawValue;
   }
 
   public toString(): string {
-    return this._value;
+    return this.rawValue;
   }
 }
