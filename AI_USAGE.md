@@ -63,6 +63,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-04               | [Accounts module with Argon2id, JWT, JwtAuthGuard and Prisma persistence](#2026-12-04--accounts-module-with-argon2id-jwt-jwtauthguard-and-prisma-persistence-oddtasks0013-accounts-modulemd) |
 | 2026-12-06               | [Progress module with P-1 generic stats, offline-first merge, advisory locking and AOP decorators](#2026-12-06--progress-module-with-p-1-generic-stats-offline-first-merge-advisory-locking-and-aop-decorators-oddtasks0014-progress-modulemd) |
 | 2026-12-08               | [Leaderboards endpoints, pagination and VariantStatsConfig SQL queries in progress](#2026-12-08--leaderboards-endpoints-pagination-and-variantstatsconfig-sql-queries-in-progress-oddtasks0015-leaderboards-modulemd) |
+| 2026-12-08               | [Entity-relationship image rendered again](#2026-12-08--entity-relationship-image-rendered-again-oddtasks0016-render-er-diagrammd)                                                                                    |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
 
@@ -438,6 +439,19 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   - Four newly created TypeScript files needed Prettier formatting (`npm run format`) and three test titles in `test/e2e/leaderboards.e2e-spec.ts` initially omitted `_when_` — caught immediately by `npm run format:check` and `node tool/check-test-names.mjs` and fixed before final verification.
 - **Verification:** `npm run lint -- --max-warnings=0`, `npm run format:check`, `npm run build`, `npm test -- --coverage` (30 suites, 292 unit tests; line coverage `src/shared/domain` 94.8%, `src/shared/application` 100.0%, `src/modules/*/domain` 93.9%, `src/modules/*/application` 99.0%), `npm run test:e2e` (6 suites passed + 1 skipped local concurrency suite, 84 passed + 2 skipped tests), `npm run check:openapi` (0 errors, 0 warnings), `node tool/check-architecture.mjs` (5/5 rules OK), `node tool/check-test-names.mjs` (378 tests OK), `node tool/check-coverage.mjs`, and `node tool/check-levels.mjs` (27 valid, 10 rejected).
 - **Lessons:** Running explicit `COUNT` queries alongside the paginated SQL query ensures `meta.pagination.total` stays exact even when `offset >= total` (where a `COUNT(*) OVER()` window function would return zero rows), and double-quoting `SUM(...)` aliases (`"stat_<key>"`) prevents PostgreSQL lowercase folding for future camelCase stat keys.
+
+### 2026-12-08 — Entity-relationship image rendered again ([odd/tasks/0016-render-er-diagram.md](odd/tasks/0016-render-er-diagram.md))
+
+- **Author:** Eduard Velasco
+- **Tool / model:** Claude Code (CLI), model Claude Sonnet 5.5.
+- **Task:** Render the diagram images that are older than their sources.
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "Read and run the instructions of prompts/2026-12-08-noche/E-revisar-y-fusionar.md" (render the images of both repositories).
+- **Result:** `docs/diagrams/er-diagram.png` rendered from its current source.
+- **Team modifications:** Pending review.
+- **Errors and corrections:** None.
+- **Verification:** PlantUML exits 0; the image was read.
+- **Lessons:** An image is rendered in the same pull request as its source.
 
 ## Critical evaluation
 
