@@ -19,7 +19,11 @@ import { CLOCK, DATABASE_HEALTH_CHECK } from '../../src/shared/interface-adapter
 import { UserAccountMother } from './accounts/user-account.mother';
 import { FixedClock } from './fixed-clock';
 import { LevelMother } from './levels/level.mother';
-import { HttpMethod, OpenApiContractValidator } from './openapi-contract-validator';
+import {
+  DocumentedExamplesValidationResult,
+  HttpMethod,
+  OpenApiContractValidator,
+} from './openapi-contract-validator';
 import { PGliteTestDatabase } from './pglite-database';
 
 class SwitchableDatabaseHealthCheck implements DatabaseHealthCheck {
@@ -52,6 +56,7 @@ export class OpenApiContractTestApi {
   private authorizationHeader: string | undefined;
   private lastPlayerToken: string | undefined;
   private response: Response | undefined;
+  private examplesValidationResult: DocumentedExamplesValidationResult | undefined;
 
   private constructor(params: {
     database: PGliteTestDatabase;
@@ -130,6 +135,7 @@ export class OpenApiContractTestApi {
     this.authorizationHeader = undefined;
     this.lastPlayerToken = undefined;
     this.response = undefined;
+    this.examplesValidationResult = undefined;
 
     await this.database.resetTables();
 
@@ -187,6 +193,7 @@ export class OpenApiContractTestApi {
     readonly username: string;
     readonly password: string;
   }): Promise<this> {
+    this.assertRequestContract('/auth/register', 'post', params, true);
     const server = this.app.getHttpServer() as App;
     const res = await request(server).post('/api/v1/auth/register').send(params);
     expect(res.status).toBe(201);
@@ -197,6 +204,7 @@ export class OpenApiContractTestApi {
   }
 
   public async givenSyncedProgress(body: Record<string, unknown>): Promise<this> {
+    this.assertRequestContract('/progress/sync', 'put', body, true);
     const server = this.app.getHttpServer() as App;
     const req = request(server).put('/api/v1/progress/sync');
     if (this.authorizationHeader) {
@@ -231,7 +239,13 @@ export class OpenApiContractTestApi {
     this.response = await req;
   }
 
-  public async whenPost(path: string, body: object): Promise<void> {
+  public async whenPost(
+    path: string,
+    body: object,
+    options: { readonly openApiPath?: string; readonly expectValidRequest?: boolean } = {},
+  ): Promise<void> {
+    const openApiPath = options.openApiPath ?? this.resolveOpenApiPathTemplate(path);
+    this.assertRequestContract(openApiPath, 'post', body, options.expectValidRequest ?? true);
     const server = this.app.getHttpServer() as App;
     const req = request(server).post(`/api/v1${path}`);
     if (this.authorizationHeader) {
@@ -240,13 +254,63 @@ export class OpenApiContractTestApi {
     this.response = await req.send(body);
   }
 
-  public async whenPut(path: string, body: object): Promise<void> {
+  public async whenPut(
+    path: string,
+    body: object,
+    options: { readonly openApiPath?: string; readonly expectValidRequest?: boolean } = {},
+  ): Promise<void> {
+    const openApiPath = options.openApiPath ?? this.resolveOpenApiPathTemplate(path);
+    this.assertRequestContract(openApiPath, 'put', body, options.expectValidRequest ?? true);
     const server = this.app.getHttpServer() as App;
     const req = request(server).put(`/api/v1${path}`);
     if (this.authorizationHeader) {
       req.set('Authorization', this.authorizationHeader);
     }
     this.response = await req.send(body);
+  }
+
+  public whenValidatingAllDocumentedExamples(): void {
+    this.examplesValidationResult = this.validator.validateAllExamples();
+  }
+
+  public thenAllDocumentedExamplesAreValid(): void {
+    expect(this.examplesValidationResult).toBeDefined();
+    expect(this.examplesValidationResult?.checkedCount).toBeGreaterThan(0);
+    if (this.examplesValidationResult && this.examplesValidationResult.failures.length > 0) {
+      throw new Error(
+        `OpenAPI examples violated their schemas:\n${this.examplesValidationResult.failures.join('\n')}`,
+      );
+    }
+  }
+
+  private resolveOpenApiPathTemplate(requestPath: string): string {
+    const pathWithoutQuery = requestPath.split('?')[0];
+    if (/^\/levels\/[^/]+$/.test(pathWithoutQuery)) {
+      return '/levels/{levelId}';
+    }
+    return pathWithoutQuery;
+  }
+
+  private assertRequestContract(
+    openApiPath: string,
+    method: HttpMethod,
+    body: unknown,
+    expectValid: boolean,
+  ): void {
+    const result = this.validator.validateRequest(openApiPath, method, body);
+    if (expectValid && !result.valid) {
+      throw new Error(
+        `Request body for ${method.toUpperCase()} ${openApiPath} violated docs/openapi.yaml:\n` +
+          `${result.errors.join('\n')}\n` +
+          `Actual body: ${JSON.stringify(body, null, 2)}`,
+      );
+    }
+    if (!expectValid && result.valid) {
+      throw new Error(
+        `Expected request body for ${method.toUpperCase()} ${openApiPath} to fail OpenAPI request schema validation, but it passed:\n` +
+          `Actual body: ${JSON.stringify(body, null, 2)}`,
+      );
+    }
   }
 
   public thenResponseMatchesOpenApiContract(

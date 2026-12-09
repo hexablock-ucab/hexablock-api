@@ -49,6 +49,14 @@ describe('OpenAPI 3.1 contract verification (e2e + PGlite + Ajv)', () => {
 
       api.thenValidatorRejectsBody('get', '/health', 200, invalidBody);
     });
+
+    it('should_validate_all_documented_examples_when_checking_openapi_yaml_requests_and_responses', () => {
+      api.givenUnauthenticated();
+
+      api.whenValidatingAllDocumentedExamples();
+
+      api.thenAllDocumentedExamplesAreValid();
+    });
   });
 
   describe('Auth contract', () => {
@@ -71,7 +79,7 @@ describe('OpenAPI 3.1 contract verification (e2e + PGlite + Ajv)', () => {
         password: 'too-short',
       };
 
-      await api.whenPost('/auth/register', payload);
+      await api.whenPost('/auth/register', payload, { expectValidRequest: false });
 
       api.thenResponseMatchesOpenApiContract('post', '/auth/register', 400, 'VALIDATION_ERROR');
     });
@@ -132,7 +140,7 @@ describe('OpenAPI 3.1 contract verification (e2e + PGlite + Ajv)', () => {
         password: 'correct horse battery staple',
       };
 
-      await api.whenPost('/auth/login', payload);
+      await api.whenPost('/auth/login', payload, { expectValidRequest: false });
 
       api.thenResponseMatchesOpenApiContract('post', '/auth/login', 400, 'VALIDATION_ERROR');
     });
@@ -191,7 +199,11 @@ describe('OpenAPI 3.1 contract verification (e2e + PGlite + Ajv)', () => {
     it('should_match_openapi_schema_when_post_levels_returns_400_for_invalid_level', async () => {
       api.givenAuthenticatedAsAdmin();
 
-      await api.whenPost('/levels', { formatVersion: 1, gameId: 'hexa-sort' });
+      await api.whenPost(
+        '/levels',
+        { formatVersion: 1, gameId: 'hexa-sort' },
+        { expectValidRequest: false },
+      );
 
       api.thenResponseMatchesOpenApiContract('post', '/levels', 400, 'VALIDATION_ERROR');
     });

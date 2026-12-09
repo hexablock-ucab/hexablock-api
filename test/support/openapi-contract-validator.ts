@@ -1,4 +1,5 @@
 import Ajv2020, { ErrorObject, ValidateFunction } from 'ajv/dist/2020';
+import addFormats from 'ajv-formats';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parse } from 'yaml';
@@ -10,19 +11,21 @@ export interface ContractValidationResult {
   readonly errors: readonly string[];
 }
 
+export interface DocumentedExamplesValidationResult {
+  readonly checkedCount: number;
+  readonly failures: readonly string[];
+}
+
 interface JsonObject {
   readonly [key: string]: unknown;
 }
 
+const HTTP_METHODS: readonly HttpMethod[] = ['get', 'post', 'put', 'patch', 'delete'];
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const OPENAPI_PATH = path.join(REPO_ROOT, 'docs', 'openapi.yaml');
 const LEVEL_SCHEMA_PATH = path.join(REPO_ROOT, 'docs', 'schemas', 'level.schema.json');
 const OPENAPI_SCHEMA_ID =
   'https://github.com/hexablock-ucab/hexablock-api/blob/main/docs/openapi.yaml';
-
-const ISO_DATE_TIME_REGEX = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function isJsonObject(value: unknown): value is JsonObject {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -94,19 +97,7 @@ export class OpenApiContractValidator {
       strict: false,
     });
 
-    ajv.addFormat('date-time', {
-      type: 'string',
-      validate: (value: string) =>
-        ISO_DATE_TIME_REGEX.test(value) && !Number.isNaN(Date.parse(value)),
-    });
-    ajv.addFormat('uuid', {
-      type: 'string',
-      validate: (value: string) => UUID_REGEX.test(value),
-    });
-    ajv.addFormat('email', {
-      type: 'string',
-      validate: (value: string) => EMAIL_REGEX.test(value),
-    });
+    addFormats(ajv);
     ajv.addFormat('password', {
       type: 'string',
       validate: () => true,
@@ -124,6 +115,19 @@ export class OpenApiContractValidator {
     return new OpenApiContractValidator(parsedOpenApi, ajv);
   }
 
+  public validateRequest(
+    openApiPath: string,
+    method: HttpMethod,
+    body: unknown,
+  ): ContractValidationResult {
+    const validator = this.getRequestValidator(openApiPath, method);
+    const valid = Boolean(validator(body));
+    return {
+      valid,
+      errors: valid ? [] : formatAjvErrors(validator.errors),
+    };
+  }
+
   public validateResponse(
     method: HttpMethod,
     openApiPath: string,
@@ -138,24 +142,146 @@ export class OpenApiContractValidator {
     };
   }
 
+  public validateAllExamples(): DocumentedExamplesValidationResult {
+    const paths = this.document.paths;
+    if (!isJsonObject(paths)) {
+      throw new Error('OpenAPI document has no paths object');
+    }
+
+    let checkedCount = 0;
+    const failures: string[] = [];
+
+    for (const [openApiPath, pathItem] of Object.entries(paths)) {
+      if (!isJsonObject(pathItem)) {
+        continue;
+      }
+
+      for (const method of HTTP_METHODS) {
+        const operation = pathItem[method];
+        if (!isJsonObject(operation)) {
+          continue;
+        }
+
+        const requestBody = this.resolveRefIfNeeded(operation.requestBody);
+        if (isJsonObject(requestBody)) {
+          const requestMedia = this.extractJsonMediaType(requestBody);
+          if (requestMedia) {
+            for (const { label, value } of this.extractExamples(requestMedia)) {
+              checkedCount += 1;
+              const result = this.validateRequest(openApiPath, method, value);
+              if (!result.valid) {
+                failures.push(
+                  `REQUEST ${method.toUpperCase()} ${openApiPath} [${label}]: ${result.errors.join('; ')}`,
+                );
+              }
+            }
+          }
+        }
+
+        const responses = operation.responses;
+        if (!isJsonObject(responses)) {
+          continue;
+        }
+
+        for (const [rawStatus, rawResponse] of Object.entries(responses)) {
+          const statusCode = Number(rawStatus);
+          if (!Number.isInteger(statusCode)) {
+            continue;
+          }
+          const responseEntry = this.resolveRefIfNeeded(rawResponse);
+          if (!isJsonObject(responseEntry)) {
+            continue;
+          }
+          const responseMedia = this.extractJsonMediaType(responseEntry);
+          if (!responseMedia) {
+            continue;
+          }
+          for (const { label, value } of this.extractExamples(responseMedia)) {
+            checkedCount += 1;
+            const result = this.validateResponse(method, openApiPath, statusCode, value);
+            if (!result.valid) {
+              failures.push(
+                `RESPONSE ${method.toUpperCase()} ${openApiPath} (${statusCode}) [${label}]: ${result.errors.join('; ')}`,
+              );
+            }
+          }
+        }
+      }
+    }
+
+    return { checkedCount, failures };
+  }
+
+  private resolveRefIfNeeded(entry: unknown): unknown {
+    if (isJsonObject(entry) && typeof entry.$ref === 'string') {
+      return resolveLocalPointer(this.document, entry.$ref);
+    }
+    return entry;
+  }
+
+  private extractJsonMediaType(container: JsonObject): JsonObject | undefined {
+    const content = container.content;
+    if (!isJsonObject(content)) {
+      return undefined;
+    }
+    const jsonMedia = content['application/json'];
+    return isJsonObject(jsonMedia) ? jsonMedia : undefined;
+  }
+
+  private extractExamples(
+    mediaType: JsonObject,
+  ): readonly { readonly label: string; readonly value: unknown }[] {
+    const collected: { readonly label: string; readonly value: unknown }[] = [];
+
+    if ('example' in mediaType) {
+      collected.push({ label: 'example', value: mediaType.example });
+    }
+
+    if (isJsonObject(mediaType.examples)) {
+      for (const [name, rawExample] of Object.entries(mediaType.examples)) {
+        const resolved = this.resolveRefIfNeeded(rawExample);
+        if (isJsonObject(resolved) && 'value' in resolved) {
+          collected.push({ label: name, value: resolved.value });
+        }
+      }
+    }
+
+    return collected;
+  }
+
+  private getRequestValidator(openApiPath: string, method: HttpMethod): ValidateFunction {
+    const cacheKey = `REQ ${method.toUpperCase()} ${openApiPath}`;
+    const cached = this.validatorCache.get(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
+    const schema = this.lookupRequestSchema(openApiPath, method);
+    const compiled = this.compileSchemaObject(schema);
+    this.validatorCache.set(cacheKey, compiled);
+    return compiled;
+  }
+
   private getResponseValidator(
     method: HttpMethod,
     openApiPath: string,
     statusCode: number,
   ): ValidateFunction {
-    const cacheKey = `${method.toUpperCase()} ${openApiPath} ${statusCode}`;
+    const cacheKey = `RES ${method.toUpperCase()} ${openApiPath} ${statusCode}`;
     const cached = this.validatorCache.get(cacheKey);
     if (cached) {
       return cached;
     }
 
     const schema = this.lookupResponseSchema(method, openApiPath, statusCode);
-    const ref = schema.$ref;
-    const compiled =
-      typeof ref === 'string' ? this.compileSchemaRef(ref) : this.ajv.compile(schema);
-
+    const compiled = this.compileSchemaObject(schema);
     this.validatorCache.set(cacheKey, compiled);
     return compiled;
+  }
+
+  private compileSchemaObject(schema: JsonObject): ValidateFunction {
+    const ref = schema.$ref;
+    return typeof ref === 'string' ? this.compileSchemaRef(ref) : this.ajv.compile(schema);
   }
 
   private compileSchemaRef(ref: string): ValidateFunction {
@@ -165,11 +291,7 @@ export class OpenApiContractValidator {
     return this.ajv.compile({ $ref: resolvedUri });
   }
 
-  private lookupResponseSchema(
-    method: HttpMethod,
-    openApiPath: string,
-    statusCode: number,
-  ): JsonObject {
+  private lookupOperation(openApiPath: string, method: HttpMethod): JsonObject {
     const paths = this.document.paths;
     if (!isJsonObject(paths)) {
       throw new Error('OpenAPI document has no paths object');
@@ -185,36 +307,53 @@ export class OpenApiContractValidator {
       throw new Error(`OpenAPI operation not found: ${method.toUpperCase()} ${openApiPath}`);
     }
 
+    return operation;
+  }
+
+  private lookupRequestSchema(openApiPath: string, method: HttpMethod): JsonObject {
+    const operation = this.lookupOperation(openApiPath, method);
+    const requestBody = this.resolveRefIfNeeded(operation.requestBody);
+    if (!isJsonObject(requestBody)) {
+      throw new Error(
+        `OpenAPI requestBody not documented for ${method.toUpperCase()} ${openApiPath}`,
+      );
+    }
+
+    const jsonMedia = this.extractJsonMediaType(requestBody);
+    if (!jsonMedia || !isJsonObject(jsonMedia.schema)) {
+      throw new Error(
+        `OpenAPI requestBody for ${method.toUpperCase()} ${openApiPath} has no application/json schema`,
+      );
+    }
+
+    return jsonMedia.schema;
+  }
+
+  private lookupResponseSchema(
+    method: HttpMethod,
+    openApiPath: string,
+    statusCode: number,
+  ): JsonObject {
+    const operation = this.lookupOperation(openApiPath, method);
     const responses = operation.responses;
     if (!isJsonObject(responses)) {
       throw new Error(`OpenAPI operation has no responses: ${method.toUpperCase()} ${openApiPath}`);
     }
 
-    let responseEntry: unknown = responses[String(statusCode)];
-    if (isJsonObject(responseEntry) && typeof responseEntry.$ref === 'string') {
-      responseEntry = resolveLocalPointer(this.document, responseEntry.$ref);
-    }
-
+    const responseEntry = this.resolveRefIfNeeded(responses[String(statusCode)]);
     if (!isJsonObject(responseEntry)) {
       throw new Error(
         `OpenAPI response ${statusCode} not documented for ${method.toUpperCase()} ${openApiPath}`,
       );
     }
 
-    const content = responseEntry.content;
-    if (!isJsonObject(content) || !isJsonObject(content['application/json'])) {
+    const jsonMedia = this.extractJsonMediaType(responseEntry);
+    if (!jsonMedia || !isJsonObject(jsonMedia.schema)) {
       throw new Error(
-        `OpenAPI response ${statusCode} for ${method.toUpperCase()} ${openApiPath} has no application/json content`,
+        `OpenAPI response ${statusCode} for ${method.toUpperCase()} ${openApiPath} has no application/json schema`,
       );
     }
 
-    const schema = content['application/json'].schema;
-    if (!isJsonObject(schema)) {
-      throw new Error(
-        `OpenAPI response ${statusCode} for ${method.toUpperCase()} ${openApiPath} has no schema`,
-      );
-    }
-
-    return schema;
+    return jsonMedia.schema;
   }
 }

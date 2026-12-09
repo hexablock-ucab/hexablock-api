@@ -7,7 +7,7 @@
 > Semester project — _Desarrollo de Software_, Universidad Católica Andrés Bello (UCAB), 2026-2.
 > Team: Valentina Maza · Ali Dahouk · Eduard Velasco — see [Team](#team).
 
-> **Project status:** backend implementation complete. All modules (`shared`, `accounts`, `levels`, `progress` + leaderboards), PostgreSQL/Prisma migrations and idempotent seeding, pure TypeScript AOP decorators, unit/PGlite integration/HTTP e2e/OpenAPI contract test suites, and Render deployment configuration (`ADR-0007`) are in place and verified by CI quality gates.
+> **Project status:** Deployed at https://hexablock-api-200z.onrender.com/api/v1. Architecture documentation and diagrams are in progress.
 
 ## Description
 
@@ -145,7 +145,7 @@ The backend is test-driven. Every test is named `should_<expected_result>_when_<
 - **Unit:** aggregates through their roots, and use cases with every port replaced by an in-memory fake. Tests check the saved state, not the calls.
 - **Integration:** use cases with the real repositories on PostgreSQL in memory (PGlite), created by the production migrations.
 - **Endpoints:** `supertest` against the running API, including the `gameId` filter, validation errors and authorization.
-- **Contract:** live HTTP responses for all operations and error codes validated directly against `docs/openapi.yaml` and `docs/schemas/level.schema.json` using `Ajv2020` (`test/e2e/openapi-contract.e2e-spec.ts`), ready to be paired with client Pact verification once published by `hexablock-app`.
+- *Contract:* `test/e2e/openapi-contract.e2e-spec.ts` validates every request, every response and every example against `docs/openapi.yaml`.
 
 The full rules are in [AGENTS.md §5](AGENTS.md#5-tests).
 
