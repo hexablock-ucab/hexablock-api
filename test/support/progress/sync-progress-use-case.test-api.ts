@@ -8,6 +8,7 @@ import {
   SyncProgressUseCase,
 } from '../../../src/modules/progress/application';
 import { PlayerProgress } from '../../../src/modules/progress/domain';
+import { CountingUseCase } from '../counting-use-case';
 import { FixedClock } from '../fixed-clock';
 import { RecordingUseCaseLogger } from '../recording-use-case-logger';
 import { InMemoryGameCatalog } from './in-memory-game-catalog';
@@ -28,6 +29,7 @@ export class SyncProgressUseCaseTestApi {
   private useCase: ISyncProgressUseCase;
   private output: GameProgressOutput | undefined;
   private error: unknown;
+  private reached: CountingUseCase<SyncProgressInput, GameProgressOutput> | undefined;
 
   constructor() {
     this.useCase = new SyncProgressUseCase(
@@ -69,26 +71,26 @@ export class SyncProgressUseCaseTestApi {
   }
 
   public givenDecoratedWithAspects(): this {
-    this.useCase = decorateUseCase(
+    this.reached = new CountingUseCase(
       new SyncProgressUseCase(this.gameCatalog, this.levelCatalog, this.repository, this.clock),
-      {
-        useCaseName: 'SyncProgressUseCase',
-        logger: this.logger,
-        clock: this.clock,
-        authorization: { allowedRoles: ['PLAYER', 'ADMIN'] },
-        resilience: {
-          maxAttempts: 2,
-          isRetryable: (err) => err instanceof TransientFailure,
-          translateError: (err) =>
-            err instanceof TransientFailure ? new ServiceUnavailableError() : null,
-        },
-        extractMetadata: (input) => ({
-          actorId: input.actor?.userId,
-          actorRole: input.actor?.role,
-          gameId: input.gameId,
-        }),
-      },
     );
+    this.useCase = decorateUseCase(this.reached, {
+      useCaseName: 'SyncProgressUseCase',
+      logger: this.logger,
+      clock: this.clock,
+      authorization: { allowedRoles: ['PLAYER', 'ADMIN'] },
+      resilience: {
+        maxAttempts: 2,
+        isRetryable: (err) => err instanceof TransientFailure,
+        translateError: (err) =>
+          err instanceof TransientFailure ? new ServiceUnavailableError() : null,
+      },
+      extractMetadata: (input) => ({
+        actorId: input.actor?.userId,
+        actorRole: input.actor?.role,
+        gameId: input.gameId,
+      }),
+    });
     return this;
   }
 
@@ -102,6 +104,11 @@ export class SyncProgressUseCaseTestApi {
   public givenRepositoryWillFailOnceWithTransientError(): this {
     this.repository.failNextSyncOnce(new TransientFailure('temporary connection reset'));
     return this;
+  }
+
+  // A caller that ignores the type, as a route without the guard would, sends no actor at all.
+  public async whenSyncedWithoutActor(input: Omit<SyncProgressInput, 'actor'>): Promise<void> {
+    await this.whenSynced(input as SyncProgressInput);
   }
 
   public async whenSynced(input: SyncProgressInput): Promise<void> {
@@ -149,6 +156,10 @@ export class SyncProgressUseCaseTestApi {
     expect(stored.bestResultFor(LevelId.create(levelId))?.stats.toPlainObject()).toEqual(
       expectedStats,
     );
+  }
+
+  public thenUseCaseWasNotReached(): void {
+    expect(this.reached?.executions).toBe(0);
   }
 
   public thenFailedWithCode(expectedCode: string, expectedField?: string): void {

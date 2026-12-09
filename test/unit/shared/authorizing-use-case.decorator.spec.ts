@@ -1,4 +1,5 @@
 import {
+  AuthenticatedCommand,
   AuthorizingUseCaseTestApi,
   CustomActorCommand,
 } from '../../support/authorizing-use-case.test-api';
@@ -35,6 +36,16 @@ describe('AuthorizingUseCaseDecorator', () => {
     const api = AuthorizingUseCaseTestApi.create().givenAllowedRoles(['ADMIN']);
 
     await api.whenExecutedWith({ resourceId: 'sample-001' });
+
+    api.thenRejectedWithUnauthorized();
+  });
+
+  it('should_reject_with_unauthorized_when_authenticated_input_arrives_without_actor', async () => {
+    const api = AuthorizingUseCaseTestApi.create<AuthenticatedCommand>().givenAllowedRoles([
+      'PLAYER',
+    ]);
+
+    await api.whenExecutedWithoutActor({ resourceId: 'sample-001' });
 
     api.thenRejectedWithUnauthorized();
   });

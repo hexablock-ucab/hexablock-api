@@ -7,6 +7,7 @@ import {
   GetProgressUseCase,
 } from '../../../src/modules/progress/application';
 import { PlayerProgress } from '../../../src/modules/progress/domain';
+import { CountingUseCase } from '../counting-use-case';
 import { FixedClock } from '../fixed-clock';
 import { RecordingUseCaseLogger } from '../recording-use-case-logger';
 import { InMemoryGameCatalog } from './in-memory-game-catalog';
@@ -23,6 +24,7 @@ export class GetProgressUseCaseTestApi {
   private useCase: IGetProgressUseCase;
   private output: GetProgressOutput | undefined;
   private error: unknown;
+  private reached: CountingUseCase<GetProgressInput, GetProgressOutput> | undefined;
 
   constructor() {
     this.useCase = new GetProgressUseCase(this.gameCatalog, this.levelCatalog, this.repository);
@@ -59,20 +61,20 @@ export class GetProgressUseCaseTestApi {
   }
 
   public givenDecoratedWithAspects(): this {
-    this.useCase = decorateUseCase(
+    this.reached = new CountingUseCase(
       new GetProgressUseCase(this.gameCatalog, this.levelCatalog, this.repository),
-      {
-        useCaseName: 'GetProgressUseCase',
-        logger: this.logger,
-        clock: this.clock,
-        authorization: { allowedRoles: ['PLAYER', 'ADMIN'] },
-        extractMetadata: (input) => ({
-          actorId: input.actor?.userId,
-          actorRole: input.actor?.role,
-          gameId: input.gameId,
-        }),
-      },
     );
+    this.useCase = decorateUseCase(this.reached, {
+      useCaseName: 'GetProgressUseCase',
+      logger: this.logger,
+      clock: this.clock,
+      authorization: { allowedRoles: ['PLAYER', 'ADMIN'] },
+      extractMetadata: (input) => ({
+        actorId: input.actor?.userId,
+        actorRole: input.actor?.role,
+        gameId: input.gameId,
+      }),
+    });
     return this;
   }
 
@@ -81,6 +83,11 @@ export class GetProgressUseCaseTestApi {
       this.repository.seed(entry);
     }
     return this;
+  }
+
+  // A caller that ignores the type, as a route without the guard would, sends no actor at all.
+  public async whenExecutedWithoutActor(input: Omit<GetProgressInput, 'actor'>): Promise<void> {
+    await this.whenExecuted(input as GetProgressInput);
   }
 
   public async whenExecuted(input: GetProgressInput): Promise<void> {
@@ -96,6 +103,10 @@ export class GetProgressUseCaseTestApi {
   public thenReturnedProgressEquals(expected: GetProgressOutput): void {
     expect(this.error).toBeUndefined();
     expect(this.output).toEqual(expected);
+  }
+
+  public thenUseCaseWasNotReached(): void {
+    expect(this.reached?.executions).toBe(0);
   }
 
   public thenFailedWithCode(expectedCode: string, expectedField?: string): void {
