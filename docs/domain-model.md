@@ -73,7 +73,7 @@ Aggregate: **`UserAccount`** · Repository port: `UserRepository` (`src/modules/
 
 Errors: `EmailTaken` (`EMAIL_TAKEN`, 409), `UsernameTaken` (`USERNAME_TAKEN`, 409), `InvalidCredentials` (`INVALID_CREDENTIALS`, 401; the same error whether the email or the password is wrong).
 
-Published through `src/modules/accounts/index.ts`: the use cases `RegisterUseCase`, `SignInUseCase` and the query `FindUsernamesUseCase` (`UserId[]` → `UserId`–`Username` pairs) the leaderboard needs; the token guard. No domain class leaves the module.
+Published through `src/modules/accounts/index.ts`: the input ports `IRegisterUseCase`, `ISignInUseCase` and the query `IFindUsernamesUseCase` (`UserId[]` → `UserId`–`Username` pairs) the leaderboard needs, with their input and output types; the token guard. No domain class and no use-case class leaves the module; the Nest module and its injection tokens leave through `src/modules/accounts/frameworks/index.ts`, which only the `*.module.ts` files import.
 
 ### 2.3 `progress`
 
@@ -112,7 +112,7 @@ Published through `src/modules/progress/index.ts`: nothing other modules need to
 
 Aggregate: **`LevelDefinition`** · Repository port: `LevelRepository` (`src/modules/levels/application/ports/`).
 
-**Why `Game` is a read-only catalog entity, not a fourth aggregate:** `games` is seeded configuration with no create, update or delete use case and no state-changing invariant to protect. Making `Game` an aggregate would create a write repository with no write operation, violating the one-repository-per-aggregate rule (ADR-0009). Instead, `Game` is a read-only catalog entity loaded through a read-only query port (`GameCatalogReader` inside `levels`, exposed to other modules via `FindGameUseCase`).
+**Why `Game` is a read-only catalog entity, not a fourth aggregate:** `games` is seeded configuration with no create, update or delete use case and no state-changing invariant to protect. Making `Game` an aggregate would create a write repository with no write operation, violating the one-repository-per-aggregate rule (ADR-0009). Instead, `Game` is a read-only catalog entity loaded through a read-only query port (`GameCatalogReader` inside `levels`, exposed to other modules through the input port `IFindGameUseCase`).
 
 | Class                    | Role                       | Aggregate                 | Attributes, operations and rules                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Requirements                     |
 | ------------------------ | -------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
@@ -131,7 +131,7 @@ Aggregate: **`LevelDefinition`** · Repository port: `LevelRepository` (`src/mod
 
 Errors: `GameNotFound` (`GAME_NOT_FOUND`, 404), `GameHasNoLevels` (`GAME_HAS_NO_LEVELS`, 400), `LevelNotFound` (`LEVEL_NOT_FOUND`, 404), `LevelAlreadyExists` (`LEVEL_ALREADY_EXISTS`, 409: duplicate `levelId` or `(gameId, number)`), `LevelVersionNotGreater` (409).
 
-Published through `src/modules/levels/index.ts`: the use cases `ListLevelsUseCase`, `CreateLevelUseCase`, `UpdateLevelUseCase`, and the queries `FindGameUseCase` (`GameId` → `mode` and `VariantStatsConfig`) and `FindLevelIdsOfGameUseCase` (`GameId` → `LevelId[]`) that `progress` needs (§4.1).
+Published through `src/modules/levels/index.ts`: the input ports `IListLevelsUseCase`, `ICreateLevelUseCase`, `IUpdateLevelUseCase`, and the queries `IFindGameUseCase` (`GameId` → `mode` and `VariantStatsConfig`) and `IFindLevelIdsOfGameUseCase` (`GameId` → `LevelId[]`) that `progress` needs (§4.1), with their input and output types. The Nest module and its injection tokens leave through `src/modules/levels/frameworks/index.ts`.
 
 ### 2.5 Primitives that stay primitive (C-32)
 
@@ -156,7 +156,7 @@ One name per concept (`AGENTS.md` §4). Code, tests, diagrams, tables and docume
 | Variant, `Game`             | Variante, juego                 | One of the puzzle games of the suite, identified by `GameId`.                                                                                   |
 | `GameId`                    | Identificador de variante       | Slug such as `hexa-fit`; a dimension of the data, never a module or table.                                                                      |
 | `GameCatalogReader`         | Lector del catálogo de juegos   | Read-only query port in `levels/application/ports/` that loads `Game` catalog entities from `games` (§2.4).                                     |
-| `GameCatalog`               | Catálogo de juegos (puerto)     | Output port in `progress/application/ports/` whose adapter calls `levels` via `FindGameUseCase` for `mode` and `VariantStatsConfig` (§4.1).     |
+| `GameCatalog`               | Catálogo de juegos (puerto)     | Output port in `progress/application/ports/` whose adapter calls `levels` through `IFindGameUseCase` for `mode` and `VariantStatsConfig` (§4.1).     |
 | `ProgressMode`              | Modelo de progreso              | `ENDLESS` (best single result) or `LEVELS` (completed levels).                                                                                  |
 | Endless variant             | Variante sin fin                | Variant with `ENDLESS` mode (Hexa Lines, Hexa Merge).                                                                                           |
 | Level-based variant         | Variante por niveles            | Variant with `LEVELS` mode (Hexa Fit, Hexa Sort).                                                                                               |
@@ -208,9 +208,9 @@ PostgreSQL with Prisma (ADR-0002). The Prisma schema lives in `src/shared/framew
 
 | Port (in `progress/application/ports/`) | Adapter calls                          | Used for                                                                                                                                         |
 | --------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GameCatalog`                           | `levels` → `FindGameUseCase`           | `mode` and `VariantStatsConfig` of a `gameId`; `GAME_NOT_FOUND`                                                                                  |
-| `LevelCatalog`                          | `levels` → `FindLevelIdsOfGameUseCase`, `ListLevelsUseCase` | `levelsOfGame` for the submission rules; `levelId` → `gameId` lookup for `GET /progress` grouping and distinguishing `LEVEL_NOT_FOUND` vs wrong-game `VALIDATION_ERROR`; the level ids of the RANK-3 query; `LEVEL_NOT_FOUND` and `GAME_HAS_NO_LEVELS` for the level leaderboard |
-| `UsernameDirectory`                     | `accounts` → `FindUsernamesUseCase`    | Usernames of the users of one leaderboard page (at most 100 ids)                                                                                 |
+| `GameCatalog`                           | `levels` → `IFindGameUseCase`          | `mode` and `VariantStatsConfig` of a `gameId`; `GAME_NOT_FOUND`                                                                                  |
+| `LevelCatalog`                          | `levels` → `IFindLevelIdsOfGameUseCase`, `IListLevelsUseCase` | `levelsOfGame` for the submission rules; `levelId` → `gameId` lookup for `GET /progress` grouping and distinguishing `LEVEL_NOT_FOUND` vs wrong-game `VALIDATION_ERROR`; the level ids of the RANK-3 query; `LEVEL_NOT_FOUND` and `GAME_HAS_NO_LEVELS` for the level leaderboard |
+| `UsernameDirectory`                     | `accounts` → `IFindUsernamesUseCase`   | Usernames of the users of one leaderboard page (at most 100 ids)                                                                                 |
 
 A leaderboard costs two or three queries (catalog, page, usernames) instead of one join. With at most 100 entries per page and about 25 levels this cost is negligible, and replacing the database or splitting a module changes no query of another module (C-31, NFR-02).
 

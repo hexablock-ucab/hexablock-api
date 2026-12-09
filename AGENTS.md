@@ -51,7 +51,7 @@ src/
 ├── shared/                     # domain/, application/, interface-adapters/, frameworks/
 └── modules/
     └── <accounts|progress|levels>/
-        ├── index.ts            # the module's only public entry
+        ├── index.ts            # the module's public entry: input ports, their types, guards
         └── domain/, application/, interface-adapters/, frameworks/
 ```
 
@@ -64,7 +64,7 @@ src/
 
 Binding rules (C-05, C-08, C-22, C-29, NFR-02, NFR-03):
 
-- A module uses another module only through `src/modules/<module>/index.ts`, never a file inside it. Each module owns its tables.
+- A module uses another module only through `src/modules/<module>/index.ts`, never a file inside it. That entry exports the input ports, their types and the guards, never layer 4: the Nest module and its injection tokens leave through `src/modules/<module>/frameworks/index.ts`, which only `app.module.ts` and the `*.module.ts` files import. Each module owns its tables.
 - The domain and the use cases never import `@nestjs/*`, an ORM, `express`, `jsonwebtoken`, `bcrypt`, `argon2` or any I/O library. Framework decorators live in layers 3–4 only.
 - Ports (interfaces) are declared in the inner layer that **uses** them, usually the module's `application/ports/`. Adapters implement them in an outer layer.
 - Use cases are generic over `gameId`. No `if (gameId === 'hexa-sort')` outside the level-schema validators registered per `gameId`.
@@ -82,7 +82,7 @@ Low-level details are replaceable: a low-level detail such as the database may c
 - TypeScript `strict` mode. No `any` without a comment that justifies it.
 - Names say what a thing is in the domain: `PlayerProgress`, `LeaderboardEntry`, `LevelDefinition`. No `Manager`, `Helper`, `Util` or `Data` suffix without a real reason.
 - **Value objects where they add a rule** (C-32, ADR-0009): in the domain and the use cases, a concept with a rule of its own (a format, a range, an order or an operation) is a value object, not a bare number or string: identifiers, `gameId`, scores, star counts, versions. A primitive stays only where no rule applies to it (a boolean answer, a loop index), and `docs/domain-model.md` lists each one with its reason. At the boundaries (DTOs, persistence) values are primitives, and the mappers in layer 3 convert them. A value object validates itself when created and compares by value.
-- **Names say the role and the layer** (course convention): input ports are interfaces named after the use case (`SyncProgressUseCase`, `GetLeaderboardUseCase`); the application class that implements them is a service (`ProgressService`); output ports name what the inner layer needs (`ProgressRepository`, `TokenService`, `Clock`); adapters name the technology and the role (`PostgresProgressRepository`, `JwtTokenService`); presentation classes name their screen (`ProgressController`). Repositories, factories, builders and value objects carry those names too.
+- **Names say the role and the layer** (course convention): Input ports are interfaces named `I<Name>UseCase`, one per use case, each declaring `execute` with its input and output types; the class that implements one is `<Name>UseCase`, the naming the assignment itself uses (§3.5). Controllers and other modules depend on the input port, never on the class. Output ports name what the inner layer needs (`ProgressRepository`, `TokenService`, `Clock`); adapters name the technology and the role (`PostgresProgressRepository`, `JwtTokenService`); presentation classes name their screen (`ProgressController`). Repositories, factories, builders and value objects carry those names too.
 - One reason to change per class (SRP). Small interfaces (ISP). Depend on abstractions (DIP).
 - Use bounded generics when a use case needs a capability of its input (for example `TLevel extends LevelDefinition`). Document each bound in the README.
 - Consistent responses: one success envelope and one error format (RFC 9457 *problem details* or the team's documented equivalent), mapped from domain errors in one exception filter.
@@ -115,7 +115,7 @@ The domain uses **tactical DDD without strategic DDD** (C-32, ADR-0009): entitie
 | `UserAccount`, `PlayerProgress`, `LevelDefinition` | Entity, root of its aggregate |
 | A class with identity inside an aggregate | Entity, reached only through its root |
 | Level-schema validator per `gameId` | GoF Strategy selected by `gameId` |
-| `ProgressService` | Service that implements a use case (layer 2) |
+| `SyncProgressUseCase` and its input port `ISyncProgressUseCase` | Use case and its input port (layer 2) |
 | `ProgressRepository` | Repository of one aggregate: the port lives in layer 2, where it is used (section 3); its adapter in layer 3 |
 | Leaderboard query and its read models | Query port and application types (layer 2); not an aggregate |
 | Logging, error policy or authorization decorator (C-08) | Aspect (GoF Decorator around a use case) |
