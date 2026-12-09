@@ -299,7 +299,7 @@ export class AccountsEndpointTestApi {
 
   public thenRepositoryThrewDomainError(expectedCode: string): void {
     expect(this.thrownDomainError).toBeInstanceOf(DomainError);
-    expect((this.thrownDomainError as DomainError).code).toBe(expectedCode);
+    expect((this.thrownDomainError as DomainError).code()).toBe(expectedCode);
   }
 
   public thenUsernamesMapMatches(expectedEntries: ReadonlyArray<readonly [string, string]>): void {

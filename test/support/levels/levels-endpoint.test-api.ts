@@ -283,9 +283,9 @@ export class LevelsEndpointTestApi {
   public thenDirectCallFailedWithCode(expectedCode: string, expectedField?: string): void {
     expect(this.directError).toBeInstanceOf(DomainError);
     const error = this.directError as DomainError;
-    expect(error.code).toBe(expectedCode);
+    expect(error.code()).toBe(expectedCode);
     if (expectedField !== undefined) {
-      expect(error.details.some((detail) => detail.field === expectedField)).toBe(true);
+      expect(error.details().some((detail) => detail.field === expectedField)).toBe(true);
     }
   }
 

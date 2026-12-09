@@ -142,7 +142,7 @@ export class DecoratedUseCaseTestApi {
   ): void {
     expect(this.output).toBeUndefined();
     expect(this.caughtError).toBeInstanceOf(DomainError);
-    expect((this.caughtError as DomainError).code).toBe(expectedCode);
+    expect((this.caughtError as DomainError).code()).toBe(expectedCode);
     expect(this.stub?.attempts).toBe(expectedAttempts);
     expect(this.logger.successLogs).toHaveLength(0);
     expect(this.logger.failureLogs).toHaveLength(1);

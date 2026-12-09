@@ -118,9 +118,9 @@ export class RegisterUseCaseTestApi {
     expect(this.result).toBeUndefined();
     expect(this.thrownError).toBeInstanceOf(DomainError);
     const domainError = this.thrownError as DomainError;
-    expect(domainError.code).toBe(expectedCode);
+    expect(domainError.code()).toBe(expectedCode);
     for (const field of expectedFields) {
-      expect(domainError.details.some((detail) => detail.field === field)).toBe(true);
+      expect(domainError.details().some((detail) => detail.field === field)).toBe(true);
     }
   }
 

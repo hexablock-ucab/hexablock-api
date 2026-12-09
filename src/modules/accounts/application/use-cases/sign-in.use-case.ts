@@ -13,7 +13,7 @@ function parseValueObject<T>(factory: () => T, details: DomainErrorDetail[]): T 
     return factory();
   } catch (error: unknown) {
     if (error instanceof AccountValidationError) {
-      details.push(...error.details);
+      details.push(...error.details());
       return undefined;
     }
     throw error;

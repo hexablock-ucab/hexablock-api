@@ -17,8 +17,8 @@ export class ServiceUnavailableErrorTestApi {
 
   public thenMatches(expectedCode: string, expectedMessage: string): void {
     expect(this.error).toBeInstanceOf(ServiceUnavailableError);
-    expect(this.error?.code).toBe(expectedCode);
+    expect(this.error?.code()).toBe(expectedCode);
     expect(this.error?.message).toBe(expectedMessage);
-    expect(this.error?.details).toEqual([]);
+    expect(this.error?.details()).toEqual([]);
   }
 }

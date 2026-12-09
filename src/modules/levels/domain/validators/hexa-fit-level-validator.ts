@@ -194,10 +194,14 @@ function parseSolution(
 }
 
 export class HexaFitLevelValidator implements LevelSchemaValidator {
-  public readonly gameId = GameId.create('hexa-fit');
+  private readonly id = GameId.create('hexa-fit');
+
+  public gameId(): GameId {
+    return this.id;
+  }
 
   public validate(document: LevelDocument): void {
-    const topology = validateCommonLevelRules(document, this.gameId);
+    const topology = validateCommonLevelRules(document, this.id);
 
     if (document.board.shape.kind !== 'cells') {
       throw new LevelValidationError('Invalid level definition', [

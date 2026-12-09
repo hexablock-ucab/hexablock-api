@@ -157,9 +157,9 @@ export class LevelsUseCasesTestApi {
   public thenFailedWithCode(expectedCode: string, expectedField?: string): void {
     expect(this.thrownError).toBeInstanceOf(DomainError);
     const error = this.thrownError as DomainError;
-    expect(error.code).toBe(expectedCode);
+    expect(error.code()).toBe(expectedCode);
     if (expectedField !== undefined) {
-      expect(error.details.some((detail) => detail.field === expectedField)).toBe(true);
+      expect(error.details().some((detail) => detail.field === expectedField)).toBe(true);
     }
   }
 

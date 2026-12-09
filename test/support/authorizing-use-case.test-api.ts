@@ -89,7 +89,7 @@ export class AuthorizingUseCaseTestApi<TInput = SampleAuthorizedCommand> {
     expect(this.output).toBeUndefined();
     expect(this.caughtError).toBeInstanceOf(DomainError);
     expect(this.caughtError).toBeInstanceOf(UnauthorizedError);
-    expect((this.caughtError as DomainError).code).toBe('UNAUTHORIZED');
+    expect((this.caughtError as DomainError).code()).toBe('UNAUTHORIZED');
     expect(this.stub.executions).toBe(0);
   }
 
@@ -97,7 +97,7 @@ export class AuthorizingUseCaseTestApi<TInput = SampleAuthorizedCommand> {
     expect(this.output).toBeUndefined();
     expect(this.caughtError).toBeInstanceOf(DomainError);
     expect(this.caughtError).toBeInstanceOf(ForbiddenError);
-    expect((this.caughtError as DomainError).code).toBe('FORBIDDEN');
+    expect((this.caughtError as DomainError).code()).toBe('FORBIDDEN');
     expect(this.stub.executions).toBe(0);
   }
 }

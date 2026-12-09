@@ -4,7 +4,7 @@ import { LevelDocument } from '../level-document';
 import { GridTopology, SUPPORTED_TOPOLOGIES } from './topology';
 
 export interface LevelSchemaValidator {
-  readonly gameId: GameId;
+  gameId(): GameId;
   validate(document: LevelDocument): void;
   uniquePayloadKey(document: LevelDocument): string | null;
 }

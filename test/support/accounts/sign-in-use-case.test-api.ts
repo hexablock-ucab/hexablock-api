@@ -83,18 +83,18 @@ export class SignInUseCaseTestApi {
     expect(this.result).toBeUndefined();
     expect(this.thrownError).toBeInstanceOf(DomainError);
     const domainError = this.thrownError as DomainError;
-    expect(domainError.code).toBe('INVALID_CREDENTIALS');
+    expect(domainError.code()).toBe('INVALID_CREDENTIALS');
     expect(domainError.message).toBe('Invalid email or password');
-    expect(domainError.details).toEqual([]);
+    expect(domainError.details()).toEqual([]);
   }
 
   public thenValidationErrorWasThrownForFields(fields: readonly string[]): void {
     expect(this.result).toBeUndefined();
     expect(this.thrownError).toBeInstanceOf(DomainError);
     const domainError = this.thrownError as DomainError;
-    expect(domainError.code).toBe('VALIDATION_ERROR');
+    expect(domainError.code()).toBe('VALIDATION_ERROR');
     for (const field of fields) {
-      expect(domainError.details.some((detail) => detail.field === field)).toBe(true);
+      expect(domainError.details().some((detail) => detail.field === field)).toBe(true);
     }
   }
 

@@ -168,9 +168,9 @@ export class GetGlobalLeaderboardUseCaseTestApi {
     expect(this.output).toBeUndefined();
     expect(this.error).toBeInstanceOf(DomainError);
     const domainError = this.error as DomainError;
-    expect(domainError.code).toBe(expectedCode);
+    expect(domainError.code()).toBe(expectedCode);
     if (expectedField !== undefined) {
-      expect(domainError.details.some((detail) => detail.field === expectedField)).toBe(true);
+      expect(domainError.details().some((detail) => detail.field === expectedField)).toBe(true);
     }
   }
 
