@@ -113,7 +113,7 @@ export class LevelsUseCasesTestApi {
   }
 
   public async whenFindingGamesOfLevels(): Promise<void> {
-    const useCase: IFindGamesOfLevelsUseCase = new FindGamesOfLevelsUseCase();
+    const useCase: IFindGamesOfLevelsUseCase = new FindGamesOfLevelsUseCase(this.levelRepository);
     await this.capture(() => useCase.execute({}));
   }
 

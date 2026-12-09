@@ -12,6 +12,7 @@ import { AccountsModule } from '../../accounts/frameworks';
 import {
   CreateLevelUseCase,
   FindGameUseCase,
+  FindGamesOfLevelsUseCase,
   FindLevelIdsOfGameUseCase,
   GameCatalogReader,
   LevelRepository,
@@ -21,6 +22,7 @@ import {
   ICreateLevelUseCase,
   IUpdateLevelUseCase,
   IFindGameUseCase,
+  IFindGamesOfLevelsUseCase,
   IFindLevelIdsOfGameUseCase,
 } from '../application';
 import { HexaFitLevelValidator, HexaSortLevelValidator, LevelValidatorRegistry } from '../domain';
@@ -30,6 +32,7 @@ import { PrismaLevelRepository } from '../interface-adapters/repositories/prisma
 import {
   CREATE_LEVEL_USE_CASE,
   FIND_GAME_USE_CASE,
+  FIND_GAMES_OF_LEVELS_USE_CASE,
   FIND_LEVEL_IDS_OF_GAME_USE_CASE,
   GAME_CATALOG_READER,
   LEVEL_REPOSITORY,
@@ -206,6 +209,25 @@ function translateDatabaseError(error: unknown): DomainError | null {
         }),
       inject: [GAME_CATALOG_READER, LEVEL_REPOSITORY, CLOCK, USE_CASE_LOGGER],
     },
+    {
+      provide: FIND_GAMES_OF_LEVELS_USE_CASE,
+      useFactory: (
+        levelRepository: LevelRepository,
+        clock: Clock,
+        logger: UseCaseLogger,
+      ): IFindGamesOfLevelsUseCase =>
+        decorateUseCase(new FindGamesOfLevelsUseCase(levelRepository), {
+          useCaseName: 'FindGamesOfLevelsUseCase',
+          logger,
+          clock,
+          resilience: {
+            maxAttempts: 2,
+            isRetryable: isTransientDatabaseError,
+            translateError: translateDatabaseError,
+          },
+        }),
+      inject: [LEVEL_REPOSITORY, CLOCK, USE_CASE_LOGGER],
+    },
   ],
   exports: [
     LIST_LEVELS_USE_CASE,
@@ -213,6 +235,7 @@ function translateDatabaseError(error: unknown): DomainError | null {
     UPDATE_LEVEL_USE_CASE,
     FIND_GAME_USE_CASE,
     FIND_LEVEL_IDS_OF_GAME_USE_CASE,
+    FIND_GAMES_OF_LEVELS_USE_CASE,
   ],
 })
 export class LevelsModule {}

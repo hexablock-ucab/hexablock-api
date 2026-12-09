@@ -1,6 +1,6 @@
 import { Prisma, PrismaClient } from '@prisma/client';
 import { GameId, LevelId, LevelNotFoundError } from '../../../../shared/domain';
-import { LevelRepository, ListLevelsFilter } from '../../application';
+import { GameOfLevel, LevelRepository, ListLevelsFilter } from '../../application';
 import {
   LevelAlreadyExistsError,
   LevelDefinition,
@@ -48,6 +48,18 @@ export class PrismaLevelRepository implements LevelRepository {
     });
 
     return rows.map((row) => LevelPersistenceMapper.levelToDomain(row));
+  }
+
+  public async findGameOfEachLevel(): Promise<readonly GameOfLevel[]> {
+    const rows = await this.prisma.level.findMany({
+      select: { levelId: true, gameId: true },
+      orderBy: { levelId: 'asc' },
+    });
+
+    return rows.map((row) => ({
+      levelId: LevelId.restore(row.levelId),
+      gameId: GameId.restore(row.gameId),
+    }));
   }
 
   public async findAll(filter: ListLevelsFilter): Promise<readonly LevelDefinition[]> {
