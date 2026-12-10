@@ -44,10 +44,16 @@ const has = (ts, node, flag) => (ts.getCombinedModifierFlags(node) & flag) !== 0
 
 function paramsOf(ts, sf, params, inferred = () => 'unknown') {
   return params.map((p) => ({
-    name: p.name.getText(sf),
+    name: ts.isIdentifier(p.name) || !p.type ? p.name.getText(sf) : nameOfType(p.type.getText(sf)),
     type: p.type ? typeText(p.type.getText(sf)) : inferred(p),
     optional: !!p.questionToken || !!p.initializer,
   }));
+}
+
+/** A destructured parameter is named after its type: `[q, r]: BoardCoordinate` reads as `boardCoordinate`. */
+function nameOfType(type) {
+  const base = type.replace(/<.*$/s, '').replace(/^readonly\s+/, '').replace(/\W/g, '');
+  return base ? base[0].toLowerCase() + base.slice(1) : 'value';
 }
 
 function typeParamsOf(sf, tps) {

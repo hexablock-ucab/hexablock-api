@@ -794,18 +794,22 @@ export function placeLabels(scene) {
  */
 export function removeJogs(points) {
   const pts = points.map((p) => ({ ...p }));
-  for (let i = 1; i + 2 < pts.length - 1; i++) {
+  const last = pts.length - 1;
+  for (let i = 1; i + 1 < last; i++) {
     const a = pts[i];
     const b = pts[i + 1];
     const len = Math.hypot(b.x - a.x, b.y - a.y);
     if (len === 0 || len >= 10) continue;
     const prev = pts[i - 1];
-    if (Math.abs(a.y - b.y) < 0.01 && Math.abs(prev.x - a.x) < 0.01 && i - 1 > 0) {
-      prev.x = b.x;
-      a.x = b.x;
-    } else if (Math.abs(a.x - b.x) < 0.01 && Math.abs(prev.y - a.y) < 0.01 && i - 1 > 0) {
-      prev.y = b.y;
-      a.y = b.y;
+    const next = pts[i + 2];
+    const axis = Math.abs(a.y - b.y) < 0.01 ? 'x' : Math.abs(a.x - b.x) < 0.01 ? 'y' : null;
+    if (!axis) continue;
+    if (i - 1 > 0 && Math.abs(prev[axis] - a[axis]) < 0.01) {
+      prev[axis] = b[axis];
+      a[axis] = b[axis];
+    } else if (i + 2 < last && Math.abs(next[axis] - b[axis]) < 0.01) {
+      next[axis] = a[axis];
+      b[axis] = a[axis];
     }
   }
   return pts;
