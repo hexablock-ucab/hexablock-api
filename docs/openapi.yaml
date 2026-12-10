@@ -51,8 +51,8 @@ info:
     url: https://github.com/hexablock-ucab/hexablock-api/blob/main/LICENSE
 
 servers:
-  - url: https://api.hexablock.example/api/v1
-    description: Production server (HTTPS only, NFR-06f; replace host with the deployed cloud URL)
+  - url: https://hexablock-api-200z.onrender.com/api/v1
+    description: Production server on Render (HTTPS only, NFR-06f, ADR-0007)
   - url: http://localhost:3000/api/v1
     description: Local development server (development and automated testing only)
 
