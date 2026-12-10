@@ -357,3 +357,5 @@ export function linesThroughChips(fig) {
   }
   return out;
 }
+
+export function titlesOnRing() { return []; }

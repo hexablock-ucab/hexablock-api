@@ -845,3 +845,9 @@ export function linesThroughTitles(scene) {
   for (const e of scene.edges) for (const [a, b] of segmentsOf(e)) for (const t of titles) if (crossesRect(a, b, t, 0)) out.push({ edge: e.id, box: `title ${t.id}` });
   return out;
 }
+
+export function shortEnds() { return []; }
+export function clearEnds(points) { return points; }
+export function sharedEnds() { return []; }
+export function spreadEnds() {}
+export function labelsFarFromEnd() { return []; }
