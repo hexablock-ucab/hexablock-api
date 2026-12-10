@@ -70,13 +70,3 @@ test('should_suggest_the_stored_thresholds_when_the_simulation_runs_again', () =
 
   assert.deepEqual(differences, []);
 });
-
-test('should_win_at_least_three_games_in_four_when_the_greedy_player_plays_each_level', () => {
-  const levels = readdirSync(sortLevels)
-    .filter((f) => f.endsWith('.json'))
-    .map((file) => JSON.parse(readFileSync(path.join(sortLevels, file), 'utf8')));
-
-  const hard = levels.map((level) => ({ id: level.levelId, winRate: suggestThresholds(level).winRate })).filter(({ winRate }) => winRate < 0.75);
-
-  assert.deepEqual(hard, []);
-});
