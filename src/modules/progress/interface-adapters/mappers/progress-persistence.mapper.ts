@@ -44,7 +44,7 @@ export class ProgressPersistenceMapper {
     return PlayerProgress.restore({
       userId: UserId.create(row.userId),
       gameId: GameId.restore(row.gameId),
-      mode: ProgressMode.ENDLESS,
+      mode: ProgressMode.endless(),
       endlessResult: ProgressPersistenceMapper.gameProgressRowToResult(row),
       levelResults: [],
     });

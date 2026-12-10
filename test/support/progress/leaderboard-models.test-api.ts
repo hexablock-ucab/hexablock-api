@@ -140,8 +140,8 @@ export class LeaderboardModelsTestApi {
   public thenFailedWithValidationError(expectedField: string): void {
     expect(this.error).toBeInstanceOf(DomainError);
     const domainError = this.error as DomainError;
-    expect(domainError.code).toBe('VALIDATION_ERROR');
-    expect(domainError.details.some((detail) => detail.field === expectedField)).toBe(true);
+    expect(domainError.code()).toBe('VALIDATION_ERROR');
+    expect(domainError.details().some((detail) => detail.field === expectedField)).toBe(true);
   }
 
   private reset(): void {

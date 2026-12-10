@@ -5,13 +5,12 @@ import request, { Response } from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from '../../../src/app.module';
 import {
-  AccountsModule,
   AuthenticatedRequest,
-  FIND_USERNAMES_USE_CASE,
-  FindUsernamesInput,
+  IFindUsernamesUseCase,
   FindUsernamesOutput,
   JwtAuthGuard,
 } from '../../../src/modules/accounts';
+import { AccountsModule, FIND_USERNAMES_USE_CASE } from '../../../src/modules/accounts/frameworks';
 import { Email } from '../../../src/modules/accounts/domain/email';
 import { PasswordHash } from '../../../src/modules/accounts/domain/password-hash';
 import { UserAccount } from '../../../src/modules/accounts/domain/user-account';
@@ -19,7 +18,6 @@ import { Username } from '../../../src/modules/accounts/domain/username';
 import { PrismaUserRepository } from '../../../src/modules/accounts/interface-adapters/repositories/prisma-user.repository';
 import { JWT_CONFIG } from '../../../src/modules/accounts/interface-adapters/tokens';
 import { Clock } from '../../../src/shared/application/ports/clock';
-import { IUseCase } from '../../../src/shared/application/ports/use-case';
 import { DomainError } from '../../../src/shared/domain/domain-error';
 import { UserId } from '../../../src/shared/domain/user-id';
 import { PrismaDatabaseHealthCheck } from '../../../src/shared/frameworks/database/prisma-database-health-check';
@@ -50,8 +48,8 @@ class ProtectedProbeController {
   @UseGuards(JwtAuthGuard)
   public me(@Req() req: AuthenticatedRequest): { userId: string; role: string } {
     return {
-      userId: req.user!.userId,
-      role: req.user!.role,
+      userId: req.user.userId,
+      role: req.user.role,
     };
   }
 }
@@ -216,10 +214,7 @@ export class AccountsEndpointTestApi {
   }
 
   public async whenFindUsernamesUseCaseIsExecuted(rawIds: readonly string[]): Promise<void> {
-    const useCase =
-      this.requireApp().get<IUseCase<FindUsernamesInput, FindUsernamesOutput>>(
-        FIND_USERNAMES_USE_CASE,
-      );
+    const useCase = this.requireApp().get<IFindUsernamesUseCase>(FIND_USERNAMES_USE_CASE);
     this.resolvedUsernames = await useCase.execute({
       userIds: rawIds.map((id) => UserId.create(id)),
     });
@@ -304,7 +299,7 @@ export class AccountsEndpointTestApi {
 
   public thenRepositoryThrewDomainError(expectedCode: string): void {
     expect(this.thrownDomainError).toBeInstanceOf(DomainError);
-    expect((this.thrownDomainError as DomainError).code).toBe(expectedCode);
+    expect((this.thrownDomainError as DomainError).code()).toBe(expectedCode);
   }
 
   public thenUsernamesMapMatches(expectedEntries: ReadonlyArray<readonly [string, string]>): void {

@@ -3,10 +3,10 @@ import { AccountValidationError } from './account-errors';
 const ARGON2ID_PREFIX = '$argon2id$';
 
 export class PasswordHash {
-  private readonly _value: string;
+  private readonly rawValue: string;
 
   private constructor(value: string) {
-    this._value = value;
+    this.rawValue = value;
   }
 
   public static create(encoded: string): PasswordHash {
@@ -27,11 +27,11 @@ export class PasswordHash {
   }
 
   public get value(): string {
-    return this._value;
+    return this.rawValue;
   }
 
   public equals(other: PasswordHash): boolean {
-    return this._value === other._value;
+    return this.rawValue === other.rawValue;
   }
 
   public toString(): string {

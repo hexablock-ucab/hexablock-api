@@ -55,7 +55,7 @@ export class InMemoryProgressRepository implements ProgressRepository {
           PlayerProgress.restore({
             userId: entry.userId,
             gameId: entry.gameId,
-            mode: ProgressMode.ENDLESS,
+            mode: ProgressMode.endless(),
             endlessResult: entry.result,
             levelResults: [],
           }),

@@ -1,6 +1,6 @@
 import {
   ActorRole,
-  AuthorizedInput,
+  AuthenticatedActor,
   decorateUseCase,
   DecorateUseCaseOptions,
   REDACTED_VALUE,
@@ -10,7 +10,8 @@ import { DomainError } from '../../src/shared/domain/domain-error';
 import { RecordingUseCaseLogger } from './recording-use-case-logger';
 import { SteppingClock } from './stepping-clock';
 
-export interface ComposedCommand extends AuthorizedInput {
+export interface ComposedCommand {
+  readonly actor?: AuthenticatedActor | null;
   readonly gameId: string;
   readonly accessToken?: string;
 }
@@ -141,7 +142,7 @@ export class DecoratedUseCaseTestApi {
   ): void {
     expect(this.output).toBeUndefined();
     expect(this.caughtError).toBeInstanceOf(DomainError);
-    expect((this.caughtError as DomainError).code).toBe(expectedCode);
+    expect((this.caughtError as DomainError).code()).toBe(expectedCode);
     expect(this.stub?.attempts).toBe(expectedAttempts);
     expect(this.logger.successLogs).toHaveLength(0);
     expect(this.logger.failureLogs).toHaveLength(1);

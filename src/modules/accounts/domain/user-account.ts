@@ -33,20 +33,20 @@ function copyValidDate(date: Date): Date {
 }
 
 export class UserAccount {
-  private readonly _userId: UserId;
-  private readonly _email: Email;
-  private readonly _username: Username;
-  private readonly _passwordHash: PasswordHash;
-  private readonly _role: Role;
-  private readonly _createdAt: Date;
+  private readonly accountId: UserId;
+  private readonly accountEmail: Email;
+  private readonly accountUsername: Username;
+  private readonly accountPasswordHash: PasswordHash;
+  private readonly accountRole: Role;
+  private readonly accountCreatedAt: Date;
 
   private constructor(params: RestoreUserAccountParams) {
-    this._userId = params.userId;
-    this._email = params.email;
-    this._username = params.username;
-    this._passwordHash = params.passwordHash;
-    this._role = params.role;
-    this._createdAt = copyValidDate(params.createdAt);
+    this.accountId = params.userId;
+    this.accountEmail = params.email;
+    this.accountUsername = params.username;
+    this.accountPasswordHash = params.passwordHash;
+    this.accountRole = params.role;
+    this.accountCreatedAt = copyValidDate(params.createdAt);
   }
 
   public static register(params: RegisterUserAccountParams): UserAccount {
@@ -76,34 +76,34 @@ export class UserAccount {
   }
 
   public get userId(): UserId {
-    return this._userId;
+    return this.accountId;
   }
 
   public get email(): Email {
-    return this._email;
+    return this.accountEmail;
   }
 
   public get username(): Username {
-    return this._username;
+    return this.accountUsername;
   }
 
   public get passwordHash(): PasswordHash {
-    return this._passwordHash;
+    return this.accountPasswordHash;
   }
 
   public get role(): Role {
-    return this._role;
+    return this.accountRole;
   }
 
   public get createdAt(): Date {
-    return new Date(this._createdAt.getTime());
+    return new Date(this.accountCreatedAt.getTime());
   }
 
   public isAdmin(): boolean {
-    return this._role.isAdmin();
+    return this.accountRole.isAdmin();
   }
 
   public equals(other: UserAccount): boolean {
-    return this._userId.equals(other._userId);
+    return this.accountId.equals(other.accountId);
   }
 }

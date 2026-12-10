@@ -9,6 +9,9 @@ import { IdGenerator } from '../application/ports/id-generator';
 import { PasswordHasher } from '../application/ports/password-hasher';
 import { TokenIssuer } from '../application/ports/token-issuer';
 import { UserRepository } from '../application/ports/user-repository';
+import { IFindUsernamesUseCase } from '../application/ports/input/find-usernames.port';
+import { IRegisterUseCase } from '../application/ports/input/register.port';
+import { ISignInUseCase } from '../application/ports/input/sign-in.port';
 import { FindUsernamesUseCase } from '../application/use-cases/find-usernames.use-case';
 import { RegisterUseCase } from '../application/use-cases/register.use-case';
 import { SignInUseCase } from '../application/use-cases/sign-in.use-case';
@@ -74,7 +77,7 @@ import { UuidIdGenerator } from './security/uuid-id-generator';
         idGenerator: IdGenerator,
         clock: Clock,
         logger: UseCaseLogger,
-      ) =>
+      ): IRegisterUseCase =>
         decorateUseCase(
           new RegisterUseCase(users, passwordHasher, tokenIssuer, idGenerator, clock),
           {
@@ -104,7 +107,7 @@ import { UuidIdGenerator } from './security/uuid-id-generator';
         tokenIssuer: TokenIssuer,
         clock: Clock,
         logger: UseCaseLogger,
-      ) =>
+      ): ISignInUseCase =>
         decorateUseCase(new SignInUseCase(users, passwordHasher, tokenIssuer), {
           useCaseName: 'SignInUseCase',
           logger,
@@ -117,7 +120,11 @@ import { UuidIdGenerator } from './security/uuid-id-generator';
     },
     {
       provide: FIND_USERNAMES_USE_CASE,
-      useFactory: (users: UserRepository, clock: Clock, logger: UseCaseLogger) =>
+      useFactory: (
+        users: UserRepository,
+        clock: Clock,
+        logger: UseCaseLogger,
+      ): IFindUsernamesUseCase =>
         decorateUseCase(new FindUsernamesUseCase(users), {
           useCaseName: 'FindUsernamesUseCase',
           logger,

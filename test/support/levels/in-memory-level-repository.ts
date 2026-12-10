@@ -1,9 +1,8 @@
-import { GameId, LevelId } from '../../../src/shared/domain';
+import { GameId, LevelId, LevelNotFoundError } from '../../../src/shared/domain';
 import { LevelRepository, ListLevelsFilter } from '../../../src/modules/levels/application';
 import {
   LevelAlreadyExistsError,
   LevelDefinition,
-  LevelNotFoundError,
   LevelVersionNotGreaterError,
 } from '../../../src/modules/levels/domain';
 

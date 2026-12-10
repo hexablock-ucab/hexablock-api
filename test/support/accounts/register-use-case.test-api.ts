@@ -1,10 +1,10 @@
 import { AuthOutput } from '../../../src/modules/accounts/application/use-cases/auth-output';
 import {
   RegisterInput,
-  RegisterUseCase,
-} from '../../../src/modules/accounts/application/use-cases/register.use-case';
+  IRegisterUseCase,
+} from '../../../src/modules/accounts/application/ports/input/register.port';
+import { RegisterUseCase } from '../../../src/modules/accounts/application/use-cases/register.use-case';
 import { decorateUseCase } from '../../../src/shared/application/decorators/decorate-use-case';
-import { IUseCase } from '../../../src/shared/application/ports/use-case';
 import { DomainError } from '../../../src/shared/domain/domain-error';
 import { FixedClock } from '../fixed-clock';
 import { RecordingUseCaseLogger } from '../recording-use-case-logger';
@@ -55,7 +55,7 @@ export class RegisterUseCaseTestApi {
   public async whenRegisterIsExecuted(input: RegisterInput): Promise<void> {
     const clock = new FixedClock(this.fixedTime);
     const idGenerator = new SequenceIdGenerator([this.generatedId]);
-    let useCase: IUseCase<RegisterInput, AuthOutput> = new RegisterUseCase(
+    let useCase: IRegisterUseCase = new RegisterUseCase(
       this.repository,
       this.passwordHasher,
       this.tokenIssuer,
@@ -118,9 +118,9 @@ export class RegisterUseCaseTestApi {
     expect(this.result).toBeUndefined();
     expect(this.thrownError).toBeInstanceOf(DomainError);
     const domainError = this.thrownError as DomainError;
-    expect(domainError.code).toBe(expectedCode);
+    expect(domainError.code()).toBe(expectedCode);
     for (const field of expectedFields) {
-      expect(domainError.details.some((detail) => detail.field === field)).toBe(true);
+      expect(domainError.details().some((detail) => detail.field === field)).toBe(true);
     }
   }
 

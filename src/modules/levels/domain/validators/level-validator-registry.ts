@@ -8,7 +8,7 @@ export class LevelValidatorRegistry {
   constructor(validators: readonly LevelSchemaValidator[]) {
     const map = new Map<string, LevelSchemaValidator>();
     for (const validator of validators) {
-      const key = validator.gameId.value;
+      const key = validator.gameId().value;
       if (map.has(key)) {
         throw new Error(`Duplicate level schema validator registered for gameId "${key}"`);
       }

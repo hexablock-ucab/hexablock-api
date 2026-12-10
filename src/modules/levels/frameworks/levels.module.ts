@@ -8,7 +8,7 @@ import { DomainError } from '../../../shared/domain';
 import { PrismaService } from '../../../shared/frameworks/database/prisma.service';
 import { SharedModule } from '../../../shared/frameworks/shared.module';
 import { CLOCK, USE_CASE_LOGGER } from '../../../shared/interface-adapters/tokens';
-import { AccountsModule } from '../../accounts';
+import { AccountsModule } from '../../accounts/frameworks';
 import {
   CreateLevelUseCase,
   FindGameUseCase,
@@ -17,6 +17,11 @@ import {
   LevelRepository,
   ListLevelsUseCase,
   UpdateLevelUseCase,
+  IListLevelsUseCase,
+  ICreateLevelUseCase,
+  IUpdateLevelUseCase,
+  IFindGameUseCase,
+  IFindLevelIdsOfGameUseCase,
 } from '../application';
 import { HexaFitLevelValidator, HexaSortLevelValidator, LevelValidatorRegistry } from '../domain';
 import { LevelsController } from '../interface-adapters/controllers/levels.controller';
@@ -78,7 +83,7 @@ function translateDatabaseError(error: unknown): DomainError | null {
         levelRepository: LevelRepository,
         clock: Clock,
         logger: UseCaseLogger,
-      ) =>
+      ): IListLevelsUseCase =>
         decorateUseCase(new ListLevelsUseCase(gameCatalogReader, levelRepository, clock), {
           useCaseName: 'ListLevelsUseCase',
           logger,
@@ -103,7 +108,7 @@ function translateDatabaseError(error: unknown): DomainError | null {
         validatorRegistry: LevelValidatorRegistry,
         clock: Clock,
         logger: UseCaseLogger,
-      ) =>
+      ): ICreateLevelUseCase =>
         decorateUseCase(
           new CreateLevelUseCase(gameCatalogReader, levelRepository, validatorRegistry, clock),
           {
@@ -116,6 +121,7 @@ function translateDatabaseError(error: unknown): DomainError | null {
               translateError: translateDatabaseError,
             },
             extractMetadata: (input) => ({
+              // Logging runs before authorization, so the actor may still be missing.
               actorId: input.actor?.userId,
               actorRole: input.actor?.role,
             }),
@@ -136,7 +142,7 @@ function translateDatabaseError(error: unknown): DomainError | null {
         validatorRegistry: LevelValidatorRegistry,
         clock: Clock,
         logger: UseCaseLogger,
-      ) =>
+      ): IUpdateLevelUseCase =>
         decorateUseCase(new UpdateLevelUseCase(levelRepository, validatorRegistry, clock), {
           useCaseName: 'UpdateLevelUseCase',
           logger,
@@ -148,6 +154,7 @@ function translateDatabaseError(error: unknown): DomainError | null {
           },
           extractMetadata: (input) => ({
             levelId: input.levelId,
+            // Logging runs before authorization, so the actor may still be missing.
             actorId: input.actor?.userId,
             actorRole: input.actor?.role,
           }),
@@ -156,7 +163,11 @@ function translateDatabaseError(error: unknown): DomainError | null {
     },
     {
       provide: FIND_GAME_USE_CASE,
-      useFactory: (gameCatalogReader: GameCatalogReader, clock: Clock, logger: UseCaseLogger) =>
+      useFactory: (
+        gameCatalogReader: GameCatalogReader,
+        clock: Clock,
+        logger: UseCaseLogger,
+      ): IFindGameUseCase =>
         decorateUseCase(new FindGameUseCase(gameCatalogReader), {
           useCaseName: 'FindGameUseCase',
           logger,
@@ -179,7 +190,7 @@ function translateDatabaseError(error: unknown): DomainError | null {
         levelRepository: LevelRepository,
         clock: Clock,
         logger: UseCaseLogger,
-      ) =>
+      ): IFindLevelIdsOfGameUseCase =>
         decorateUseCase(new FindLevelIdsOfGameUseCase(gameCatalogReader, levelRepository), {
           useCaseName: 'FindLevelIdsOfGameUseCase',
           logger,

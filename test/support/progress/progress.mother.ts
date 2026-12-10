@@ -137,13 +137,13 @@ export class ProgressMother {
     const score = params?.score === undefined ? 4250 : params.score;
 
     if (score === null) {
-      return PlayerProgress.empty(userId, gameId, ProgressMode.ENDLESS);
+      return PlayerProgress.empty(userId, gameId, ProgressMode.endless());
     }
 
     return PlayerProgress.restore({
       userId,
       gameId,
-      mode: ProgressMode.ENDLESS,
+      mode: ProgressMode.endless(),
       endlessResult: ProgressMother.endlessResult(score, params?.achievedAt),
       levelResults: [],
     });
@@ -157,7 +157,7 @@ export class ProgressMother {
     return PlayerProgress.restore({
       userId: UserId.create(params?.userId ?? ProgressMother.DEFAULT_USER_ID),
       gameId: GameId.create(params?.gameId ?? 'hexa-fit'),
-      mode: ProgressMode.LEVELS,
+      mode: ProgressMode.levels(),
       endlessResult: null,
       levelResults: params?.levels ?? [],
     });
