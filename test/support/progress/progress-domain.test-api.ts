@@ -47,7 +47,7 @@ export class ProgressDomainTestApi {
   public whenCheckingClockSkew(
     achievedAtIso: string,
     nowIso: string,
-    tolerance: ClockSkewTolerance = ClockSkewTolerance.DEFAULT,
+    tolerance: ClockSkewTolerance = ClockSkewTolerance.default(),
   ): void {
     this.capture(() =>
       tolerance.accepts(Timestamp.fromIsoString(achievedAtIso), Timestamp.fromIsoString(nowIso)),
@@ -205,9 +205,9 @@ export class ProgressDomainTestApi {
   public thenFailedWithDomainError(expectedCode: string, expectedField?: string): void {
     expect(this.thrownError).toBeInstanceOf(DomainError);
     const error = this.thrownError as DomainError;
-    expect(error.code).toBe(expectedCode);
+    expect(error.code()).toBe(expectedCode);
     if (expectedField !== undefined) {
-      expect(error.details.some((detail) => detail.field === expectedField)).toBe(true);
+      expect(error.details().some((detail) => detail.field === expectedField)).toBe(true);
     }
   }
 }

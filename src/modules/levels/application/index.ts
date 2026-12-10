@@ -1,14 +1,19 @@
 export { GameCatalogReader } from './ports/game-catalog-reader';
-export { LevelRepository, ListLevelsFilter } from './ports/level-repository';
-export { CreateLevelInput, CreateLevelUseCase } from './use-cases/create-level.use-case';
-export { FindGameInput, FindGameOutput, FindGameUseCase } from './use-cases/find-game.use-case';
+export { CreateLevelInput, ICreateLevelUseCase } from './ports/input/create-level.port';
+export { FindGameInput, FindGameOutput, IFindGameUseCase } from './ports/input/find-game.port';
 export {
   FindLevelIdsOfGameInput,
-  FindLevelIdsOfGameUseCase,
-} from './use-cases/find-level-ids-of-game.use-case';
+  IFindLevelIdsOfGameUseCase,
+} from './ports/input/find-level-ids-of-game.port';
 export {
+  IListLevelsUseCase,
   ListLevelsInput,
   ListLevelsOutput,
-  ListLevelsUseCase,
-} from './use-cases/list-levels.use-case';
-export { UpdateLevelInput, UpdateLevelUseCase } from './use-cases/update-level.use-case';
+} from './ports/input/list-levels.port';
+export { IUpdateLevelUseCase, UpdateLevelInput } from './ports/input/update-level.port';
+export { LevelRepository, ListLevelsFilter } from './ports/level-repository';
+export { CreateLevelUseCase } from './use-cases/create-level.use-case';
+export { FindGameUseCase } from './use-cases/find-game.use-case';
+export { FindLevelIdsOfGameUseCase } from './use-cases/find-level-ids-of-game.use-case';
+export { ListLevelsUseCase } from './use-cases/list-levels.use-case';
+export { UpdateLevelUseCase } from './use-cases/update-level.use-case';

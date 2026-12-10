@@ -11,10 +11,10 @@ export class InvalidUserIdError extends DomainError {
 }
 
 export class UserId {
-  private readonly _value: string;
+  private readonly rawValue: string;
 
   private constructor(value: string) {
-    this._value = value;
+    this.rawValue = value;
   }
 
   public static create(value: string): UserId {
@@ -26,24 +26,24 @@ export class UserId {
   }
 
   public get value(): string {
-    return this._value;
+    return this.rawValue;
   }
 
   public equals(other: UserId): boolean {
-    return this._value === other._value;
+    return this.rawValue === other.rawValue;
   }
 
   public compareTo(other: UserId): number {
-    if (this._value < other._value) {
+    if (this.rawValue < other.rawValue) {
       return -1;
     }
-    if (this._value > other._value) {
+    if (this.rawValue > other.rawValue) {
       return 1;
     }
     return 0;
   }
 
   public toString(): string {
-    return this._value;
+    return this.rawValue;
   }
 }

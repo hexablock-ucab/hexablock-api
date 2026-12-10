@@ -29,10 +29,14 @@ function assertOnlyAllowedKeys(
 }
 
 export class HexaSortLevelValidator implements LevelSchemaValidator {
-  public readonly gameId = GameId.create('hexa-sort');
+  private readonly id = GameId.create('hexa-sort');
+
+  public gameId(): GameId {
+    return this.id;
+  }
 
   public validate(document: LevelDocument): void {
-    validateCommonLevelRules(document, this.gameId);
+    validateCommonLevelRules(document, this.id);
 
     const payload = document.payload as Record<string, unknown>;
     assertOnlyAllowedKeys(payload, ALLOWED_PAYLOAD_KEYS, 'payload');

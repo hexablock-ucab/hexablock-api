@@ -1,31 +1,26 @@
 import { PageRequest } from '../../../../shared/application/page-request';
-import { IUseCase } from '../../../../shared/application/ports/use-case';
 import { GameId, UserId } from '../../../../shared/domain';
 import {
   EndlessLeaderboardEntry,
   LevelBasedLeaderboardEntry,
 } from '../leaderboards/leaderboard-entries';
 import { Rank } from '../leaderboards/rank';
+import { requireUsername } from '../leaderboards/require-username';
 import { GameCatalog } from '../ports/game-catalog';
 import { LeaderboardQuery } from '../ports/leaderboard-query';
 import { LevelCatalog } from '../ports/level-catalog';
 import { UsernameDirectory } from '../ports/username-directory';
+import {
+  GetGlobalLeaderboardInput,
+  IGetGlobalLeaderboardUseCase,
+} from '../ports/input/get-global-leaderboard.port';
 import {
   GetGlobalLeaderboardOutput,
   toEndlessLeaderboardEntryOutput,
   toLevelBasedLeaderboardEntryOutput,
 } from './leaderboard-output';
 
-export interface GetGlobalLeaderboardInput {
-  readonly gameId: string;
-  readonly limit?: number;
-  readonly offset?: number;
-}
-
-export class GetGlobalLeaderboardUseCase implements IUseCase<
-  GetGlobalLeaderboardInput,
-  GetGlobalLeaderboardOutput
-> {
+export class GetGlobalLeaderboardUseCase implements IGetGlobalLeaderboardUseCase {
   constructor(
     private readonly gameCatalog: GameCatalog,
     private readonly levelCatalog: LevelCatalog,
@@ -48,7 +43,7 @@ export class GetGlobalLeaderboardUseCase implements IUseCase<
         EndlessLeaderboardEntry.create({
           rank: Rank.at(page, index),
           userId: row.userId,
-          username: this.requireUsername(usernames, row.userId),
+          username: requireUsername(usernames, row.userId),
           stats: row.stats,
           achievedAt: row.achievedAt,
         }),
@@ -94,7 +89,7 @@ export class GetGlobalLeaderboardUseCase implements IUseCase<
       LevelBasedLeaderboardEntry.create({
         rank: Rank.at(page, index),
         userId: row.userId,
-        username: this.requireUsername(usernames, row.userId),
+        username: requireUsername(usernames, row.userId),
         levelsCompleted: row.levelsCompleted,
         stats: row.stats,
         achievedAt: row.achievedAt,
@@ -120,13 +115,5 @@ export class GetGlobalLeaderboardUseCase implements IUseCase<
       return new Map();
     }
     return this.usernameDirectory.findByUserIds(userIds);
-  }
-
-  private requireUsername(usernames: ReadonlyMap<string, string>, userId: UserId): string {
-    const username = usernames.get(userId.value);
-    if (username === undefined) {
-      throw new Error(`Username not found for user ${userId.value}`);
-    }
-    return username;
   }
 }

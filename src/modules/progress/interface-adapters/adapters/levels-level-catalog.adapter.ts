@@ -1,15 +1,11 @@
-import { IUseCase } from '../../../../shared/application/ports/use-case';
 import { GameId, LevelId } from '../../../../shared/domain';
-import { FindLevelIdsOfGameInput, ListLevelsInput, ListLevelsOutput } from '../../../levels';
+import { IFindLevelIdsOfGameUseCase, IListLevelsUseCase } from '../../../levels';
 import { LevelCatalog } from '../../application';
 
 export class LevelsLevelCatalogAdapter implements LevelCatalog {
   constructor(
-    private readonly findLevelIdsOfGameUseCase: IUseCase<
-      FindLevelIdsOfGameInput,
-      readonly LevelId[]
-    >,
-    private readonly listLevelsUseCase: IUseCase<ListLevelsInput, ListLevelsOutput>,
+    private readonly findLevelIdsOfGameUseCase: IFindLevelIdsOfGameUseCase,
+    private readonly listLevelsUseCase: IListLevelsUseCase,
   ) {}
 
   public async findLevelIdsOfGame(gameId: GameId): Promise<ReadonlySet<LevelId>> {

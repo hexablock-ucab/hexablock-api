@@ -1,20 +1,15 @@
-export { AccountsModule } from './frameworks/accounts.module';
+// The module's public entry: input ports, their types and the guard. The Nest
+// module and its tokens leave through ./frameworks/index.ts.
 export {
   JwtAuthGuard,
   type AuthenticatedRequest,
 } from './interface-adapters/guards/jwt-auth.guard';
-export {
-  FIND_USERNAMES_USE_CASE,
-  REGISTER_USE_CASE,
-  SIGN_IN_USE_CASE,
-  TOKEN_VERIFIER,
-} from './interface-adapters/tokens';
 export { type AuthOutput, type AuthUserSummary } from './application/use-cases/auth-output';
-export {
-  FindUsernamesUseCase,
-  type FindUsernamesInput,
-  type FindUsernamesOutput,
-} from './application/use-cases/find-usernames.use-case';
-export { RegisterUseCase, type RegisterInput } from './application/use-cases/register.use-case';
-export { SignInUseCase, type SignInInput } from './application/use-cases/sign-in.use-case';
+export type {
+  FindUsernamesInput,
+  FindUsernamesOutput,
+  IFindUsernamesUseCase,
+} from './application/ports/input/find-usernames.port';
+export type { IRegisterUseCase, RegisterInput } from './application/ports/input/register.port';
+export type { ISignInUseCase, SignInInput } from './application/ports/input/sign-in.port';
 export { type TokenVerifier, type VerifiedTokenPayload } from './application/ports/token-issuer';

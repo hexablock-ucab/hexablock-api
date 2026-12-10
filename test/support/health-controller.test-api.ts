@@ -53,6 +53,6 @@ export class HealthControllerTestApi {
   public thenServiceUnavailableErrorWasThrown(): void {
     expect(this.readinessResult).toBeUndefined();
     expect(this.capturedError).toBeInstanceOf(ServiceUnavailableError);
-    expect((this.capturedError as ServiceUnavailableError).code).toBe('SERVICE_UNAVAILABLE');
+    expect((this.capturedError as ServiceUnavailableError).code()).toBe('SERVICE_UNAVAILABLE');
   }
 }

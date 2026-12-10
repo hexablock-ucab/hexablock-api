@@ -19,9 +19,17 @@ export interface PaginatedResponseMeta extends ResponseMeta {
 
 export class PaginatedResponse<T> {
   constructor(
-    public readonly data: T,
-    public readonly pagination: PaginationMeta,
+    private readonly items: T,
+    private readonly paginationMeta: PaginationMeta,
   ) {}
+
+  public data(): T {
+    return this.items;
+  }
+
+  public pagination(): PaginationMeta {
+    return this.paginationMeta;
+  }
 }
 
 export interface SuccessEnvelope<T> {
@@ -47,10 +55,10 @@ export class ResponseEnvelopeInterceptor<T> implements NestInterceptor<
         if (payload instanceof PaginatedResponse) {
           return {
             success: true as const,
-            data: payload.data,
+            data: payload.data(),
             meta: {
               timestamp,
-              pagination: payload.pagination,
+              pagination: payload.pagination(),
             },
           };
         }

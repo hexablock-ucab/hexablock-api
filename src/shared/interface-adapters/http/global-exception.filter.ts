@@ -77,10 +77,10 @@ export class GlobalExceptionFilter implements ExceptionFilter {
   } {
     if (exception instanceof DomainError) {
       return {
-        status: DOMAIN_ERROR_STATUS[exception.code] ?? HttpStatus.BAD_REQUEST,
-        code: exception.code,
+        status: DOMAIN_ERROR_STATUS[exception.code()] ?? HttpStatus.BAD_REQUEST,
+        code: exception.code(),
         message: exception.message,
-        details: exception.details,
+        details: exception.details(),
       };
     }
 

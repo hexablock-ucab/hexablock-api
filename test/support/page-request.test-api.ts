@@ -40,9 +40,9 @@ export class PageRequestTestApi {
     expect(this.result).toBeUndefined();
     expect(this.error).toBeInstanceOf(DomainError);
     const domainError = this.error as DomainError;
-    expect(domainError.code).toBe('VALIDATION_ERROR');
+    expect(domainError.code()).toBe('VALIDATION_ERROR');
     for (const field of expectedFields) {
-      expect(domainError.details.some((detail) => detail.field === field)).toBe(true);
+      expect(domainError.details().some((detail) => detail.field === field)).toBe(true);
     }
   }
 }
