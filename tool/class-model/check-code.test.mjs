@@ -187,3 +187,17 @@ test('should_compare_types_through_the_uml_text_when_the_code_writes_readonly_an
 
   assert.deepEqual(differences, []);
 });
+
+test('should_name_a_destructured_parameter_after_its_type_when_reading_the_code', () => {
+  const code = readCode(
+    repo({
+      'src/modules/board/domain/board.ts': `export type BoardCoordinate = readonly [number, number];
+export class Board {
+  public has([q, r]: BoardCoordinate): boolean { return q === r; }
+}
+`,
+    }),
+  );
+  const has = code.find((c) => c.name === 'Board').methods.find((m) => m.name === 'has');
+  assert.deepEqual(has.parameters.map((p) => p.name), ['boardCoordinate']);
+});
