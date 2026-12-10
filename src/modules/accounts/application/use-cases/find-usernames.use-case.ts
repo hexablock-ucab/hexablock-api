@@ -1,14 +1,12 @@
-import { IUseCase } from '../../../../shared/application/ports/use-case';
 import { UserId } from '../../../../shared/domain/user-id';
 import { UserRepository } from '../ports/user-repository';
+import {
+  FindUsernamesInput,
+  FindUsernamesOutput,
+  IFindUsernamesUseCase,
+} from '../ports/input/find-usernames.port';
 
-export interface FindUsernamesInput {
-  readonly userIds: readonly UserId[];
-}
-
-export type FindUsernamesOutput = ReadonlyMap<string, string>;
-
-export class FindUsernamesUseCase implements IUseCase<FindUsernamesInput, FindUsernamesOutput> {
+export class FindUsernamesUseCase implements IFindUsernamesUseCase {
   constructor(private readonly users: UserRepository) {}
 
   public async execute(input: FindUsernamesInput): Promise<FindUsernamesOutput> {

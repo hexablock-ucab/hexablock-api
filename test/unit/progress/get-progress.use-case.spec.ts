@@ -144,12 +144,13 @@ describe('GetProgressUseCase', () => {
     api.thenFailedWithCode('GAME_NOT_FOUND', 'gameId');
   });
 
-  it('should_fail_with_unauthorized_when_actor_is_missing', async () => {
-    const api = new GetProgressUseCaseTestApi().givenStandardCatalog();
+  it('should_be_rejected_by_the_authorization_aspect_when_actor_is_missing', async () => {
+    const api = new GetProgressUseCaseTestApi().givenStandardCatalog().givenDecoratedWithAspects();
 
-    await api.whenExecuted({ actor: null });
+    await api.whenExecutedWithoutActor({});
 
     api.thenFailedWithCode('UNAUTHORIZED');
+    api.thenUseCaseWasNotReached();
   });
 
   it('should_allow_admin_and_log_execution_when_wrapped_with_aop_decorators', async () => {

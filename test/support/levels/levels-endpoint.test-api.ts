@@ -9,15 +9,16 @@ import { AppModule } from '../../../src/app.module';
 import { JwtTokenIssuer } from '../../../src/modules/accounts/frameworks/security/jwt-token-issuer';
 import { JWT_CONFIG } from '../../../src/modules/accounts/interface-adapters/tokens';
 import {
+  IFindGameUseCase,
+  FindGameOutput,
+  IFindLevelIdsOfGameUseCase,
+} from '../../../src/modules/levels';
+import {
   FIND_GAME_USE_CASE,
   FIND_LEVEL_IDS_OF_GAME_USE_CASE,
-  FindGameInput,
-  FindGameOutput,
-  FindLevelIdsOfGameInput,
-} from '../../../src/modules/levels';
+} from '../../../src/modules/levels/frameworks';
 import { LevelDefinition, LevelDocumentObject } from '../../../src/modules/levels/domain';
 import { PrismaLevelRepository } from '../../../src/modules/levels/interface-adapters/repositories/prisma-level-repository';
-import { IUseCase } from '../../../src/shared/application/ports/use-case';
 import { DomainError, GameId, LevelId } from '../../../src/shared/domain';
 import { PrismaService } from '../../../src/shared/frameworks/database/prisma.service';
 import { configureApp } from '../../../src/shared/frameworks/http/configure-app';
@@ -30,8 +31,8 @@ export class LevelsEndpointTestApi {
   private readonly database: PGliteTestDatabase;
   private readonly app: INestApplication;
   private readonly fixedTimestamp: string;
-  private readonly findGameUseCase: IUseCase<FindGameInput, FindGameOutput>;
-  private readonly findLevelIdsUseCase: IUseCase<FindLevelIdsOfGameInput, readonly LevelId[]>;
+  private readonly findGameUseCase: IFindGameUseCase;
+  private readonly findLevelIdsUseCase: IFindLevelIdsOfGameUseCase;
   private readonly levelRepository: PrismaLevelRepository;
   private readonly playerBearerToken: string;
   private readonly adminBearerToken: string;
@@ -44,8 +45,8 @@ export class LevelsEndpointTestApi {
     database: PGliteTestDatabase;
     app: INestApplication;
     fixedTimestamp: string;
-    findGameUseCase: IUseCase<FindGameInput, FindGameOutput>;
-    findLevelIdsUseCase: IUseCase<FindLevelIdsOfGameInput, readonly LevelId[]>;
+    findGameUseCase: IFindGameUseCase;
+    findLevelIdsUseCase: IFindLevelIdsOfGameUseCase;
     levelRepository: PrismaLevelRepository;
     playerBearerToken: string;
     adminBearerToken: string;
@@ -282,9 +283,9 @@ export class LevelsEndpointTestApi {
   public thenDirectCallFailedWithCode(expectedCode: string, expectedField?: string): void {
     expect(this.directError).toBeInstanceOf(DomainError);
     const error = this.directError as DomainError;
-    expect(error.code).toBe(expectedCode);
+    expect(error.code()).toBe(expectedCode);
     if (expectedField !== undefined) {
-      expect(error.details.some((detail) => detail.field === expectedField)).toBe(true);
+      expect(error.details().some((detail) => detail.field === expectedField)).toBe(true);
     }
   }
 

@@ -29,8 +29,8 @@ export class DomainErrorTestApi {
     expect(this.error).toBeInstanceOf(Error);
     expect(this.error).toBeInstanceOf(DomainError);
     expect(this.error?.name).toBe('SampleDomainError');
-    expect(this.error?.code).toBe(expectedCode);
+    expect(this.error?.code()).toBe(expectedCode);
     expect(this.error?.message).toBe(expectedMessage);
-    expect(this.error?.details).toEqual(expectedDetails);
+    expect(this.error?.details()).toEqual(expectedDetails);
   }
 }

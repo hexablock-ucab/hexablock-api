@@ -159,7 +159,7 @@ export class LevelDomainTestApi {
         this.thrownError = new Error(`Invalid fixture was accepted: ${file}`);
         return;
       } catch (error: unknown) {
-        if (!(error instanceof DomainError) || error.code !== 'VALIDATION_ERROR') {
+        if (!(error instanceof DomainError) || error.code() !== 'VALIDATION_ERROR') {
           this.thrownError = error;
           return;
         }
@@ -248,15 +248,15 @@ export class LevelDomainTestApi {
     expect(this.thrownError).toBeUndefined();
     expect(this.registry.has(GameId.create(gameId))).toBe(true);
     const validator = this.result as LevelSchemaValidator;
-    expect(validator.gameId.value).toBe(gameId);
+    expect(validator.gameId().value).toBe(gameId);
   }
 
   public thenFailedWithCode(expectedCode: string, expectedField?: string): void {
     expect(this.thrownError).toBeInstanceOf(DomainError);
     const error = this.thrownError as DomainError;
-    expect(error.code).toBe(expectedCode);
+    expect(error.code()).toBe(expectedCode);
     if (expectedField !== undefined) {
-      expect(error.details.some((detail) => detail.field === expectedField)).toBe(true);
+      expect(error.details().some((detail) => detail.field === expectedField)).toBe(true);
     }
   }
 

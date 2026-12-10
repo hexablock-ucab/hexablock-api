@@ -1,21 +1,15 @@
 import { Clock } from '../../../../shared/application/ports/clock';
-import { IUseCase } from '../../../../shared/application/ports/use-case';
-import { GameId, Timestamp } from '../../../../shared/domain';
-import { GameHasNoLevelsError, GameNotFoundError, LevelDocumentObject } from '../../domain';
+import { GameHasNoLevelsError, GameId, Timestamp } from '../../../../shared/domain';
+import { GameNotFoundError } from '../../domain';
 import { GameCatalogReader } from '../ports/game-catalog-reader';
 import { LevelRepository } from '../ports/level-repository';
+import {
+  IListLevelsUseCase,
+  ListLevelsInput,
+  ListLevelsOutput,
+} from '../ports/input/list-levels.port';
 
-export interface ListLevelsInput {
-  readonly gameId?: string;
-  readonly updatedAfter?: string;
-}
-
-export interface ListLevelsOutput {
-  readonly syncedAt: string;
-  readonly levels: readonly LevelDocumentObject[];
-}
-
-export class ListLevelsUseCase implements IUseCase<ListLevelsInput, ListLevelsOutput> {
+export class ListLevelsUseCase implements IListLevelsUseCase {
   constructor(
     private readonly gameCatalogReader: GameCatalogReader,
     private readonly levelRepository: LevelRepository,

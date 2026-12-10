@@ -27,13 +27,16 @@
       "paths": ["src/shared/interface-adapters", "src/modules/*/interface-adapters"],
       "forbidden": [
         { "pattern": "from\\s+['\"](\\.\\./)+frameworks/", "reason": "Dependency Rule: interface adapters must not import the frameworks layer." }
-      ]
+      ],
+      "forbiddenTargets": ["src/shared/frameworks", "src/modules/*/frameworks"],
+      "targetsReason": "Dependency Rule: interface adapters must not reach layer 4, neither shared/frameworks nor another module's frameworks, directly or through a module entry that re-exports it."
     },
     {
       "id": "modules-use-each-other-through-index",
       "kind": "module-boundary",
       "modulesRoot": "src/modules",
-      "reason": "A module reaches another module only through its public entry src/modules/<module>/index.ts (C-29, ADR-0003)."
+      "frameworksEntryImporters": "\\.module\\.ts$",
+      "reason": "A module reaches another module only through its public entry src/modules/<module>/index.ts; only a Nest module (*.module.ts) may also use src/modules/<module>/frameworks/index.ts, the entry of its layer 4 (C-29, ADR-0003)."
     },
     {
       "id": "no-game-specific-code-in-the-core",

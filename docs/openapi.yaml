@@ -547,7 +547,7 @@ paths:
                       message: Level hexa-fit-999 was not found
                       details:
                         - field: levels[0].levelId
-                          issue: Unknown levelId
+                          issue: Unknown level identifier
                     meta:
                       timestamp: '2026-11-28T18:00:00.000Z'
         '500':

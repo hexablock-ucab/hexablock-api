@@ -128,7 +128,7 @@ export class JwtAuthGuardTestApi {
     expect(this.allowed).toBeUndefined();
     expect(this.thrownError).toBeInstanceOf(DomainError);
     const domainError = this.thrownError as DomainError;
-    expect(domainError.code).toBe('UNAUTHORIZED');
+    expect(domainError.code()).toBe('UNAUTHORIZED');
     expect(domainError.message).toBe('Authentication required');
   }
 

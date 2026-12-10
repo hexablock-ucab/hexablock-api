@@ -17,7 +17,7 @@ Every class in the class diagram shows its layer with a color and a shape, follo
 | Layer | Color | Mark | Contents |
 |---|---|---|---|
 | Domain (entities) | Yellow | Triangle | Aggregate roots, entities, value objects, level-schema validators |
-| Application (use cases) | Purple | Square | Services that implement the use cases |
+| Application (use cases) | Purple | Square | Use cases and their input ports |
 | Ports | Green | — | Interfaces: input (driving) ports on the left, output (driven) ports on the right |
 | Infrastructure (interface adapters, frameworks and drivers) | Blue | Circle | View models, controllers, repository implementations, adapters to external services |
 

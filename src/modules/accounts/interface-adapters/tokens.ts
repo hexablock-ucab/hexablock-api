@@ -1,4 +1,4 @@
-// Public tokens exported through src/modules/accounts/index.ts
+// Public tokens, exported through src/modules/accounts/frameworks/index.ts
 export const REGISTER_USE_CASE = Symbol('REGISTER_USE_CASE');
 export const SIGN_IN_USE_CASE = Symbol('SIGN_IN_USE_CASE');
 export const FIND_USERNAMES_USE_CASE = Symbol('FIND_USERNAMES_USE_CASE');

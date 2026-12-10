@@ -70,7 +70,7 @@ function parseCoordinates(
       throw new LevelValidationError('Invalid level definition', [
         {
           field: `${field}[${index}]`,
-          issue: `L2: coordinate is not valid in topology "${topology.name}"`,
+          issue: `L2: coordinate is not valid in topology "${topology.name()}"`,
         },
       ]);
     }
@@ -175,7 +175,7 @@ function parseSolution(
       throw new LevelValidationError('Invalid level definition', [
         {
           field: `${field}.at`,
-          issue: `L2: placement coordinate is not valid in topology "${topology.name}"`,
+          issue: `L2: placement coordinate is not valid in topology "${topology.name()}"`,
         },
       ]);
     }
@@ -194,10 +194,14 @@ function parseSolution(
 }
 
 export class HexaFitLevelValidator implements LevelSchemaValidator {
-  public readonly gameId = GameId.create('hexa-fit');
+  private readonly id = GameId.create('hexa-fit');
+
+  public gameId(): GameId {
+    return this.id;
+  }
 
   public validate(document: LevelDocument): void {
-    const topology = validateCommonLevelRules(document, this.gameId);
+    const topology = validateCommonLevelRules(document, this.id);
 
     if (document.board.shape.kind !== 'cells') {
       throw new LevelValidationError('Invalid level definition', [
@@ -288,7 +292,7 @@ export class HexaFitLevelValidator implements LevelSchemaValidator {
     for (let index = 0; index < solution.length; index += 1) {
       const placement = solution[index];
       const piece = pieces[index];
-      const steps = placement.rotation % topology.rotationCount;
+      const steps = placement.rotation % topology.rotationCount();
 
       for (const cell of piece.cells) {
         let rotated = cell;
@@ -327,12 +331,12 @@ export class HexaFitLevelValidator implements LevelSchemaValidator {
     for (let index = 0; index < pieces.length; index += 1) {
       const piece = pieces[index];
       const turns: (readonly BoardCoordinate[])[] = [piece.cells];
-      for (let step = 1; step < topology.rotationCount; step += 1) {
+      for (let step = 1; step < topology.rotationCount(); step += 1) {
         turns.push(turns[step - 1].map((cell) => topology.rotate(cell)));
       }
       const uniqueShapes = new Set(turns.map(normalizeShape));
       const isSymmetric = uniqueShapes.size === 1;
-      const solvedTurn = turns[solution[index].rotation % topology.rotationCount];
+      const solvedTurn = turns[solution[index].rotation % topology.rotationCount()];
       if (!isSymmetric && normalizeShape(piece.cells) === normalizeShape(solvedTurn)) {
         throw new LevelValidationError('Invalid level definition', [
           {

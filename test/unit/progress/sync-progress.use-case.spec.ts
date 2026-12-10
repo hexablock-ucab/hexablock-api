@@ -238,17 +238,17 @@ describe('SyncProgressUseCase', () => {
     api.thenFailedWithCode('VALIDATION_ERROR', 'achievedAt');
   });
 
-  it('should_fail_with_unauthorized_when_actor_is_missing', async () => {
-    const api = new SyncProgressUseCaseTestApi().givenStandardCatalog();
+  it('should_be_rejected_by_the_authorization_aspect_when_actor_is_missing', async () => {
+    const api = new SyncProgressUseCaseTestApi().givenStandardCatalog().givenDecoratedWithAspects();
 
-    await api.whenSynced({
-      actor: null,
+    await api.whenSyncedWithoutActor({
       gameId: 'hexa-lines',
       hasStatsField: false,
       hasAchievedAtField: false,
     });
 
     api.thenFailedWithCode('UNAUTHORIZED');
+    api.thenUseCaseWasNotReached();
   });
 
   it('should_retry_transient_repository_error_and_log_success_when_wrapped_with_aop_decorators', async () => {

@@ -4,7 +4,7 @@ import { LevelDocument } from '../level-document';
 import { GridTopology, SUPPORTED_TOPOLOGIES } from './topology';
 
 export interface LevelSchemaValidator {
-  readonly gameId: GameId;
+  gameId(): GameId;
   validate(document: LevelDocument): void;
   uniquePayloadKey(document: LevelDocument): string | null;
 }
@@ -49,7 +49,7 @@ export function validateCommonLevelRules(
         throw new LevelValidationError('Invalid level definition', [
           {
             field: `board.shape.cells[${index}]`,
-            issue: `L2: coordinate is not valid in topology "${topology.name}"`,
+            issue: `L2: coordinate is not valid in topology "${topology.name()}"`,
           },
         ]);
       }

@@ -1,10 +1,10 @@
 import { AuthOutput } from '../../../src/modules/accounts/application/use-cases/auth-output';
 import {
   SignInInput,
-  SignInUseCase,
-} from '../../../src/modules/accounts/application/use-cases/sign-in.use-case';
+  ISignInUseCase,
+} from '../../../src/modules/accounts/application/ports/input/sign-in.port';
+import { SignInUseCase } from '../../../src/modules/accounts/application/use-cases/sign-in.use-case';
 import { decorateUseCase } from '../../../src/shared/application/decorators/decorate-use-case';
-import { IUseCase } from '../../../src/shared/application/ports/use-case';
 import { DomainError } from '../../../src/shared/domain/domain-error';
 import { FixedClock } from '../fixed-clock';
 import { RecordingUseCaseLogger } from '../recording-use-case-logger';
@@ -42,7 +42,7 @@ export class SignInUseCaseTestApi {
   }
 
   public async whenSignInIsExecuted(input: SignInInput): Promise<void> {
-    let useCase: IUseCase<SignInInput, AuthOutput> = new SignInUseCase(
+    let useCase: ISignInUseCase = new SignInUseCase(
       this.repository,
       this.passwordHasher,
       this.tokenIssuer,
@@ -83,18 +83,18 @@ export class SignInUseCaseTestApi {
     expect(this.result).toBeUndefined();
     expect(this.thrownError).toBeInstanceOf(DomainError);
     const domainError = this.thrownError as DomainError;
-    expect(domainError.code).toBe('INVALID_CREDENTIALS');
+    expect(domainError.code()).toBe('INVALID_CREDENTIALS');
     expect(domainError.message).toBe('Invalid email or password');
-    expect(domainError.details).toEqual([]);
+    expect(domainError.details()).toEqual([]);
   }
 
   public thenValidationErrorWasThrownForFields(fields: readonly string[]): void {
     expect(this.result).toBeUndefined();
     expect(this.thrownError).toBeInstanceOf(DomainError);
     const domainError = this.thrownError as DomainError;
-    expect(domainError.code).toBe('VALIDATION_ERROR');
+    expect(domainError.code()).toBe('VALIDATION_ERROR');
     for (const field of fields) {
-      expect(domainError.details.some((detail) => detail.field === field)).toBe(true);
+      expect(domainError.details().some((detail) => detail.field === field)).toBe(true);
     }
   }
 

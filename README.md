@@ -8,6 +8,7 @@
 > Team: Valentina Maza · Ali Dahouk · Eduard Velasco — see [Team](#team).
 
 > **Project status:** Deployed at https://hexablock-api-200z.onrender.com/api/v1. Architecture documentation and diagrams are in progress.
+> **Project status:** design and contract baseline stage. Requirements, OpenAPI 3.1 contract, domain/data model (`docs/domain-model.md` and `docs/diagrams/er-diagram.png`), core ADRs (`Accepted`: ADR-0001 to ADR-0006, ADR-0009, ADR-0010; `Proposed`: ADR-0007, ADR-0008), and CI quality gates are in place; backend implementation starts with the NestJS scaffold (task 0001). Sections marked _TODO_ are filled as the implementation lands.
 
 ## Description
 
@@ -53,7 +54,7 @@ Each module and `src/shared` have the same four layers:
 Placements that are not obvious:
 
 - **Composition root:** `src/main.ts` and `src/app.module.ts`; each module's `frameworks/` folder wires its plain use-case classes with factory providers (ADR-0003).
-- **Module boundary:** `src/modules/<module>/index.ts` is the only public entry of a module (ADR-0003).
+- **Module boundary:** another module uses `src/modules/<module>/index.ts`, which exports the input ports, their types and the guards. The Nest module and its tokens leave through `src/modules/<module>/frameworks/index.ts`, which only `app.module.ts` and the `*.module.ts` files import ([ADR-0003](docs/adr/0003-clean-architecture-in-nestjs.md), amended by [ADR-0010](docs/adr/0010-two-entries-per-module.md)).
 - **Domain errors to HTTP:** one exception filter in `src/shared/interface-adapters` maps domain errors to status codes; the domain knows nothing about HTTP (ADR-0004).
 - **Repository implementations and the ORM client:** the Prisma schema and client live in `src/shared/frameworks`; each module's repositories, in its `interface-adapters/`, convert Prisma models to domain objects and back (ADR-0002).
 - **Who changes levels:** only a user with the ADMIN role, checked by the authorization aspect ([ADR-0006](docs/adr/0006-admin-only-level-changes.md)).
@@ -92,7 +93,7 @@ Placements that are not obvious:
 
 Cross-cutting concerns are implemented in pure TypeScript as three GoF Decorators over the generic `IUseCase<TInput, TOutput>` interface in `src/shared/application/decorators/`, with zero external AOP libraries and zero `@nestjs/*` imports in layer 2 (C-05, C-08, NFR-03):
 
-1. **`AuthorizingUseCaseDecorator`** — extracts the authenticated actor (from `AuthorizedInput` or a custom extractor) and enforces allowed roles (`PLAYER`, `ADMIN`), throwing `UnauthorizedError` (`UNAUTHORIZED`) or `ForbiddenError` (`FORBIDDEN`) before invoking the inner use case (ADR-0006).
+1. **`AuthorizingUseCaseDecorator`** — extracts the authenticated actor (from `AuthenticatedInput` or a custom extractor) and enforces allowed roles (`PLAYER`, `ADMIN`), throwing `UnauthorizedError` (`UNAUTHORIZED`) or `ForbiddenError` (`FORBIDDEN`) before invoking the inner use case (ADR-0006).
 2. **`ResilientUseCaseDecorator`** — retries transient failures up to `maxAttempts` when `isRetryable(error)` matches, rethrows `DomainError` unaltered without retrying, and translates non-domain failures through an injected translator or a safe generic `UnexpectedError` (`INTERNAL_ERROR`) that never leaks internal details.
 3. **`LoggingUseCaseDecorator`** — measures execution duration through the `Clock` port, logs use-case name, duration in milliseconds, and outcome/error code through the `UseCaseLogger` port (implemented by `NestUseCaseLogger` in `src/shared/interface-adapters/logging/`), and recursively redacts sensitive keys (`password`, `passwordHash`, `token`, `accessToken`, `refreshToken`, `authorization`, `secret`, `cookie`) and `Bearer` values (NFR-06).
 

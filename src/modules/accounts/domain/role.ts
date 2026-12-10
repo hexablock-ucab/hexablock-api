@@ -5,10 +5,10 @@ export type RoleName = 'PLAYER' | 'ADMIN';
 const VALID_ROLES: ReadonlySet<string> = new Set<RoleName>(['PLAYER', 'ADMIN']);
 
 export class Role {
-  private readonly _value: RoleName;
+  private readonly rawValue: RoleName;
 
   private constructor(value: RoleName) {
-    this._value = value;
+    this.rawValue = value;
   }
 
   public static player(): Role {
@@ -30,22 +30,22 @@ export class Role {
   }
 
   public get value(): RoleName {
-    return this._value;
+    return this.rawValue;
   }
 
   public canChangeLevels(): boolean {
-    return this._value === 'ADMIN';
+    return this.rawValue === 'ADMIN';
   }
 
   public isAdmin(): boolean {
-    return this._value === 'ADMIN';
+    return this.rawValue === 'ADMIN';
   }
 
   public equals(other: Role): boolean {
-    return this._value === other._value;
+    return this.rawValue === other.rawValue;
   }
 
   public toString(): string {
-    return this._value;
+    return this.rawValue;
   }
 }

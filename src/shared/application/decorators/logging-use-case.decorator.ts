@@ -47,7 +47,7 @@ export class LoggingUseCaseDecorator<TInput, TOutput> implements IUseCase<TInput
       return result;
     } catch (error: unknown) {
       const durationMs = Math.max(0, this.clock.now().getTime() - startedAtMs);
-      const errorCode = error instanceof DomainError ? error.code : UNEXPECTED_ERROR_CODE;
+      const errorCode = error instanceof DomainError ? error.code() : UNEXPECTED_ERROR_CODE;
       this.logger.logFailure({
         useCase: this.useCaseName,
         durationMs,

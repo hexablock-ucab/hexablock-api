@@ -1,9 +1,9 @@
 import { decorateUseCase } from '../../../src/shared/application/decorators';
 import { ServiceUnavailableError } from '../../../src/shared/application/ports/database-health-check';
-import { IUseCase } from '../../../src/shared/application/ports/use-case';
 import { DomainError, GameId, ProgressMode, Timestamp, UserId } from '../../../src/shared/domain';
 import {
   GetLevelLeaderboardInput,
+  IGetLevelLeaderboardUseCase,
   GetLevelLeaderboardOutput,
   GetLevelLeaderboardUseCase,
   LevelLeaderboardRow,
@@ -31,22 +31,22 @@ export class GetLevelLeaderboardUseCaseTestApi {
   public givenStandardCatalog(): this {
     this.gameCatalog.seed({
       gameId: GameId.create('hexa-lines'),
-      mode: ProgressMode.ENDLESS,
+      mode: ProgressMode.endless(),
       statsConfig: ProgressMother.endlessStatsConfig(),
     });
     this.gameCatalog.seed({
       gameId: GameId.create('hexa-merge'),
-      mode: ProgressMode.ENDLESS,
+      mode: ProgressMode.endless(),
       statsConfig: ProgressMother.endlessStatsConfig(),
     });
     this.gameCatalog.seed({
       gameId: GameId.create('hexa-fit'),
-      mode: ProgressMode.LEVELS,
+      mode: ProgressMode.levels(),
       statsConfig: ProgressMother.fitStatsConfig(),
     });
     this.gameCatalog.seed({
       gameId: GameId.create('hexa-sort'),
-      mode: ProgressMode.LEVELS,
+      mode: ProgressMode.levels(),
       statsConfig: ProgressMother.sortStatsConfig(),
     });
     this.levelCatalog.registerLevels(GameId.create('hexa-fit'), ['hexa-fit-001', 'hexa-fit-002']);
@@ -97,7 +97,7 @@ export class GetLevelLeaderboardUseCaseTestApi {
       this.usernameDirectory,
     );
 
-    const useCase: IUseCase<GetLevelLeaderboardInput, GetLevelLeaderboardOutput> = this.decorated
+    const useCase: IGetLevelLeaderboardUseCase = this.decorated
       ? decorateUseCase(core, {
           useCaseName: 'GetLevelLeaderboardUseCase',
           logger: this.logger,
@@ -132,9 +132,9 @@ export class GetLevelLeaderboardUseCaseTestApi {
     expect(this.output).toBeUndefined();
     expect(this.error).toBeInstanceOf(DomainError);
     const domainError = this.error as DomainError;
-    expect(domainError.code).toBe(expectedCode);
+    expect(domainError.code()).toBe(expectedCode);
     if (expectedField !== undefined) {
-      expect(domainError.details.some((detail) => detail.field === expectedField)).toBe(true);
+      expect(domainError.details().some((detail) => detail.field === expectedField)).toBe(true);
     }
   }
 

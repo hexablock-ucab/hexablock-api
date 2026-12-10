@@ -1,35 +1,13 @@
-import { AuthorizedInput, UnauthorizedError } from '../../../../shared/application/decorators';
 import { Clock } from '../../../../shared/application/ports/clock';
-import { IUseCase } from '../../../../shared/application/ports/use-case';
-import { GameId, LevelId, Timestamp, UserId } from '../../../../shared/domain';
-import {
-  EndlessSubmissionInput,
-  LevelNotFoundError,
-  LevelSubmissionInput,
-  PlayerProgress,
-} from '../../domain';
+import { GameId, LevelId, LevelNotFoundError, Timestamp, UserId } from '../../../../shared/domain';
+import { EndlessSubmissionInput, LevelSubmissionInput, PlayerProgress } from '../../domain';
 import { GameCatalog } from '../ports/game-catalog';
 import { LevelCatalog } from '../ports/level-catalog';
 import { ProgressRepository } from '../ports/progress-repository';
+import { ISyncProgressUseCase, SyncProgressInput } from '../ports/input/sync-progress.port';
 import { GameProgressOutput, toGameProgressOutput } from './progress-output';
 
-export interface SyncLevelItemInput {
-  readonly levelId: string;
-  readonly stats: Readonly<Record<string, number>>;
-  readonly achievedAt: string;
-}
-
-export interface SyncProgressInput extends AuthorizedInput {
-  readonly gameId: string;
-  readonly hasStatsField: boolean;
-  readonly hasAchievedAtField: boolean;
-  readonly hasLevelsField?: boolean;
-  readonly stats?: Readonly<Record<string, number>>;
-  readonly achievedAt?: string;
-  readonly levels?: readonly SyncLevelItemInput[];
-}
-
-export class SyncProgressUseCase implements IUseCase<SyncProgressInput, GameProgressOutput> {
+export class SyncProgressUseCase implements ISyncProgressUseCase {
   constructor(
     private readonly gameCatalog: GameCatalog,
     private readonly levelCatalog: LevelCatalog,
@@ -38,10 +16,6 @@ export class SyncProgressUseCase implements IUseCase<SyncProgressInput, GameProg
   ) {}
 
   public async execute(input: SyncProgressInput): Promise<GameProgressOutput> {
-    if (!input.actor) {
-      throw new UnauthorizedError();
-    }
-
     const userId = UserId.create(input.actor.userId);
     const gameId = GameId.create(input.gameId, 'gameId');
     const game = await this.gameCatalog.findById(gameId);
