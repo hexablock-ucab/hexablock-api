@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { umlType, relationLabels, RELATION, measureClass, renderClass } from './uml.mjs';
+import { umlType, relationLabels, RELATION, measureClass, renderClass, renderRelation } from './uml.mjs';
 
 test('should_write_the_type_without_typescript_syntax_when_a_type_is_normalized', () => {
   const written = [
@@ -41,4 +41,14 @@ test('should_underline_every_line_of_a_static_operation_when_its_signature_wraps
 
   assert.ok(lines.length > 1);
   assert.equal((svg.match(/text-decoration="underline"/g) || []).length, lines.length);
+});
+
+test('should_align_the_dashes_of_two_lines_when_they_share_the_run_into_their_target', () => {
+  const rel = { type: 'realization', target: 'T' };
+  const offsetOf = (svg) => Number((/stroke-dashoffset="([^"]+)"/.exec(svg) || [, 'NaN'])[1]);
+  const a = renderRelation(rel, [{ x: 0, y: 0 }, { x: 0, y: 103 }], []);
+  const b = renderRelation(rel, [{ x: 50, y: 0 }, { x: 50, y: 7 }, { x: 0, y: 7 }, { x: 0, y: 103 }], []);
+  const phaseAtEnd = (svg, length) => (((length + offsetOf(svg)) % 10) + 10) % 10;
+  assert.equal(phaseAtEnd(a, 103), 0);
+  assert.equal(phaseAtEnd(b, 153), 0);
 });
