@@ -30,24 +30,25 @@ This ADR defines the backend contract and domain rules for offline synchronizati
 ### 2. Idempotent and commutative merge exclusively in the API (`PUT /api/v1/progress/sync`)
 
 - **Single source of merge logic:** cross-session and cross-device progress merging lives exclusively in the API, inside a pure, deterministic domain operation (`PlayerProgress.mergeWith`) in `src/modules/progress/domain/` with no I/O or framework dependencies (C-05, NFR-03, ADR-0004). The client never duplicates server merge logic; it sends its local progress for a `gameId`, receives the merged state in `200 OK`, reconciles it locally through `IProgressModel` without regressing newer in-flight records, and clears its pending flag only when nothing local is better than the response (FR-12, FR-21; `hexablock-app` ADR-0009).
-- **Generic over `gameId`:** one endpoint (`PUT /api/v1/progress/sync`) and one use case (`SyncProgressUseCase`) serve all variants (C-22). `gameId` determines the progress mode (`ENDLESS` or `LEVELS`) through variant configuration, never through per-game controllers or tables.
+- **Generic over `gameId` and P-1 key-value `stats`:** one endpoint (`PUT /api/v1/progress/sync`) and one use case (`SyncProgressUseCase`) serve all variants (C-22). `gameId` determines the progress mode (`ENDLESS` or `LEVELS`) and allowed metric keys, bounds, and comparison order via the variant's catalog configuration (`VariantStatsConfig` / `games.stats_config`, decision P-1), never through per-game controllers, conditionals, or columns. Every submitted stat value is bounded to signed 32-bit integers (`0`–`2147483647`, `SubmittedStatsMap`, NFR-06c).
 - **Endless variants (`ENDLESS`: `hexa-lines`, `hexa-merge`):**
-  - Accepts `highScore` and `highScoreAt` as a required pair, or neither (pull-only sync to retrieve existing remote progress without overwriting). Rejects `levels` with `400 VALIDATION_ERROR`.
-  - Merge rule: keep the strictly higher `highScore`. On equal `highScore`, keep the earlier `highScoreAt` (matching `RANK-1`).
+  - Accepts `stats` (for example `{ "score": 4250 }`) and `achievedAt` as a required pair, or neither (pull-only sync to retrieve existing remote progress without overwriting, returning `stats: null` and `achievedAt: null` when no record exists yet). Rejects `levels` with `400 VALIDATION_ERROR`.
+  - Validates `stats` against the variant's `VariantStatsConfig` (`score` ≥ 0 for `hexa-lines` and `hexa-merge`; unknown keys are rejected with `400 VALIDATION_ERROR`).
+  - Merge rule: `GameResult.isBetterThan` keeps the better `stats` result under the variant's configured `RANK-1` order (`stats.score` DESC for `hexa-lines` and `hexa-merge`), breaking ties by earlier `achievedAt`.
 - **Level-based variants (`LEVELS`: `hexa-fit`, `hexa-sort`):**
-  - Accepts `levels`, an array of completed level records (presence implies completion; there is no `completed` boolean). Rejects `highScore` or `highScoreAt` with `400 VALIDATION_ERROR`.
-  - Validates that every `levelId` exists (`404 LEVEL_NOT_FOUND` if unknown) and belongs to `gameId` (`400 VALIDATION_ERROR` otherwise). Enforces variant metrics: `hexa-fit` requires `seconds` and forbids `score`; `hexa-sort` allows optional informative `score` (`SCORE-1`) and forbids `seconds`.
-  - Merge rule: take the set union of completed levels (never deletes a completed level). When a `levelId` exists on both sides, `LevelResult.isBetterThan` keeps the better record under **`RANK-1`**:
-    - `hexa-fit`: `stars` DESC, `moves` ASC, `seconds` ASC, `achievedAt` ASC.
-    - `hexa-sort`: `stars` DESC, `moves` ASC, `achievedAt` ASC (`score` does not alter leaderboard ranking per `SCORE-1`, and is preserved with the winning record).
-  - **Final tie-breaker for commutativity:** `LevelResult.isBetterThan` uses higher `score` as its final tie-breaker (matching D4) after `stars`, `moves`, `seconds`, and `achievedAt`, guaranteeing a strict total order even when two `hexa-sort` submissions tie on every `RANK-1` field but carry different `score` values.
+  - Accepts `levels`, an array of completed level records (`{ levelId, stats, achievedAt }`; presence implies completion, so there is no `completed` boolean). Rejects top-level `stats` or `achievedAt` with `400 VALIDATION_ERROR`.
+  - Validates that every `levelId` exists (`404 LEVEL_NOT_FOUND` if unknown) and belongs to `gameId` (`400 VALIDATION_ERROR` otherwise). Validates each item's `stats` map generically against `VariantStatsConfig` (decision P-1): `hexa-fit` requires `stars` (1–3), `moves` (≥ 1), and `seconds` (≥ 0) and forbids unknown keys such as `score`; `hexa-sort` requires `stars` (1–3) and `moves` (≥ 1), allows optional informative `score` (≥ 0, `SCORE-1`), and forbids unknown keys such as `seconds`.
+  - Merge rule: take the set union of completed levels (never deletes a completed level). When a `levelId` exists on both sides, `LevelResult.isBetterThan` keeps the better record under the variant's configured **`RANK-1`** order over `stats` plus earlier `achievedAt`:
+    - `hexa-fit`: `stats.stars` DESC, `stats.moves` ASC, `stats.seconds` ASC, `achievedAt` ASC.
+    - `hexa-sort`: `stats.stars` DESC, `stats.moves` ASC, `achievedAt` ASC (`stats.score` does not alter leaderboard ranking per `SCORE-1`, and is preserved with the winning record).
+  - **Final tie-breaker for commutativity:** `LevelResult.isBetterThan` applies the variant's configured `mergeTieBreakers` (for `hexa-sort`, `stats.score` DESC, matching D4) after `RANK-1` and `achievedAt`, guaranteeing a strict total order even when two submissions tie on every `RANK-1` stat and timestamp but carry different informative stat values.
 - **Commutativity and idempotency:** `PlayerProgress.mergeWith` satisfies `merge(A, B) = merge(B, A)` and `merge(A, A) = A`. Network retries, duplicate submissions, or out-of-order syncs from multiple devices never corrupt or duplicate progress.
 - **Leaderboard alignment:** global leaderboards for `LEVELS` variants (`GET /api/v1/leaderboards/{gameId}`, `RANK-3`) aggregate directly over each user's merged best per-level records (`RANK-2`), so totals are never stored redundantly and never drift out of sync with merged progress.
 
 ### 3. Client achievement timestamps and future-date rejection
 
-- Results carry the device's UTC timestamp (`highScoreAt`, `achievedAt`) recorded at the moment the player achieved the score or completed the level, so offline results keep their true achievement time for `RANK-1` and `RANK-3` tie-breaking.
-- The API validates every incoming `highScoreAt` and `achievedAt` in `PlayerProgress.fromSubmission` using `ClockSkewTolerance` against its own injected `Clock` port (never `Date.now()` directly in the domain, supporting deterministic tests per NFR-03/NFR-05).
+- Results carry the device's UTC timestamp (`achievedAt`, top-level for `ENDLESS` variants and per-item inside `levels[]` for `LEVELS` variants) recorded at the moment the player achieved the `stats` result, so offline results keep their true achievement time for `RANK-1` and `RANK-3` tie-breaking.
+- The API validates every incoming `achievedAt` in `PlayerProgress.fromSubmission` using `ClockSkewTolerance` against its own injected `Clock` port (never `Date.now()` directly in the domain, supporting deterministic tests per NFR-03/NFR-05).
 - Any timestamp more than **5 minutes (300 seconds)** ahead of server UTC time is rejected with `400 VALIDATION_ERROR` (`details` naming the offending field), and no part of the sync payload is persisted.
 
 ### 4. Incremental level delivery (`GET /api/v1/levels`)
@@ -80,7 +81,7 @@ This ADR defines the backend contract and domain rules for offline synchronizati
 
 ## Consequences
 
-- `PlayerProgress.mergeWith` in `src/modules/progress/domain/` becomes the single, unit-tested authority for progress conflict resolution, with dedicated tests verifying commutativity, idempotency, and `RANK-1` tie-breaks (including `LevelResult.isBetterThan` with `score` as final tie-breaker).
+- `PlayerProgress.mergeWith` in `src/modules/progress/domain/` becomes the single, unit-tested authority for progress conflict resolution, with dedicated tests verifying commutativity, idempotency, and `RANK-1` tie-breaks (including `GameResult.isBetterThan` and `LevelResult.isBetterThan` driven by `VariantStatsConfig` and configured `mergeTieBreakers`).
 - `PlayerProgress.fromSubmission` with `ClockSkewTolerance` is unit- and integration-tested separately for validating incoming submissions and rejecting future timestamps beyond 5 minutes (C-24a).
 - Both progress validation and `listLevels` (`syncedAt`) require an injected `Clock` port in layer 2 so all time-dependent behavior is deterministic in unit and integration tests (NFR-03).
 - `GET /api/v1/progress` remains available for read-only inspection, while `PUT /api/v1/progress/sync` is the standard write/reconciliation path for clients (including empty-payload pull syncs).

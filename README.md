@@ -7,6 +7,7 @@
 > Semester project — _Desarrollo de Software_, Universidad Católica Andrés Bello (UCAB), 2026-2.
 > Team: Valentina Maza · Ali Dahouk · Eduard Velasco — see [Team](#team).
 
+> **Project status:** Deployed at https://hexablock-api-200z.onrender.com/api/v1. Architecture documentation and diagrams are in progress.
 > **Project status:** design and contract baseline stage. Requirements, OpenAPI 3.1 contract, domain/data model (`docs/domain-model.md` and `docs/diagrams/er-diagram.png`), core ADRs (`Accepted`: ADR-0001 to ADR-0006, ADR-0009, ADR-0010; `Proposed`: ADR-0007, ADR-0008), and CI quality gates are in place; backend implementation starts with the NestJS scaffold (task 0001). Sections marked _TODO_ are filled as the implementation lands.
 
 ## Description
@@ -145,30 +146,42 @@ The backend is test-driven. Every test is named `should_<expected_result>_when_<
 - **Unit:** aggregates through their roots, and use cases with every port replaced by an in-memory fake. Tests check the saved state, not the calls.
 - **Integration:** use cases with the real repositories on PostgreSQL in memory (PGlite), created by the production migrations.
 - **Endpoints:** `supertest` against the running API, including the `gameId` filter, validation errors and authorization.
-- **Contract:** the examples of `docs/openapi.yaml`, and the client's Pact verified by the API.
+- *Contract:* `test/e2e/openapi-contract.e2e-spec.ts` validates every request, every response and every example against `docs/openapi.yaml`.
 
 The full rules are in [AGENTS.md §5](AGENTS.md#5-tests).
 
 ## Deployment
 
-The API and its database run on a public cloud host, reachable from the internet, for the delivery and the defense.
+The API runs as a single modular NestJS web service on **Render (Free Web Service, HTTPS enforced automatically)** connected to a decoupled **Neon (Free tier) managed PostgreSQL** database ([ADR-0007](docs/adr/0007-deployment-provider.md), C-28, C-29, C-31, NFR-06f).
 
-> TODO (deployment ADR): the provider, how a merge to `main` is deployed only after CI passes, how database migrations run, and the health-check URL.
+### Verified Render configuration
+
+| Setting             | Value                                                                      | Notes                                                                                                       |
+| ------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Runtime             | Node.js `>=22`                                                             | Native Node runtime (supports `argon2` native bindings)                                                     |
+| Branch              | `main`                                                                     | Direct Render auto-deploy on `main` (CI deploy gate follows in the deployment task)                         |
+| **Build Command**   | `npm ci --include=dev && npm run build`                                    | Installs dev dependencies for `nest build` and runs `postinstall` (`prisma generate`)                       |
+| **Start Command**   | `npx prisma migrate deploy && npm run db:seed && npm run start:prod`       | Applies SQL migrations, runs the idempotent seed (games, levels, initial `ADMIN`), and starts `dist/main`   |
+| **Health Check Path** | `/api/v1/health/ready`                                                   | Verifies HTTP startup and PostgreSQL connectivity (`SELECT 1`) on deploy                                    |
+
+- **Idempotent deploys:** `prisma migrate deploy` applies only pending SQL migrations without schema drift, and `npm run db:seed` upserts the 4 game variants, updates bundled levels only when a file carries a strictly greater `version` (never overwriting higher-version `ADMIN` updates), and creates the initial `ADMIN` account only if absent.
+- **Keep-alive vs. readiness (ADR-0007):** Render uses `/api/v1/health/ready` during rollout to verify database connectivity. External uptime/keep-alive monitors should ping `GET /api/v1/health` (no SQL query) so the Render instance stays warm without consuming Neon database compute hours.
 
 ### Environment variables
 
-Values live in the host's secret settings and, for local work, in a `.env` created from `.env.example`. Real values are never committed.
+Configure every variable below in Render's **Environment** dashboard (never commit real secrets to Git, NFR-06e). For local development, copy `.env.example` to `.env` and fill in local values.
 
-| Variable         | Purpose                                                              | Required       |
-| ---------------- | -------------------------------------------------------------------- | -------------- |
-| `DATABASE_URL`   | PostgreSQL connection string for Prisma runtime queries              | Yes            |
-| `DIRECT_URL`     | Direct (non-pooled) PostgreSQL connection string for migrations      | Yes (migrate)  |
-| `ADMIN_EMAIL`    | Email for the initial seeded `ADMIN` account                         | Yes (seed)     |
-| `ADMIN_USERNAME` | Public username for the initial seeded `ADMIN` account               | Yes (seed)     |
-| `ADMIN_PASSWORD` | Password for the initial seeded `ADMIN` account (12–128 chars)       | Yes (seed)     |
-| `JWT_SECRET`     | Secret that signs the JWTs                                           | Yes (auth)     |
-| `PORT`           | HTTP port the server listens on (default: `3000`)                    | No             |
-| `NODE_ENV`       | Runtime environment (`development`, `production`, `test`)            | No             |
+| Variable         | Purpose                                                                              | Required      | Example / format (no real secrets)                                         |
+| ---------------- | ------------------------------------------------------------------------------------ | ------------- | -------------------------------------------------------------------------- |
+| `NODE_ENV`       | Runtime environment (`development`, `production`, `test`)                            | Yes (prod)    | `production`                                                               |
+| `PORT`           | HTTP port the server listens on (injected automatically by Render; local default 3000) | Yes (prod)  | `10000` (local default: `3000`)                                            |
+| `DATABASE_URL`   | Pooled PostgreSQL TLS connection string for Prisma runtime queries                   | Yes           | `postgresql://<user>:<pass>@<pooler-host>/<db>?sslmode=require`            |
+| `DIRECT_URL`     | Direct (non-pooled) PostgreSQL TLS connection string for `prisma migrate deploy`     | Yes           | `postgresql://<user>:<pass>@<direct-host>/<db>?sslmode=require`            |
+| `JWT_SECRET`     | High-entropy HMAC secret signing Bearer JWTs (min. 32 random bytes)                  | Yes           | `<generated-256-bit-random-secret>`                                        |
+| `JWT_EXPIRES_IN` | Bearer JWT lifetime in seconds (default: `604800` = 7 days)                          | Yes (prod)    | `604800`                                                                   |
+| `ADMIN_EMAIL`    | Email for the initial seeded `ADMIN` account (ADR-0006)                              | Yes (seed)    | `admin@example.com`                                                        |
+| `ADMIN_USERNAME` | Public display username (`^[A-Za-z0-9_]{3,30}$`) for the initial `ADMIN` account     | Yes (seed)    | `hexablock_admin`                                                          |
+| `ADMIN_PASSWORD` | Password for the initial `ADMIN` account (12–128 characters, NFR-06b)                | Yes (seed)    | `<generated-passphrase-12-to-128-chars>`                                   |
 
 ## AI Usage Documentation
 
