@@ -22,8 +22,8 @@ import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { renderDiagram } from './uml.mjs';
-import { layoutDiagram, linesThroughBoxes, linesThroughDecorations, linesAlongBorders, labelCollisions, linesThroughTitles } from './layout.mjs';
-import { layersFigure, renderFigureSvg, overlappingChips, chipsOutsideRing, linesThroughChips } from './figures.mjs';
+import { layoutDiagram, linesThroughBoxes, linesThroughDecorations, linesAlongBorders, labelCollisions, linesThroughTitles, shortEnds, sharedEnds, labelsFarFromEnd } from './layout.mjs';
+import { layersFigure, renderFigureSvg, overlappingChips, chipsOutsideRing, linesThroughChips, titlesOnRing } from './figures.mjs';
 import { drawioFile, classDiagramPage, figurePage } from './drawio.mjs';
 import { umlViolations, classify } from './rules.mjs';
 
@@ -99,6 +99,9 @@ export async function generate(model, { template, elkSource, modules, elk } = {}
   files.set(`${DIAGRAMS.class.base}.drawio`, drawioFile([classDiagramPage(scene, { title: DIAGRAMS.class.title })]));
   for (const x of linesThroughBoxes(scene)) errors.push(`[line-through-box] the line ${x.edge} crosses the box of ${x.box}`);
   for (const x of linesThroughDecorations(scene)) errors.push(`[line-through-box] the line ${x.edge} crosses the ${x.box}`);
+  for (const x of shortEnds(scene)) errors.push(`[short-line-end] the line ${x.edge} turns less than a marker before the box of ${x.box}`);
+  for (const x of sharedEnds(scene)) errors.push(`[shared-line-end] the lines ${x.edges.join(' and ')} end on one spot of the box of ${x.box}`);
+  for (const x of labelsFarFromEnd(scene)) errors.push(`[label-far-from-end] the label "${x.label}" of ${x.edge} lies far from the end it names`);
   for (const x of linesAlongBorders(scene)) errors.push(`[line-on-border] the line ${x.edge} ${x.what} the box of ${x.box}`);
   for (const x of linesThroughTitles(scene)) errors.push(`[line-through-title] the line ${x.edge} crosses the ${x.box}`);
   // A label on its opaque ground may hide a line that passes under it when no free place exists
@@ -113,6 +116,7 @@ export async function generate(model, { template, elkSource, modules, elk } = {}
   for (const o of overlappingChips(fig)) errors.push(`[layers-overlap] two boxes of the layers diagram overlap: ${o}`);
   for (const o of chipsOutsideRing(fig)) errors.push(`[layers-ring] a box of the layers diagram leaves its ring: ${o}`);
   for (const o of linesThroughChips(fig)) errors.push(`[layers-line-through-box] ${o}`);
+  for (const o of titlesOnRing(fig)) errors.push(`[layers-title-on-ring] the outer ring crosses the sector title ${o}`);
   const layersSvg = renderFigureSvg(fig);
   svgs.set(DIAGRAMS.layers.base, layersSvg);
   files.set(`${DIAGRAMS.layers.base}.svg`, `${layersSvg}\n`);

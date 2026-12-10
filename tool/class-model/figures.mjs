@@ -185,9 +185,9 @@ export function layersFigure(model, { title = 'Clean Architecture layers' } = {}
   const classes = model.classes.filter((c) => !c.stereotypes.includes('Error'));
   const items = [];
   const legendW = 760;
-  const cx = R.tests + 300;
+  const cx = R.tests + 360;
   const cy = R.tests + 170;
-  const width = Math.ceil(cx + R.tests + 300 + legendW);
+  const width = Math.ceil(cx + R.tests + 360 + legendW);
   const height = Math.ceil(cy + R.tests + 90);
   items.push({ type: 'text', x: 40, y: 58, text: title, size: 34, bold: true });
   items.push({ type: 'text', x: 40, y: 92, text: 'Generated from docs/diagrams/class-model.json. Each sector is a module; every dependency points to the center (the Dependency Rule).', size: 16, fill: '#555555' });
@@ -205,7 +205,9 @@ export function layersFigure(model, { title = 'Clean Architecture layers' } = {}
   for (const s of SECTORS) {
     const a = rad((s.from + s.to) / 2);
     const label = s.module === 'shared' ? 'src/shared' : `src/modules/${s.module}`;
-    items.push({ type: 'text', x: cx + (R.tests + 46) * Math.cos(a), y: cy + (R.tests + 46) * Math.sin(a) + 8, text: label, size: 24, bold: true, anchor: 'middle', fill: '#333333' });
+    // Far enough out that the whole title clears the ring: half its extent along the radius, plus a gap.
+    const reach = R.tests + 24 + Math.abs(Math.cos(a)) * (textWidth(label, 24, true) / 2) + Math.abs(Math.sin(a)) * 16;
+    items.push({ type: 'text', role: 'sector-title', x: cx + reach * Math.cos(a), y: cy + reach * Math.sin(a) + 8, text: label, size: 24, bold: true, anchor: 'middle', fill: '#333333' });
   }
 
   const of = (module, layer, filter = () => true) => classes.filter((c) => c.scope === module && c.layer === layer && filter(c));
@@ -282,7 +284,7 @@ export function layersFigure(model, { title = 'Clean Architecture layers' } = {}
     items.push({ type: 'chip', x: cx + radius * Math.cos(a) - w / 2, y: cy + radius * Math.sin(a) - h / 2, w, h, text: t, lines, size: FONT, bold: false, fill: '#FFFFFF', stroke: RING.tests.stroke, color: RING.tests.text, ring: 'tests' });
   });
   // The aspects: one note in the shared sector of the use cases.
-  items.push(...legend(cx + R.tests + 300, 150, legendW - 60));
+  items.push(...legend(cx + R.tests + 360, 150, legendW - 60));
   return { width, height, items };
 }
 
@@ -358,4 +360,18 @@ export function linesThroughChips(fig) {
   return out;
 }
 
-export function titlesOnRing() { return []; }
+/** The box of a text item, as the renderer writes it (anchor middle, baseline at y). */
+const textBox = (it) => {
+  const w = textWidth(it.text, it.size, it.bold);
+  return { x: it.x - w / 2, y: it.y - it.size, w, h: it.size * 1.25 };
+};
+
+/** Sector titles that the outer ring crosses: the title must lie wholly outside the tests ring. */
+export function titlesOnRing(fig) {
+  const ring = fig.items.find((it) => it.id === 'ring-tests');
+  return fig.items.filter((it) => it.role === 'sector-title').filter((it) => {
+    const b = textBox(it);
+    const nearest = Math.hypot(Math.min(Math.max(ring.cx, b.x), b.x + b.w) - ring.cx, Math.min(Math.max(ring.cy, b.y), b.y + b.h) - ring.cy);
+    return nearest < ring.r + 6;
+  }).map((it) => it.text);
+}

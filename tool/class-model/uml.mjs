@@ -366,7 +366,12 @@ export function renderRelation(r, points, labels, { id = '', source = '', target
   const key = colorKey(r.type, r);
   const color = RELATION_COLOR[key];
   const attrs = [`d="${d}"`, 'fill="none"', `stroke="${color}"`, `stroke-width="${r.type === 'bind' ? 1.6 : 1.1}"`];
-  if (k.dashed) attrs.push('stroke-dasharray="6 4"');
+  if (k.dashed) {
+    // The pattern starts at the target end, so lines that share the run into one target show
+    // one dash pattern there instead of two out of step (which reads as a solid line).
+    const length = points.slice(1).reduce((s, p, i) => s + Math.hypot(p.x - points[i].x, p.y - points[i].y), 0);
+    attrs.push('stroke-dasharray="6 4"', `stroke-dashoffset="${r2((10 - (length % 10)) % 10)}"`);
+  }
   if (k.end) attrs.push(`marker-end="url(#${prefix}-${k.end}-${key})"`);
   if (k.start) attrs.push(`marker-start="url(#${prefix}-${k.start}-${key})"`);
   const out = [`<g class="rel rel-${r.type}" data-id="${esc(id)}" data-source="${esc(source)}" data-target="${esc(target)}">`, `<path ${attrs.join(' ')}/>`];

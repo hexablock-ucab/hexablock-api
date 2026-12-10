@@ -454,9 +454,22 @@ function assemble({ classes, byName, measures, relations, pieces, bands, tracks,
     pts = attachEnd(pts, nodeOf.get(e.source), false);
     pts = attachEnd(pts, nodeOf.get(e.target), true);
     pts = simplify(removeJogs(simplify(pts)));
+    let fixed = false;
+    for (let min = END_MIN; min <= 96 && !fixed; min += 6) {
+      const cleared = simplify(clearEnds(pts, markerEnd(e.rel), min));
+      if (cleanRoute(cleared, nodes, e)) {
+        pts = cleared;
+        fixed = true;
+      }
+    }
+    if (!fixed) {
+      const side = sideEntry(pts, nodeOf.get(markerEnd(e.rel) === 'head' ? e.target : e.source), markerEnd(e.rel), (c) => cleanRoute(c, nodes, e));
+      if (side) pts = side;
+    }
     edges.push({ id: e.id, source: e.source, target: e.target, rel: e.rel, points: pts, labels });
   }
   const scene = { width, height, containers, nodes, edges };
+  spreadEnds(scene);
   placeLabels(scene);
   placeTitles(scene);
   return scene;
@@ -754,13 +767,13 @@ export function placeLabels(scene) {
       const path = fromEnd ? [...e.points].reverse() : e.points;
       const candidates = [];
       let walked = 0;
-      for (let i = 0; i < path.length - 1 && walked < 2000; i++) {
+      for (let i = 0; i < path.length - 1 && walked < LABEL_REACH - 30; i++) {
         const a = path[i];
         const b = path[i + 1];
         const len = Math.hypot(b.x - a.x, b.y - a.y);
         const vertical = Math.abs(a.x - b.x) < 0.01;
-        for (let t = i === 0 ? 16 : 0; t <= len; t += 10) {
-          if (walked + t > 2000) break;
+        for (let t = i === 0 ? 16 : 0; t <= len; t += 4) {
+          if (walked + t > LABEL_REACH - 30) break;
           const p = { x: a.x + ((b.x - a.x) * t) / len, y: a.y + ((b.y - a.y) * t) / len };
           if (vertical) {
             const y = b.y > a.y ? p.y : p.y - l.height;
@@ -846,8 +859,156 @@ export function linesThroughTitles(scene) {
   return out;
 }
 
-export function shortEnds() { return []; }
-export function clearEnds(points) { return points; }
-export function sharedEnds() { return []; }
-export function spreadEnds() {}
-export function labelsFarFromEnd() { return []; }
+/** The shortest last segment before a line end: a marker (triangle, arrowhead, diamond) and a clear run. */
+export const END_MIN = 24;
+
+/** The end of a line that carries a marker: the diamond at the whole for a composition or an aggregation, the head otherwise. */
+export const markerEnd = (rel) => (rel && (rel.type === 'composition' || rel.type === 'aggregation') ? 'tail' : 'head');
+
+const endPairs = (e) => (e.points.length < 2 ? [] : [[e.points[0], e.points[1], e.source, 'tail'], [e.points[e.points.length - 1], e.points[e.points.length - 2], e.target, 'head']]);
+
+/** Line ends whose last segment is shorter than END_MIN, so the turn before it reaches the marker. */
+export function shortEnds(scene) {
+  const out = [];
+  for (const e of scene.edges) {
+    if (e.points.length < 3) continue;
+    for (const [p, q, box, end] of endPairs(e)) if (end === markerEnd(e.rel) && Math.hypot(p.x - q.x, p.y - q.y) < END_MIN - 0.5) out.push({ edge: e.id, box, end });
+  }
+  return out;
+}
+
+/**
+ * Lengthens the end segments of an orthogonal line to END_MIN: the point before each end moves
+ * outward along the end segment, and the point before it follows on the same axis, so the line
+ * stays orthogonal and the end keeps its place and direction.
+ */
+export function clearEnds(points, end = 'head', min = END_MIN) {
+  const pts = points.map((p) => ({ ...p }));
+  if (pts.length < 4) return pts;
+  // p is the marker end, q the point before it, r the turn after q, s the point after r.
+  const step = end === 'head' ? -1 : 1;
+  const pi = end === 'head' ? pts.length - 1 : 0;
+  const [p, q, r, s] = [0, 1, 2, 3].map((k) => pts[pi + k * step]);
+  const len = Math.hypot(p.x - q.x, p.y - q.y);
+  if (len === 0 || len >= END_MIN) return pts;
+  const axis = Math.abs(p.x - q.x) < 0.01 ? 'y' : 'x';
+  const dir = Math.sign(q[axis] - p[axis]);
+  const to = p[axis] + dir * min;
+  // The run r → s must still go the same way after the move; when s is the other end (no
+  // marker there), a short stub of 4 units is enough to leave its box at a right angle.
+  const room = s === pts[pts.length - 1 - pi] ? 4 : 1;
+  if ((s[axis] - to) * dir < room) return pts;
+  q[axis] = to;
+  r[axis] = to;
+  return pts;
+}
+
+/** True when a route crosses no class box, template box or note, and runs along no border. */
+function cleanRoute(points, nodes, e) {
+  const mini = { nodes, edges: [{ ...e, points, labels: [] }] };
+  return !linesThroughBoxes(mini).length && !linesThroughDecorations(mini).length && !linesAlongBorders(mini).length;
+}
+
+/**
+ * When there is no room for the last segment above or below the box (two rows close together),
+ * the line enters the box from the side that faces it instead: the run before the turn goes on
+ * to the height of the side, then across to it.
+ */
+export function sideEntry(points, node, end, accept) {
+  if (!node || points.length < 4) return null;
+  const pts = end === 'head' ? points.map((p) => ({ ...p })) : points.map((p) => ({ ...p })).reverse();
+  const n = pts.length;
+  const [p, q, s] = [pts[n - 1], pts[n - 2], pts[n - 4]];
+  if (Math.abs(p.x - q.x) > 0.01 || Math.hypot(p.x - q.x, p.y - q.y) >= END_MIN) return null;
+  const b = boxOf(node);
+  const x = s.x >= b.x + b.w ? b.x + b.w : s.x <= b.x ? b.x : null;
+  if (x === null || Math.abs(s.x - x) < END_MIN) return null;
+  for (let y = b.y + b.h / 2; y > b.y + 6; y -= 8) {
+    for (const yy of [y, b.y + b.h - (y - b.y)]) {
+      const route = [...pts.slice(0, n - 3), { x: s.x, y: yy }, { x, y: yy }];
+      const out = simplify(end === 'head' ? route : route.reverse());
+      if (accept(out)) return out;
+    }
+  }
+  return null;
+}
+
+/** Pairs of line ends that meet one box closer than a marker apart, so their markers overlap. */
+export function sharedEnds(scene) {
+  const ends = scene.edges.flatMap((e) => endPairs(e).map(([p, q, box]) => ({ edge: e.id, p, q, box })));
+  const out = [];
+  for (let i = 0; i < ends.length; i++) {
+    for (let j = i + 1; j < ends.length; j++) {
+      const a = ends[i];
+      const b = ends[j];
+      if (a.box !== b.box || a.edge === b.edge) continue;
+      if (Math.abs(a.p.x - b.p.x) < MARKER + 3 && Math.abs(a.p.y - b.p.y) < MARKER + 3 && !(Math.abs(a.p.x - b.p.x) < 0.5 && Math.abs(a.p.y - b.p.y) < 0.5 && sameKind(scene, a.edge, b.edge))) out.push({ edges: [a.edge, b.edge], box: a.box });
+    }
+  }
+  return out;
+}
+
+// Two ends of the same kind of relation at one point share one marker on purpose (a merged entry).
+function sameKind(scene, a, b) {
+  const ra = scene.edges.find((e) => e.id === a).rel;
+  const rb = scene.edges.find((e) => e.id === b).rel;
+  return !!ra && !!rb && ra.type === rb.type && ra.target === rb.target;
+}
+
+/**
+ * Moves a line end aside along the side of its box when another end meets the box too close: the
+ * end and the point before it slide together, so the end segment stays at a right angle.
+ */
+export function spreadEnds(scene) {
+  const boxes = new Map(scene.nodes.map((n) => [n.id, boxOf(n)]));
+  const tried = new Set();
+  for (let round = 0; round < 60; round++) {
+    const clash = sharedEnds(scene).find((c) => !tried.has(c.edges.join()));
+    if (!clash) return;
+    tried.add(clash.edges.join());
+    for (const id of [clash.edges[1], clash.edges[0]]) {
+      const e = scene.edges.find((x) => x.id === id);
+      const atEnd = e.target === clash.box;
+      const pi = atEnd ? e.points.length - 1 : 0;
+      const qi = atEnd ? e.points.length - 2 : 1;
+      const p = e.points[pi];
+      const q = e.points[qi];
+      const r = boxes.get(clash.box);
+      const vertical = Math.abs(p.x - q.x) < 0.01;
+      const axis = vertical ? 'x' : 'y';
+      const lo = (vertical ? r.x : r.y) + 8;
+      const hi = (vertical ? r.x + r.w : r.y + r.h) - 8;
+      const ends = scene.edges.filter((x) => x !== e).flatMap((x) => [[x.points[0], x.source], [x.points[x.points.length - 1], x.target]]).filter(([, b]) => b === clash.box).map(([pt]) => pt);
+      const free = (v) => v >= lo && v <= hi && ends.every((o) => Math.abs(o[axis] - v) >= MARKER + 6 || Math.abs((vertical ? o.y : o.x) - (vertical ? p.y : p.x)) > 1);
+      let moved = false;
+      for (let d = MARKER + 6; d < 400 && !moved; d += 6) {
+        for (const v of [p[axis] + d, p[axis] - d]) {
+          if (moved || !free(v)) continue;
+          const pts = e.points.map((x) => ({ ...x }));
+          pts[pi][axis] = v;
+          pts[qi][axis] = v;
+          if (!cleanRoute(pts, scene.nodes, e)) continue;
+          e.points.splice(0, e.points.length, ...simplify(pts));
+          moved = true;
+        }
+      }
+      if (moved) break;
+    }
+  }
+}
+
+/** Role and multiplicity labels that lie farther than LABEL_REACH from the end they name. */
+export const LABEL_REACH = 140;
+export function labelsFarFromEnd(scene) {
+  const out = [];
+  for (const e of scene.edges) {
+    if (e.points.length < 2) continue;
+    for (const l of e.labels) {
+      const end = l.where === 'tail' ? e.points[0] : e.points[e.points.length - 1];
+      const x = Math.min(Math.max(end.x, l.x), l.x + l.width);
+      const y = Math.min(Math.max(end.y, l.y), l.y + l.height);
+      if (Math.hypot(end.x - x, end.y - y) > LABEL_REACH) out.push({ edge: e.id, label: l.text });
+    }
+  }
+  return out;
+}
