@@ -50,9 +50,12 @@ The Clean layers diagram keeps the four rings the assignment requires (§3.4); t
     | A line crosses a class box, its own included | `linesThroughBoxes` |
     | A line crosses a template box, a pattern note or the composition-root note | `linesThroughDecorations` |
     | A line runs along a box border, or meets its box at an angle other than 90° | `linesAlongBorders` |
+    | A line turns less than a marker's length before its triangle, arrowhead or diamond | `shortEnds` |
+    | Two lines of different relations end on one spot of a box, so their markers overlap | `sharedEnds` |
     | A line crosses the title of a band or of a module's container | `linesThroughTitles` |
     | A label touches a box, a note, a line end or another label, or floats away from its line | `labelCollisions` (a label that hides a line under its opaque ground, when no free place exists beside its own line, is a warning) |
-    | Two boxes of the layers diagram overlap; a box leaves its ring; an arrow crosses a box | `overlappingChips`, `chipsOutsideRing`, `linesThroughChips` |
+    | A role or «bind» label lies far from the end it names | `labelsFarFromEnd` |
+    | Two boxes of the layers diagram overlap; a box leaves its ring; an arrow crosses a box; the outer ring crosses a sector title | `overlappingChips`, `chipsOutsideRing`, `linesThroughChips`, `titlesOnRing` |
     | A public attribute (static ones included), `{readOnly}`, `?` or `[0..1]`, an interface with attributes | `rules.mjs`: `public-attribute`, `attribute-notation`, `interface-attribute` |
     | TypeScript syntax in a drawn type (`readonly`, `Readonly<…>`, `| null`, `| undefined`, `=>`, `{…}`) | `rules.mjs`: `typescript-syntax` |
     | A binding drawn as a realization; a generic used with concrete arguments without its `«bind»` | `rules.mjs`: `bind-as-realization`, `generic-without-bind` |

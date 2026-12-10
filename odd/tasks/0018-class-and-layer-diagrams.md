@@ -49,9 +49,9 @@ The API gets the two mandatory diagrams of assignment §4 (class diagram and Cle
 | Spec | Evidence | Verdict |
 |---|---|---|
 | S1 | `generate.test.mjs`: every class drawn, the composition-root note drawn, width over height between 0.75 and 1.6; `uml.test.mjs` | Pass |
-| S2 | `rules.test.mjs` (one test per rule, member-matched and stale contradictions); `generate.mjs --check` with `linesThroughBoxes`, `linesThroughDecorations`, `linesAlongBorders`, `linesThroughTitles` and `labelCollisions` | Pass |
+| S2 | `rules.test.mjs` (one test per rule, member-matched and stale contradictions); `generate.mjs --check` with `linesThroughBoxes`, `linesThroughDecorations`, `linesAlongBorders`, `linesThroughTitles`, `labelCollisions`, `shortEnds`, `sharedEnds` and `labelsFarFromEnd` | Pass |
 | S3 | `check-code.test.mjs` (one test per kind of difference, «bind» as heritage or use, types through `umlType`); `check-code.mjs` on `src/` | Pass |
-| S4 | `overlappingChips`, `chipsOutsideRing`, `linesThroughChips` = 0 | Pass |
+| S4 | `overlappingChips`, `chipsOutsideRing`, `linesThroughChips`, `titlesOnRing` = 0 | Pass |
 | S5 | `generate.mjs --check` compares SVG, draw.io, explorer and the PNG's source hash | Pass |
 
 ## Open questions
@@ -66,3 +66,5 @@ The API gets the two mandatory diagrams of assignment §4 (class diagram and Cle
 - 2026-12-09 — Group A: the notation fixes (A1, A2, A3, A7, A8, A9, A10, A11), new checks for lines on borders, through template boxes, notes and titles, and for labels (A4, A5, A6), the bands wrapped into rows (A17: 11 700 x 11 400 px instead of 19 000 x 9 000), and the layers diagram fixes with two new checks (A12 to A15). Group B: `docs/diagrams/README.md`. 48 tool tests pass.
 - 2026-12-10 — Valentina Maza (prompt textual, después de mergear #44 y #41): «3. #43 (feat/class-and-layer-diagrams): haz todo el punto 1 de "Next work" del estado en orden: merge de main, los dos fixes del tool con test en rojo primero, reconstruir el modelo (120 clases, 0 contradicciones), regenerar, check-code, tests del tool y del generador, revisar los PNG por partes a resolución completa, actualizar ODD 0018 y AI_USAGE.md (el prompt textual en español en el ODD y la traducción al inglés en AI_USAGE.md), responder el review de Eduard punto por punto en inglés y gh pr ready 43.» y «Detente y pregúntame antes del push de #43 y antes de publicar la respuesta al review.»
 - 2026-12-10 — Valentina Maza with Claude: `main` merged; the jog and destructured-parameter fixes redone with red tests; the model rebuilt from the code (120 classes, 93 records, 0 known contradictions: #44 fixed the rule contradictions of groups C and D; the `PlayerProgress` changes of #45 will update the model in that pull request); diagrams regenerated; `check-code.mjs`, `generate.mjs --check` and 52 tool tests pass; four label-over-line warnings remain.
+- 2026-12-10 — Una revisión por tiles encontró defectos que ningún check cubría. Valentina Maza (prompt textual), a la pregunta de si hacer push o arreglar primero: «Arreglar primero».
+- 2026-12-10 — Valentina Maza with Claude: new checks, each with a red test first: `shortEnds` (a line turns less than a marker before its box), `sharedEnds` (ends of different relations on one spot), `labelsFarFromEnd` and `titlesOnRing`; the router lengthens the last segment or enters from the side, spreads shared ends and keeps labels near their end; dashed lines that share a run start their pattern at the target. Eight labels still lie over another line (warnings).
