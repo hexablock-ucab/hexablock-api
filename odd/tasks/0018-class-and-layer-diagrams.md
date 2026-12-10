@@ -42,6 +42,7 @@ The API gets the two mandatory diagrams of assignment §4 (class diagram and Cle
 - [x] **T4** (S4) Layers figure from the model.
 - [x] **T5** (S5) Images reviewed by zones; README and `docs/diagrams/README.md`.
 - [x] **T6** CI, hook, scripts, `AGENTS.md`, notices, `log-ai-usage` entry.
+- [x] **T7** After #44: merge `main`, rebuild the model with the input ports and the shared level errors, regenerate and review the images by tiles.
 
 ## Verification
 
@@ -63,3 +64,5 @@ The API gets the two mandatory diagrams of assignment §4 (class diagram and Cle
 - 2026-12-09 — Valentina Maza with Claude: step 0 done, model and check written, diagrams generated and reviewed by zones.
 - 2026-12-09 — Eduard's review of the PR (request changes, groups A to D) and his prompt for it. Team decisions that prevail: the API keeps the tactical-DDD stereotypes `«AggregateRoot»`, `«Entity»`, `«ValueObject»` (C-32, ADR-0009; decision 19 belongs to the app); static constants are private like every attribute (decision 1, changed in PR #44); `knownContradictions` matches whole entries and fails on stale ones. Group D went into PR #44.
 - 2026-12-09 — Group A: the notation fixes (A1, A2, A3, A7, A8, A9, A10, A11), new checks for lines on borders, through template boxes, notes and titles, and for labels (A4, A5, A6), the bands wrapped into rows (A17: 11 700 x 11 400 px instead of 19 000 x 9 000), and the layers diagram fixes with two new checks (A12 to A15). Group B: `docs/diagrams/README.md`. 48 tool tests pass.
+- 2026-12-10 — Valentina Maza (prompt textual, después de mergear #44 y #41): «3. #43 (feat/class-and-layer-diagrams): haz todo el punto 1 de "Next work" del estado en orden: merge de main, los dos fixes del tool con test en rojo primero, reconstruir el modelo (120 clases, 0 contradicciones), regenerar, check-code, tests del tool y del generador, revisar los PNG por partes a resolución completa, actualizar ODD 0018 y AI_USAGE.md (el prompt textual en español en el ODD y la traducción al inglés en AI_USAGE.md), responder el review de Eduard punto por punto en inglés y gh pr ready 43.» y «Detente y pregúntame antes del push de #43 y antes de publicar la respuesta al review.»
+- 2026-12-10 — Valentina Maza with Claude: `main` merged; the jog and destructured-parameter fixes redone with red tests; the model rebuilt from the code (120 classes, 93 records, 0 known contradictions: #44 fixed the rule contradictions of groups C and D; the `PlayerProgress` changes of #45 will update the model in that pull request); diagrams regenerated; `check-code.mjs`, `generate.mjs --check` and 52 tool tests pass; four label-over-line warnings remain.
