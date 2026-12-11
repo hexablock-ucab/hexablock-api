@@ -53,6 +53,15 @@ jobs:
       - name: Level files
         run: node tool/check-levels.mjs
 
+      - name: Class model (diagrams up to date, UML rules)
+        run: node tool/class-model/generate.mjs --check
+
+      - name: Class model matches the code
+        run: node tool/class-model/check-code.mjs
+
+      - name: Class model tool tests
+        run: node --test "tool/class-model/*.test.mjs"
+
       - name: OpenAPI contract
         run: npm run check:openapi
 
