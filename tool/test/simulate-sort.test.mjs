@@ -1,12 +1,13 @@
 // Behavior tests for tool/simulate-sort.mjs: the tray draws what the client's SORT-8 generator
 // draws (the shared test vector of hexablock-app docs/domain-model.md §9), and every stored
-// Hexa Sort level can be won within its 3-star threshold by the greedy player.
+// Hexa Sort level can be won within its 3-star threshold by the greedy player, and the
+// stored thresholds are the ones the simulation suggests with the tray of three stacks (SORT-6).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { drawStack, mulberry32, play } from '../simulate-sort.mjs';
+import { TRAY_SLOTS, drawStack, mulberry32, play, refillTray, suggestThresholds } from '../simulate-sort.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const sortLevels = path.join(root, 'levels', 'hexa-sort');
@@ -45,4 +46,27 @@ test('should_win_within_the_3_star_threshold_when_the_greedy_player_plays_the_se
 
   assert.equal(files.length, 10);
   assert.deepEqual(losses, []);
+});
+
+test('should_offer_the_three_stacks_of_the_shared_test_vector_when_the_tray_is_refilled', () => {
+  const example = JSON.parse(readFileSync(path.join(root, 'docs', 'schemas', 'examples', 'hexa-sort-001.json'), 'utf8'));
+  const { tray } = example.payload;
+  const next = mulberry32(tray.seed);
+
+  const offered = refillTray(next, tray).map((stack) => stack.map((i) => tray.colors[i]));
+
+  assert.equal(TRAY_SLOTS, 3);
+  assert.deepEqual(offered, [['red'], ['cyan', 'red', 'red'], ['cyan', 'red']]);
+});
+
+test('should_suggest_the_stored_thresholds_when_the_simulation_runs_again', () => {
+  const levels = readdirSync(sortLevels)
+    .filter((f) => f.endsWith('.json'))
+    .map((file) => JSON.parse(readFileSync(path.join(sortLevels, file), 'utf8')));
+
+  const differences = levels
+    .map((level) => ({ id: level.levelId, stored: level.payload.moveThresholds, suggested: suggestThresholds(level).thresholds }))
+    .filter(({ stored, suggested }) => stored.join() !== suggested.join());
+
+  assert.deepEqual(differences, []);
 });
