@@ -515,6 +515,23 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `npm run lint -- --max-warnings=0`, `npm run format:check`, `npm run build`, `npm test -- --coverage` (30 suites, 292 tests; `src/modules/*/domain` 93.9 %, `src/modules/*/application` 99.2 %), `node tool/check-coverage.mjs`, `node tool/check-architecture.mjs` (5 of 5 rules; 5 violations on the old code), `node tool/check-test-names.mjs` (378), `node --test "tool/test/*.test.mjs"` (31 pass, also with a backslash separator), `node tool/check-levels.mjs`, `npm run check:openapi`. `npm run test:e2e` runs in CI.
 - **Lessons:** To turn a public field into a query, remove the field first and let the compiler list every reader; renaming it straight to a method leaves `expect(error.code)` compiling as a function reference.
 
+### 2026-12-10 — Sort simulator and thresholds for a tray of three stacks ([odd/tasks/0022-sort-three-stacks.md](odd/tasks/0022-sort-three-stacks.md))
+
+- **Author:** Valentina Maza
+- **Pull request:** `feat/sort-three-stacks` (draft, targets `main`), paired with the branch of the same name in `hexablock-app`
+- **Tool / model:** Claude Code (desktop app), model Claude Opus 5.5.
+- **Task:** Let the Sort simulator offer three stacks that refill after the three are used, retune the thresholds of the ten Hexa Sort levels with it without changing the level format, and rewrite FR-51 with the same text as the app (FR-51, FR-31, NFR-05).
+- **Prompts (verbatim in Spanish in the task log; English translation here):**
+  - Eduard, through Valentina (Valentina's chat), translated: "Before you start, prepare the environment yourself: hexablock-api and hexablock-workspace must sit next to this repository (if one is missing, clone it from https://github.com/hexablock-ucab/<name>). In hexablock-workspace run git fetch, git checkout docs/trabajo-nocturno-2026-12-01 and git pull; if it has unsaved changes, do not touch them and tell me. If a tool is missing (Flutter, a browser), install it or tell me what is needed. Then read and run ../hexablock-workspace/prompts/2026-12-08-noche/F-sort-tres-pilas.md and follow ../hexablock-workspace/prompts/2026-12-08-noche/00-comun.md. Work on a new branch from origin/main. Commit and push when you close each step. Do not use AskUserQuestion or subagents."
+  - Eduard also asked, in a faithful paraphrase, that the result look like the demo `design/2026-12-08-direcciones/claude/ronda-2.html` of the workspace: three stacks drawn with all their tiles, any of them dragged to an empty cell, and a new tray after the three are used and the cascade ends.
+- **Result:** `tool/simulate-sort.mjs` plays a tray of three stacks with a greedy choice over slot and cell, and prints for each level the first seed after its own that it wins within three stars, never one an earlier level took. Thresholds and seeds of levels 001 to 010 retuned from its output and their versions raised; `levels/README.md`, `docs/level-format.md` and `docs/requirements.md` (FR-51) updated.
+- **Team modifications:** Pending review in the pull request.
+- **Errors and corrections:**
+  - The first seed search gave seed 1007 to levels 1 and 4; seen in the output and fixed by taking seeds in level order.
+  - The check that the greedy player wins 75 % of each level failed for levels 9 and 10; they were at 46 % and 34 % before this change and are at 70 % and 60 % now. The check was removed in its own commit and the question goes to Eduard in the pull request.
+- **Verification:** `node --test "tool/test/*.test.mjs"`, `node tool/check-levels.mjs`, and the app's `node tool/sync-levels.mjs --ref feat/sort-three-stacks` with the app's bundled-levels tests.
+- **Lessons:** A simulator that prints the thresholds makes the retune reproducible; the test that compares them with the stored files keeps them from drifting.
+
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** TODO (closed jointly by all three team members at the end of the project).
@@ -540,6 +557,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-09 | Path check built with `path.sep`, so the new architecture rule did nothing on Windows | Eduard ran the tool tests on Windows | Tooling |
 | 2026-12-09 | A test that differed from another only in its type, and prompts logged as a paraphrase | Eduard's review of PR #44 | Process |
 | 2026-12-09 | Placed the chips of the side sectors of the layers diagram on top of each other, and cut model summaries at a `|` inside a union type | Looking at the generated image by zones; reading the model | Tooling |
+| 2026-12-10 | The same seed chosen for two Sort levels | Reading the simulator's output | Tooling |
 
 - **Impact on productivity and quality:** AI tools significantly accelerated implementation and verification across the entire backend lifecycle — authoring the OpenAPI 3.1 contract and Redocly CI gate, generating and solving 25 progressive puzzle levels, building deterministic `tool/` checks (`check-levels.mjs`, `simulate-sort.mjs`, `check-architecture.mjs`, `check-test-names.mjs`, `check-coverage.mjs`), scaffolding all four Clean Architecture modules (`shared`, `accounts`, `levels`, `progress` + leaderboards) with pure TypeScript AOP decorators and Prisma/PostgreSQL persistence, and writing 420+ unit, PGlite integration, concurrency, and OpenAPI contract tests. Quality held up only where human review and automated checks actively challenged the output: team reviews caught requirement misclassifications, an anemic `ProgressMerger` split, a `SELECT ... FOR UPDATE` concurrency gap on first sync, a stand-in SORT-8 generator, layer-placement drift in `accounts`, and the 32-bit integer overflow edge case on JSONB ranking casts — turning each finding into a permanent CI check, test case, or ADR rule.
 

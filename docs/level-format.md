@@ -68,7 +68,7 @@ One rotation step for `"hex"` maps `[q, r]` to `[-r, q + r]` (Red Blob Games, *H
 "payload": {
   "goal": 1,
   "tray": { "seed": 1001, "colors": ["red", "cyan", "green"], "stackSize": { "min": 1, "max": 4 } },
-  "moveThresholds": [16, 11]
+  "moveThresholds": [15, 10]
 }
 ```
 
@@ -93,7 +93,7 @@ Test vector, checked by `tool/test/simulate-sort.test.mjs` and by a test of the 
 |---|---|
 | seed 0, first five outputs | 1144304738, 1416247, 958946056, 627933444, 2007157716 (state after them: 567894473) |
 | seed 1001, first five outputs | 606341916, 1148489751, 477154826, 1429770400, 2821583145 (state after them: 567895474) |
-| the example above (seed 1001, colors red, cyan, green, sizes 1–4): first three stacks, bottom to top | [red] · [cyan, red, red] · [cyan, red] (state after them: 3599191430) |
+| the example above (seed 1001, colors red, cyan, green, sizes 1–4): first three stacks (the first tray of three, SORT-6), bottom to top | [red] · [cyan, red, red] · [cyan, red] (state after them: 3599191430) |
 
 `node tool/simulate-sort.mjs` plays every level with this tray and suggests its `moveThresholds` ([`levels/README.md`](../levels/README.md#hexa-sort)).
 
