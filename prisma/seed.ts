@@ -3,6 +3,13 @@ import argon2 from 'argon2';
 import { randomUUID } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import {
+  HexaFitLevelValidator,
+  HexaSortLevelValidator,
+  LevelDocument,
+  LevelDocumentObject,
+  LevelValidatorRegistry,
+} from '../src/modules/levels/domain';
 
 export interface StatRuleConfig {
   readonly required: boolean;
@@ -250,18 +257,26 @@ async function seedLevels(
   now: Date,
 ): Promise<{ readonly scanned: number; readonly written: number }> {
   const levels = loadLevelFiles(levelsDir);
+  const registry = new LevelValidatorRegistry([
+    new HexaFitLevelValidator(),
+    new HexaSortLevelValidator(),
+  ]);
   let written = 0;
 
   for (const level of levels) {
+    // The variant's validator computes the key that the database keeps unique (API-08).
+    const document = LevelDocument.create(level as unknown as LevelDocumentObject);
+    const uniquePayloadKey = registry.validatorFor(document.gameId).uniquePayloadKey(document);
     // Only overwrite a stored level when the file carries a strictly greater version (ADR-0004).
     const affected = await prisma.$executeRaw`
-      INSERT INTO "levels" ("level_id", "game_id", "number", "version", "definition", "updated_at")
-      VALUES (${level.levelId}, ${level.gameId}, ${level.number}, ${level.version}, ${JSON.stringify(level)}::jsonb, ${now})
+      INSERT INTO "levels" ("level_id", "game_id", "number", "version", "definition", "unique_payload_key", "updated_at")
+      VALUES (${level.levelId}, ${level.gameId}, ${level.number}, ${level.version}, ${JSON.stringify(level)}::jsonb, ${uniquePayloadKey}, ${now})
       ON CONFLICT ("level_id") DO UPDATE
       SET "game_id" = EXCLUDED."game_id",
           "number" = EXCLUDED."number",
           "version" = EXCLUDED."version",
           "definition" = EXCLUDED."definition",
+          "unique_payload_key" = EXCLUDED."unique_payload_key",
           "updated_at" = EXCLUDED."updated_at"
       WHERE "levels"."version" < EXCLUDED."version"
     `;

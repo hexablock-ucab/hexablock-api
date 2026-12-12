@@ -5,7 +5,6 @@ import {
   LevelDefinition,
   LevelDocument,
   LevelDocumentObject,
-  LevelValidationError,
   LevelValidatorRegistry,
 } from '../../domain';
 import { GameCatalogReader } from '../ports/game-catalog-reader';
@@ -34,22 +33,6 @@ export class CreateLevelUseCase implements ICreateLevelUseCase {
     const validator = this.validatorRegistry.validatorFor(document.gameId);
     const now = Timestamp.fromDate(this.clock.now());
     const level = LevelDefinition.create(document, validator, now);
-
-    const uniqueKey = validator.uniquePayloadKey(document);
-    if (uniqueKey !== null) {
-      const existingLevels = await this.levelRepository.findByGameId(document.gameId);
-      const duplicate = existingLevels.find(
-        (stored) => validator.uniquePayloadKey(stored.document) === uniqueKey,
-      );
-      if (duplicate) {
-        throw new LevelValidationError('Invalid level definition', [
-          {
-            field: 'payload',
-            issue: `Duplicate unique payload key (${uniqueKey}) already used by level ${duplicate.levelId.value}`,
-          },
-        ]);
-      }
-    }
 
     await this.levelRepository.create(level);
     return level.document.toPlainObject();

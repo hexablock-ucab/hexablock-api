@@ -33,6 +33,7 @@ export class LevelPersistenceMapper {
       number: LevelNumber.restore(row.number),
       version: LevelVersion.restore(row.version),
       document: LevelDocument.restore(row.definition as unknown as LevelDocumentObject),
+      uniquePayloadKey: row.uniquePayloadKey,
       updatedAt: Timestamp.fromDate(row.updatedAt),
     });
   }

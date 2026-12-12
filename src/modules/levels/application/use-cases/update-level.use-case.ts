@@ -35,24 +35,6 @@ export class UpdateLevelUseCase implements IUpdateLevelUseCase {
     const now = Timestamp.fromDate(this.clock.now());
     const revised = existing.revise(newDocument, validator, now);
 
-    const uniqueKey = validator.uniquePayloadKey(newDocument);
-    if (uniqueKey !== null) {
-      const existingLevels = await this.levelRepository.findByGameId(existing.gameId);
-      const duplicate = existingLevels.find(
-        (stored) =>
-          !stored.levelId.equals(targetLevelId) &&
-          validator.uniquePayloadKey(stored.document) === uniqueKey,
-      );
-      if (duplicate) {
-        throw new LevelValidationError('Invalid level definition', [
-          {
-            field: 'payload',
-            issue: `Duplicate unique payload key (${uniqueKey}) already used by level ${duplicate.levelId.value}`,
-          },
-        ]);
-      }
-    }
-
     await this.levelRepository.update(revised);
     return revised.document.toPlainObject();
   }
