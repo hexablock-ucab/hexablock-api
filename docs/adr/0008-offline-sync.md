@@ -1,9 +1,9 @@
 # ADR-0008: Offline play, server-side progress merge, and incremental level sync
 
-- **Status:** Proposed
-- **Date:** 2026-11-28
+- **Status:** Accepted
+- **Date:** 2026-12-11 (proposed 2026-11-28)
 - **Proposed by:** Ali Dahouk, Eduard Velasco
-- **Deciders:** Pending (Eduard Velasco, Ali Dahouk, Valentina Maza)
+- **Deciders:** Eduard Velasco, Ali Dahouk, Valentina Maza
 - **Requirements:** C-05, C-22, C-24, C-26, FR-04, FR-11, FR-12, FR-14, FR-15, FR-20, FR-21, FR-22, FR-23, FR-25, NFR-02, NFR-03, NFR-05, NFR-06
 
 ## Context
@@ -70,14 +70,14 @@ This ADR defines the backend contract and domain rules for offline synchronizati
 
 ## Alternatives considered
 
-| Option | Why not |
-|---|---|
-| Last-write-wins (replace server progress with client payload) | Playing offline on one device would overwrite higher scores or completed levels synced earlier from another device, violating FR-12 and FR-21. |
-| Duplicate merge logic in both client and API | Two implementations of `RANK-1` tie-breaking can diverge over time; keeping merge exclusively in the API's `PlayerProgress.mergeWith` preserves a single source of truth (ADR-0004). |
-| Server-assigned timestamps (`now()` on sync) instead of device timestamps | Offline records synced days later would receive the sync time instead of the achievement time, distorting `RANK-1` tie-breakers when a player reconnects. |
-| Strict `timestamp <= serverNow` with zero skew margin | Minor clock drift (seconds to a couple of minutes) on mobile phones would cause legitimate sync requests to fail with `400`. A 5-minute margin absorbs benign drift while blocking arbitrary future dates. |
-| Short-lived JWTs with refresh tokens | Adds token rotation, revocation state, and extra endpoints outside project scope; a 7-day JWT with clean `401` recovery that never loses local data fits offline-first play. |
-| Strict `updatedAt > updatedAfter` or client-clock cursor for level sync | Client clocks can drift ahead of the server and miss updates; strict `>` can skip levels modified within the same timestamp tick. Server-issued `syncedAt` with `>=` and `version` deduplication is gap-free. |
+| Option                                                                    | Why not                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Last-write-wins (replace server progress with client payload)             | Playing offline on one device would overwrite higher scores or completed levels synced earlier from another device, violating FR-12 and FR-21.                                                                |
+| Duplicate merge logic in both client and API                              | Two implementations of `RANK-1` tie-breaking can diverge over time; keeping merge exclusively in the API's `PlayerProgress.mergeWith` preserves a single source of truth (ADR-0004).                          |
+| Server-assigned timestamps (`now()` on sync) instead of device timestamps | Offline records synced days later would receive the sync time instead of the achievement time, distorting `RANK-1` tie-breakers when a player reconnects.                                                     |
+| Strict `timestamp <= serverNow` with zero skew margin                     | Minor clock drift (seconds to a couple of minutes) on mobile phones would cause legitimate sync requests to fail with `400`. A 5-minute margin absorbs benign drift while blocking arbitrary future dates.    |
+| Short-lived JWTs with refresh tokens                                      | Adds token rotation, revocation state, and extra endpoints outside project scope; a 7-day JWT with clean `401` recovery that never loses local data fits offline-first play.                                  |
+| Strict `updatedAt > updatedAfter` or client-clock cursor for level sync   | Client clocks can drift ahead of the server and miss updates; strict `>` can skip levels modified within the same timestamp tick. Server-issued `syncedAt` with `>=` and `version` deduplication is gap-free. |
 
 ## Consequences
 
@@ -88,6 +88,29 @@ This ADR defines the backend contract and domain rules for offline synchronizati
 - Clients must treat `data.syncedAt` as an opaque server cursor and must never synthesize `updatedAfter` from the device clock.
 - Contract tests against `docs/openapi.yaml` (C-26) verify the request/response examples for `PUT /api/v1/progress/sync`, `GET /api/v1/levels`, `400 VALIDATION_ERROR` on future timestamps, and `401 UNAUTHORIZED`.
 
+## Where it is implemented
+
+| Decision                                                                | Code                                                                                                                                 | Verified by                                                                   |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| One endpoint and one use case for every variant                         | `SyncProgressUseCase` (`src/modules/progress/application/use-cases/`) and `ProgressController`                                       | `test/e2e/progress.e2e-spec.ts` for the four variants                         |
+| The merge lives in the aggregate and is idempotent and commutative      | `PlayerProgress.mergeWith` (`src/modules/progress/domain/player-progress.ts`)                                                        | `test/unit/progress/player-progress.spec.ts`                                  |
+| One merge at a time per user and variant                                | `PrismaProgressRepository.syncWithLock`, a `pg_advisory_xact_lock` inside the transaction                                            | `test/e2e/progress-concurrency.e2e-spec.ts` on a real PostgreSQL in CI        |
+| Device timestamps, 5 minutes of tolerance                               | `ClockSkewTolerance` and `PlayerProgress.fromSubmission`, with the `Clock` port                                                      | `test/unit/progress/` and the `400` case of the e2e suite                     |
+| Statistics validated by the variant's configuration, at most 2147483647 | `VariantStatsConfig.validateStats` (`src/shared/domain/variant-stats-config.ts`)                                                     | `test/unit/shared/value-objects.spec.ts` and the `400` cases of the e2e suite |
+| Incremental level delivery with a server cursor                         | `ListLevelsUseCase` (`syncedAt`) and `PrismaLevelRepository.findAll` (`updatedAt >= updatedAfter`, ordered by `gameId` and `number`) | `test/e2e/levels.e2e-spec.ts`                                                 |
+| JWT of 7 days, no refresh token, `401` without a session                | `JwtTokenIssuer`, `JwtAuthGuard`, `DEFAULT_JWT_EXPIRES_IN_SECONDS`                                                                   | `test/e2e/accounts.e2e-spec.ts`                                               |
+| The contract examples hold                                              | `docs/openapi.yaml`                                                                                                                  | `test/e2e/openapi-contract.e2e-spec.ts`                                       |
+
+## History of the decision
+
+Each line is a change of course after the proposal; the text above describes the final state.
+
+- **2026-11-28 — proposed** ([#26](https://github.com/hexablock-ucab/hexablock-api/pull/26)): the result had fixed fields per variant (`highScore` and `highScoreAt`, then `stars`, `moves` and `seconds` per level).
+- **2026-12-03 — generic statistics** ([#33](https://github.com/hexablock-ucab/hexablock-api/pull/33); this text was aligned in [#41](https://github.com/hexablock-ucab/hexablock-api/pull/41)): the result became a map of statistic keys to integers, described by `VariantStatsConfig`, so a variant needs no new column or schema.
+- **2026-12-08 — integer limit** ([#38](https://github.com/hexablock-ucab/hexablock-api/pull/38)): the review found that a statistic above 2147483647 broke the ranking casts, so every submitted value is limited to a signed 32-bit integer.
+- **2026-12-09 — submission as a domain type** ([#45](https://github.com/hexablock-ucab/hexablock-api/pull/45)): the use case translates the request into `ProgressSubmission` (read only, endless or levels) and the aggregate decides whether it fits the variant's mode, instead of three flags that described the HTTP body. `GET /progress` without `gameId` now loads whole aggregates.
+- **2026-12-11 — accepted**, after the whole decision was implemented and verified in the table above.
+
 ## References
 
 - `docs/openapi.yaml` — REST API contract (D5): `/auth/*`, `/progress`, `/progress/sync`, `/levels`, `/leaderboards/*`.
@@ -95,4 +118,4 @@ This ADR defines the backend contract and domain rules for offline synchronizati
 - `docs/adr/0006-admin-only-level-changes.md` — public level reads and ADMIN-only level writes.
 - `hexablock-app` `docs/adr/0009-offline-sync.md` — paired client ADR (local storage, sync triggers, `LevelBuilder` fault isolation, and `401` handling).
 - `docs/level-format.md` and `docs/schemas/level.schema.json` — canonical level document format and `version` rules.
-- Martin, *Clean Architecture* (2017), chapter 20 (Entities) and chapter 22 (The Clean Architecture).
+- Martin, _Clean Architecture_ (2017), chapter 20 (Entities) and chapter 22 (The Clean Architecture).

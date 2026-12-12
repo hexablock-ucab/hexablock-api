@@ -33,14 +33,16 @@ model User {
 }
 
 model Level {
-  levelId       String          @id @map("level_id") @db.VarChar(64)
-  gameId        String          @map("game_id") @db.VarChar(32)
-  number        Int
-  version       Int
-  definition    Json            @db.JsonB
-  updatedAt     DateTime        @map("updated_at") @db.Timestamptz(3)
-  game          Game            @relation(fields: [gameId], references: [gameId], onDelete: Restrict, onUpdate: Restrict)
-  levelProgress LevelProgress[]
+  levelId          String          @id @map("level_id") @db.VarChar(64)
+  gameId           String          @map("game_id") @db.VarChar(32)
+  number           Int
+  version          Int
+  definition       Json            @db.JsonB
+  // Computed by the level validator of the variant; a partial unique index (game_id, key) outside this DSL keeps it unique.
+  uniquePayloadKey String?         @map("unique_payload_key") @db.VarChar(64)
+  updatedAt        DateTime        @map("updated_at") @db.Timestamptz(3)
+  game             Game            @relation(fields: [gameId], references: [gameId], onDelete: Restrict, onUpdate: Restrict)
+  levelProgress    LevelProgress[]
 
   @@unique([gameId, number], map: "levels_game_id_number_key")
   @@index([gameId, updatedAt], map: "levels_game_id_updated_at_idx")

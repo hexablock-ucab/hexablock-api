@@ -1,8 +1,21 @@
 import { Prisma, PrismaClient } from '@prisma/client';
-import argon2 from 'argon2';
-import { randomUUID } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import {
+  HexaFitLevelValidator,
+  HexaSortLevelValidator,
+  LevelDocument,
+  LevelDocumentObject,
+  LevelValidatorRegistry,
+} from '../src/modules/levels/domain';
+import { AccountValidationError } from '../src/modules/accounts/domain/account-errors';
+import { Email } from '../src/modules/accounts/domain/email';
+import { PlainPassword } from '../src/modules/accounts/domain/plain-password';
+import { UserAccount } from '../src/modules/accounts/domain/user-account';
+import { Username } from '../src/modules/accounts/domain/username';
+import { Argon2PasswordHasher } from '../src/modules/accounts/frameworks/security/argon2-password-hasher';
+import { UuidIdGenerator } from '../src/modules/accounts/frameworks/security/uuid-id-generator';
+import { PrismaUserRepository } from '../src/modules/accounts/interface-adapters/repositories/prisma-user.repository';
 
 export interface StatRuleConfig {
   readonly required: boolean;
@@ -49,10 +62,6 @@ export interface SeedSummary {
   readonly levelsWritten: number;
   readonly adminCreated: boolean;
 }
-
-const USERNAME_PATTERN = /^[A-Za-z0-9_]{3,30}$/;
-const MIN_PASSWORD_LENGTH = 12;
-const MAX_PASSWORD_LENGTH = 128;
 
 export const GAME_CATALOG_SEED: readonly GameSeedEntry[] = [
   {
@@ -127,28 +136,16 @@ export const GAME_CATALOG_SEED: readonly GameSeedEntry[] = [
   },
 ];
 
-function isValidEmail(email: string): boolean {
-  if (email.length === 0 || email.length > 254) {
-    return false;
-  }
-  const parts = email.split('@');
-  return parts.length === 2 && parts[0].length > 0 && parts[1].length > 0;
+interface AdminSeedConfig {
+  readonly email: Email;
+  readonly username: Username;
+  readonly password: PlainPassword;
 }
 
-function readAdminSeedConfig(env: NodeJS.ProcessEnv): {
-  readonly email: string;
-  readonly username: string;
-  readonly password: string;
-} {
-  const missing: string[] = [];
-  const rawEmail = env.ADMIN_EMAIL?.trim();
-  const rawUsername = env.ADMIN_USERNAME?.trim();
-  const rawPassword = env.ADMIN_PASSWORD;
-
-  if (!rawEmail) missing.push('ADMIN_EMAIL');
-  if (!rawUsername) missing.push('ADMIN_USERNAME');
-  if (!rawPassword) missing.push('ADMIN_PASSWORD');
-
+/** Builds the admin credentials with the value objects of `accounts`, so the seed and the API share their rules. */
+function readAdminSeedConfig(env: NodeJS.ProcessEnv): AdminSeedConfig {
+  const variables = ['ADMIN_EMAIL', 'ADMIN_USERNAME', 'ADMIN_PASSWORD'] as const;
+  const missing = variables.filter((name) => !env[name]?.trim());
   if (missing.length > 0) {
     throw new Error(
       `Missing required admin seed environment variable(s): ${missing.join(', ')}. ` +
@@ -156,22 +153,34 @@ function readAdminSeedConfig(env: NodeJS.ProcessEnv): {
     );
   }
 
-  const email = (rawEmail as string).toLowerCase();
-  const username = rawUsername as string;
-  const password = rawPassword as string;
+  const problems: string[] = [];
+  const build = <T>(name: (typeof variables)[number], create: () => T): T | undefined => {
+    try {
+      return create();
+    } catch (error: unknown) {
+      const reason =
+        error instanceof AccountValidationError
+          ? error
+              .details()
+              .map((detail) => detail.issue)
+              .join('; ')
+          : String(error);
+      problems.push(`${name}: ${reason}`);
+      return undefined;
+    }
+  };
+  // The password is not trimmed: it is the secret exactly as configured.
+  const email = build('ADMIN_EMAIL', () => Email.create(env.ADMIN_EMAIL as string));
+  const username = build('ADMIN_USERNAME', () =>
+    Username.create((env.ADMIN_USERNAME as string).trim()),
+  );
+  const password = build('ADMIN_PASSWORD', () =>
+    PlainPassword.create(env.ADMIN_PASSWORD as string),
+  );
 
-  if (!isValidEmail(email)) {
-    throw new Error('ADMIN_EMAIL must be a valid email address (at most 254 characters).');
+  if (problems.length > 0 || !email || !username || !password) {
+    throw new Error(`Invalid admin seed environment variable(s): ${problems.join(' | ')}`);
   }
-  if (!USERNAME_PATTERN.test(username)) {
-    throw new Error('ADMIN_USERNAME must match ^[A-Za-z0-9_]{3,30}$.');
-  }
-  if (password.length < MIN_PASSWORD_LENGTH || password.length > MAX_PASSWORD_LENGTH) {
-    throw new Error(
-      `ADMIN_PASSWORD must be between ${MIN_PASSWORD_LENGTH} and ${MAX_PASSWORD_LENGTH} characters (NFR-06b).`,
-    );
-  }
-
   return { email, username, password };
 }
 
@@ -250,18 +259,26 @@ async function seedLevels(
   now: Date,
 ): Promise<{ readonly scanned: number; readonly written: number }> {
   const levels = loadLevelFiles(levelsDir);
+  const registry = new LevelValidatorRegistry([
+    new HexaFitLevelValidator(),
+    new HexaSortLevelValidator(),
+  ]);
   let written = 0;
 
   for (const level of levels) {
+    // The variant's validator computes the key that the database keeps unique (API-08).
+    const document = LevelDocument.create(level as unknown as LevelDocumentObject);
+    const uniquePayloadKey = registry.validatorFor(document.gameId).uniquePayloadKey(document);
     // Only overwrite a stored level when the file carries a strictly greater version (ADR-0004).
     const affected = await prisma.$executeRaw`
-      INSERT INTO "levels" ("level_id", "game_id", "number", "version", "definition", "updated_at")
-      VALUES (${level.levelId}, ${level.gameId}, ${level.number}, ${level.version}, ${JSON.stringify(level)}::jsonb, ${now})
+      INSERT INTO "levels" ("level_id", "game_id", "number", "version", "definition", "unique_payload_key", "updated_at")
+      VALUES (${level.levelId}, ${level.gameId}, ${level.number}, ${level.version}, ${JSON.stringify(level)}::jsonb, ${uniquePayloadKey}, ${now})
       ON CONFLICT ("level_id") DO UPDATE
       SET "game_id" = EXCLUDED."game_id",
           "number" = EXCLUDED."number",
           "version" = EXCLUDED."version",
           "definition" = EXCLUDED."definition",
+          "unique_payload_key" = EXCLUDED."unique_payload_key",
           "updated_at" = EXCLUDED."updated_at"
       WHERE "levels"."version" < EXCLUDED."version"
     `;
@@ -277,29 +294,23 @@ async function seedAdminUser(
   now: Date,
 ): Promise<boolean> {
   const admin = readAdminSeedConfig(env);
-  const existing = await prisma.user.findUnique({
-    where: { email: admin.email },
-    select: { userId: true },
-  });
+  const users = new PrismaUserRepository(prisma);
 
-  if (existing) {
+  // An existing admin is never touched, so the seed can run on every deploy and keeps the password.
+  if (await users.existsByEmail(admin.email)) {
     return false;
   }
 
-  const passwordHash = await argon2.hash(admin.password, {
-    type: argon2.argon2id,
-  });
-
-  await prisma.user.create({
-    data: {
-      userId: randomUUID(),
+  const passwordHash = await new Argon2PasswordHasher().hash(admin.password);
+  await users.save(
+    UserAccount.createAdmin({
+      userId: new UuidIdGenerator().nextUserId(),
       email: admin.email,
       username: admin.username,
       passwordHash,
-      role: 'ADMIN',
-      createdAt: now,
-    },
-  });
+      now,
+    }),
+  );
 
   return true;
 }

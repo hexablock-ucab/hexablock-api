@@ -1,12 +1,13 @@
 import { Module } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { decorateUseCase } from '../../../shared/application/decorators';
 import { Clock } from '../../../shared/application/ports/clock';
-import { ServiceUnavailableError } from '../../../shared/application/ports/database-health-check';
 import { UseCaseLogger } from '../../../shared/application/ports/use-case-logger';
-import { DomainError } from '../../../shared/domain';
 import { PrismaService } from '../../../shared/frameworks/database/prisma.service';
 import { SharedModule } from '../../../shared/frameworks/shared.module';
+import {
+  isTransientDatabaseError,
+  translateDatabaseError,
+} from '../../../shared/interface-adapters/database/prisma-error-policy';
 import { CLOCK, USE_CASE_LOGGER } from '../../../shared/interface-adapters/tokens';
 import { AccountsModule } from '../../accounts/frameworks';
 import {
@@ -15,6 +16,7 @@ import {
   FindGamesOfLevelsUseCase,
   FindLevelIdsOfGameUseCase,
   GameCatalogReader,
+  LevelDocumentChecker,
   LevelRepository,
   ListLevelsUseCase,
   UpdateLevelUseCase,
@@ -27,6 +29,7 @@ import {
 } from '../application';
 import { HexaFitLevelValidator, HexaSortLevelValidator, LevelValidatorRegistry } from '../domain';
 import { LevelsController } from '../interface-adapters/controllers/levels.controller';
+import { LevelDocumentSchema } from '../interface-adapters/validation/level-document-schema';
 import { PrismaGameCatalogReader } from '../interface-adapters/repositories/prisma-game-catalog-reader';
 import { PrismaLevelRepository } from '../interface-adapters/repositories/prisma-level-repository';
 import {
@@ -35,30 +38,12 @@ import {
   FIND_GAMES_OF_LEVELS_USE_CASE,
   FIND_LEVEL_IDS_OF_GAME_USE_CASE,
   GAME_CATALOG_READER,
+  LEVEL_DOCUMENT_CHECKER,
   LEVEL_REPOSITORY,
   LEVEL_VALIDATOR_REGISTRY,
   LIST_LEVELS_USE_CASE,
   UPDATE_LEVEL_USE_CASE,
 } from '../interface-adapters/tokens';
-
-const TRANSIENT_PRISMA_CODES = new Set(['P1001', 'P1002', 'P1008', 'P1017', 'P2034']);
-
-function isTransientDatabaseError(error: unknown): boolean {
-  if (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    TRANSIENT_PRISMA_CODES.has(error.code)
-  ) {
-    return true;
-  }
-  return error instanceof Prisma.PrismaClientInitializationError;
-}
-
-function translateDatabaseError(error: unknown): DomainError | null {
-  if (isTransientDatabaseError(error)) {
-    return new ServiceUnavailableError();
-  }
-  return null;
-}
 
 @Module({
   imports: [SharedModule, AccountsModule],
@@ -78,6 +63,10 @@ function translateDatabaseError(error: unknown): DomainError | null {
       provide: LEVEL_VALIDATOR_REGISTRY,
       useFactory: () =>
         new LevelValidatorRegistry([new HexaFitLevelValidator(), new HexaSortLevelValidator()]),
+    },
+    {
+      provide: LEVEL_DOCUMENT_CHECKER,
+      useFactory: (): LevelDocumentChecker => new LevelDocumentSchema(),
     },
     {
       provide: LIST_LEVELS_USE_CASE,
@@ -109,11 +98,18 @@ function translateDatabaseError(error: unknown): DomainError | null {
         gameCatalogReader: GameCatalogReader,
         levelRepository: LevelRepository,
         validatorRegistry: LevelValidatorRegistry,
+        documentChecker: LevelDocumentChecker,
         clock: Clock,
         logger: UseCaseLogger,
       ): ICreateLevelUseCase =>
         decorateUseCase(
-          new CreateLevelUseCase(gameCatalogReader, levelRepository, validatorRegistry, clock),
+          new CreateLevelUseCase(
+            gameCatalogReader,
+            levelRepository,
+            validatorRegistry,
+            documentChecker,
+            clock,
+          ),
           {
             useCaseName: 'CreateLevelUseCase',
             logger,
@@ -134,6 +130,7 @@ function translateDatabaseError(error: unknown): DomainError | null {
         GAME_CATALOG_READER,
         LEVEL_REPOSITORY,
         LEVEL_VALIDATOR_REGISTRY,
+        LEVEL_DOCUMENT_CHECKER,
         CLOCK,
         USE_CASE_LOGGER,
       ],
@@ -143,26 +140,36 @@ function translateDatabaseError(error: unknown): DomainError | null {
       useFactory: (
         levelRepository: LevelRepository,
         validatorRegistry: LevelValidatorRegistry,
+        documentChecker: LevelDocumentChecker,
         clock: Clock,
         logger: UseCaseLogger,
       ): IUpdateLevelUseCase =>
-        decorateUseCase(new UpdateLevelUseCase(levelRepository, validatorRegistry, clock), {
-          useCaseName: 'UpdateLevelUseCase',
-          logger,
-          clock,
-          authorization: { allowedRoles: ['ADMIN'] },
-          resilience: {
-            maxAttempts: 1,
-            translateError: translateDatabaseError,
+        decorateUseCase(
+          new UpdateLevelUseCase(levelRepository, validatorRegistry, documentChecker, clock),
+          {
+            useCaseName: 'UpdateLevelUseCase',
+            logger,
+            clock,
+            authorization: { allowedRoles: ['ADMIN'] },
+            resilience: {
+              maxAttempts: 1,
+              translateError: translateDatabaseError,
+            },
+            extractMetadata: (input) => ({
+              levelId: input.levelId,
+              // Logging runs before authorization, so the actor may still be missing.
+              actorId: input.actor?.userId,
+              actorRole: input.actor?.role,
+            }),
           },
-          extractMetadata: (input) => ({
-            levelId: input.levelId,
-            // Logging runs before authorization, so the actor may still be missing.
-            actorId: input.actor?.userId,
-            actorRole: input.actor?.role,
-          }),
-        }),
-      inject: [LEVEL_REPOSITORY, LEVEL_VALIDATOR_REGISTRY, CLOCK, USE_CASE_LOGGER],
+        ),
+      inject: [
+        LEVEL_REPOSITORY,
+        LEVEL_VALIDATOR_REGISTRY,
+        LEVEL_DOCUMENT_CHECKER,
+        CLOCK,
+        USE_CASE_LOGGER,
+      ],
     },
     {
       provide: FIND_GAME_USE_CASE,

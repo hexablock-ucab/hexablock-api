@@ -62,6 +62,8 @@ export class PGliteTestDatabase {
 
     await execFileAsync(prismaBinary, ['migrate', 'deploy'], {
       cwd: REPO_ROOT,
+      // Node 24 refuses to spawn a .cmd shim without a shell on Windows (EINVAL).
+      shell: process.platform === 'win32',
       env: {
         ...process.env,
         DATABASE_URL: url,

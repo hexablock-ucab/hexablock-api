@@ -11,6 +11,8 @@ export interface RestoreLevelDefinitionProps {
   readonly number: LevelNumber;
   readonly version: LevelVersion;
   readonly document: LevelDocument;
+  /** The value that must be unique among the levels of a variant, or null when none must be. */
+  readonly uniquePayloadKey: string | null;
   readonly updatedAt: Timestamp;
 }
 
@@ -20,6 +22,7 @@ export class LevelDefinition {
   private readonly numberValue: LevelNumber;
   private readonly versionValue: LevelVersion;
   private readonly documentValue: LevelDocument;
+  private readonly uniquePayloadKeyValue: string | null;
   private readonly updatedAtValue: Timestamp;
 
   private constructor(props: RestoreLevelDefinitionProps) {
@@ -28,6 +31,7 @@ export class LevelDefinition {
     this.numberValue = props.number;
     this.versionValue = props.version;
     this.documentValue = props.document;
+    this.uniquePayloadKeyValue = props.uniquePayloadKey;
     this.updatedAtValue = props.updatedAt;
   }
 
@@ -44,6 +48,7 @@ export class LevelDefinition {
       number: document.number,
       version: document.version,
       document,
+      uniquePayloadKey: validator.uniquePayloadKey(document),
       updatedAt: now,
     });
   }
@@ -70,6 +75,10 @@ export class LevelDefinition {
 
   public get document(): LevelDocument {
     return this.documentValue;
+  }
+
+  public get uniquePayloadKey(): string | null {
+    return this.uniquePayloadKeyValue;
   }
 
   public get updatedAt(): Timestamp {
@@ -111,6 +120,7 @@ export class LevelDefinition {
       number: this.numberValue,
       version: newDocument.version,
       document: newDocument,
+      uniquePayloadKey: validator.uniquePayloadKey(newDocument),
       updatedAt: now,
     });
   }

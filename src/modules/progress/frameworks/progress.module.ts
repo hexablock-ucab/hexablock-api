@@ -1,12 +1,13 @@
 import { Module } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { decorateUseCase } from '../../../shared/application/decorators';
 import { Clock } from '../../../shared/application/ports/clock';
-import { ServiceUnavailableError } from '../../../shared/application/ports/database-health-check';
 import { UseCaseLogger } from '../../../shared/application/ports/use-case-logger';
-import { DomainError } from '../../../shared/domain';
 import { PrismaService } from '../../../shared/frameworks/database/prisma.service';
 import { SharedModule } from '../../../shared/frameworks/shared.module';
+import {
+  isTransientDatabaseError,
+  translateDatabaseError,
+} from '../../../shared/interface-adapters/database/prisma-error-policy';
 import { CLOCK, USE_CASE_LOGGER } from '../../../shared/interface-adapters/tokens';
 import { IFindUsernamesUseCase } from '../../accounts';
 import { AccountsModule, FIND_USERNAMES_USE_CASE } from '../../accounts/frameworks';
@@ -54,25 +55,6 @@ import {
   SYNC_PROGRESS_USE_CASE,
   USERNAME_DIRECTORY,
 } from '../interface-adapters/tokens';
-
-const TRANSIENT_PRISMA_CODES = new Set(['P1001', 'P1002', 'P1008', 'P1017', 'P2034']);
-
-function isTransientDatabaseError(error: unknown): boolean {
-  if (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    TRANSIENT_PRISMA_CODES.has(error.code)
-  ) {
-    return true;
-  }
-  return error instanceof Prisma.PrismaClientInitializationError;
-}
-
-function translateDatabaseError(error: unknown): DomainError | null {
-  if (isTransientDatabaseError(error)) {
-    return new ServiceUnavailableError();
-  }
-  return null;
-}
 
 @Module({
   imports: [SharedModule, AccountsModule, LevelsModule],

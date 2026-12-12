@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { generateRepo, differences, pngDifferences } from './generate.mjs';
 import { linesThroughBoxes, linesThroughDecorations, linesAlongBorders, labelCollisions, linesThroughTitles } from './layout.mjs';
-import { layersFigure, chipsOutsideRing, linesThroughChips } from './figures.mjs';
+import { layersFigure, chipsOutsideRing, linesThroughChips, floatingChips } from './figures.mjs';
 import fs from 'node:fs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -90,10 +90,20 @@ test('should_draw_the_composition_root_note_when_the_model_has_it', async () => 
   assert.ok(scene.nodes.some((n) => n.id === 'note:composition-root'));
 });
 
-test('should_keep_every_chip_in_its_ring_and_off_every_arrow_when_the_layers_diagram_is_drawn', () => {
+test('should_keep_every_chip_in_its_ring_on_a_line_and_off_every_other_arrow_when_the_layers_diagram_is_drawn', () => {
   const model = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/diagrams/class-model.json'), 'utf8'));
 
   const fig = layersFigure(model);
 
-  assert.deepEqual([...chipsOutsideRing(fig), ...linesThroughChips(fig)], []);
+  assert.deepEqual([...chipsOutsideRing(fig), ...linesThroughChips(fig), ...floatingChips(fig)], []);
+});
+
+test('should_draw_every_technology_line_short_when_the_layers_diagram_is_drawn', () => {
+  const model = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/diagrams/class-model.json'), 'utf8'));
+
+  const fig = layersFigure(model);
+
+  const length = (a) => a.points.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - a.points[i].x, p.y - a.points[i].y), 0);
+  const long = fig.items.filter((it) => it.type === 'arrow' && it.kind === 'uses' && length(it) > 250).map((it) => it.ends.join(' → '));
+  assert.deepEqual(long, []);
 });

@@ -25,6 +25,16 @@ function arrowHead(item) {
   return `<path d="M${r2(p1.x)},${r2(p1.y)} L${r2(b.x)},${r2(b.y)} L${r2(p2.x)},${r2(p2.y)}" fill="none" stroke="${item.color}" stroke-width="${item.width || 1.4}"/>`;
 }
 
+/** The filled diamond of a composition, at the start of an arrow (the whole's side). */
+function diamondTail(item) {
+  const [a, b] = item.points;
+  const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  const u = { x: (b.x - a.x) / len, y: (b.y - a.y) / len };
+  const n = { x: -u.y, y: u.x };
+  const at = (d, w) => `${r2(a.x + u.x * d + n.x * w)},${r2(a.y + u.y * d + n.y * w)}`;
+  return `<path d="M${at(0, 0)} L${at(10, 6)} L${at(20, 0)} L${at(10, -6)} z" fill="${item.color}" stroke="${item.color}"/>`;
+}
+
 function textSvg(t) {
   const attrs = [`x="${r2(t.x)}"`, `y="${r2(t.y)}"`, `font-size="${t.size || 12}"`];
   if (t.bold) attrs.push('font-weight="bold"');
@@ -59,6 +69,7 @@ export function renderFigureSvg(fig) {
       const d = it.points.map((p, i) => `${i ? 'L' : 'M'}${r2(p.x)},${r2(p.y)}`).join(' ');
       out.push(`<path d="${d}" fill="none" stroke="${it.color}" stroke-width="${it.width || 1.4}"${it.dashed ? ' stroke-dasharray="7 5"' : ''}/>`);
       if (it.head) out.push(arrowHead(it));
+      if (it.tail === 'diamond') out.push(diamondTail(it));
     }
   }
   out.push('</svg>');
@@ -78,16 +89,10 @@ const RING = {
 const R = { domain: 980, application: 1640, adapters: 2520, frameworks: 2920, tests: 3200 };
 const INNER = { domain: 70, application: R.domain, adapters: R.application, frameworks: R.adapters, tests: R.frameworks };
 
-/** The kinds of tests around the system (AGENTS.md §5); the outer ring. */
-export const TEST_KINDS = [
-  'Unit tests of the aggregates and value objects', 'Use case tests with hand-written fakes',
-  'Aspect tests around a stub use case', 'Integration tests on PGlite (in-memory PostgreSQL)',
-  'Endpoint tests with supertest', 'Contract tests against docs/openapi.yaml',
-];
-/** Where the kinds of tests sit on their ring (degrees), away from the sector borders and titles. */
-const TEST_ANGLES = [250, 290, 340, 20, 160, 200];
 /** The technologies of the outermost layer (ADR-0002), in the sector of the module that uses them. */
 export const TECHNOLOGIES = { shared: ['NestJS', 'Prisma', 'PostgreSQL', 'Render'], accounts: ['argon2', 'jsonwebtoken'], levels: [], progress: [] };
+/** The class that uses each technology (a plain "uses" link: the library is not a dependency of the model). */
+export const TECHNOLOGY_USERS = { NestJS: ['AppModule · main.ts'], Prisma: ['PrismaService'], PostgreSQL: ['PrismaService'], Render: ['AppModule · main.ts'], argon2: ['Argon2PasswordHasher'], jsonwebtoken: ['JwtTokenIssuer'] };
 /** The composition root: the Nest modules and main.ts (excluded from the class diagram, drawn here). */
 export const COMPOSITION = { shared: ['AppModule · main.ts', 'SharedModule'], accounts: ['AccountsModule'], levels: ['LevelsModule'], progress: ['ProgressModule'] };
 
@@ -131,7 +136,7 @@ function placeInSector(items, cx, cy, chips, sector, { outer, inner, reserved = 
   while (rest.length) {
     // The row's radius: its widest chip (along the radius, anywhere in the sector) touches `edge`.
     const worst = (c) => Math.max(...[sector.from, (sector.from + sector.to) / 2, sector.to].map((d) => extent(c, rad(d)).r));
-    const depth = Math.max(...rest.slice(0, 6).map(worst));
+    const depth = Math.max(...rest.slice(0, 10).map(worst));
     const r = edge - depth / 2;
     if (r - depth / 2 < inner) break;
     const row = [];
@@ -164,6 +169,102 @@ function placeInSector(items, cx, cy, chips, sector, { outer, inner, reserved = 
   return { placed };
 }
 
+/** How each kind of line is drawn: the notation of the class diagram, in one color per meaning. */
+const EDGE_STYLE = {
+  realization: { color: '#1E6B3A', width: 1.4, dashed: true, head: 'triangle' },
+  generalization: { color: '#444444', width: 1.4, head: 'triangle' },
+  association: { color: '#555555', width: 1.2, head: 'open' },
+  composition: { color: '#555555', width: 1.4, tail: 'diamond' },
+  wires: { color: '#2F6DB5', width: 1.2, dashed: true, head: 'open' },
+  uses: { color: '#8A8A8A', width: 1.2, dashed: true },
+};
+
+// ------------------------------------------------------------------ routing around the boxes
+
+const MARGIN = 12;
+/** True when the segment p→q enters the interior of the rectangle r ({x0, y0, x1, y1}). */
+function hitsRect(p, q, r) {
+  if (Math.max(p.x, q.x) <= r.x0 || Math.min(p.x, q.x) >= r.x1 || Math.max(p.y, q.y) <= r.y0 || Math.min(p.y, q.y) >= r.y1) return false;
+  let t0 = 0;
+  let t1 = 1;
+  const dx = q.x - p.x;
+  const dy = q.y - p.y;
+  for (const [d, k] of [[-dx, p.x - r.x0], [dx, r.x1 - p.x], [-dy, p.y - r.y0], [dy, r.y1 - p.y]]) {
+    if (d === 0) {
+      if (k <= 0) return false;
+    } else {
+      const t = k / d;
+      if (d < 0) {
+        if (t > t1) return false;
+        t0 = Math.max(t0, t);
+      } else {
+        if (t < t0) return false;
+        t1 = Math.min(t1, t);
+      }
+    }
+  }
+  return t1 - t0 > 1e-6;
+}
+
+/**
+ * The polyline from the center of box `a` to the center of box `b` that goes around every other
+ * box (the shortest path over the corners of the boxes, each grown by MARGIN), then cut at the two
+ * borders. A straight line is kept when nothing is in the way.
+ */
+function routeAround(a, b, obstacles) {
+  const grown = obstacles.map((o) => ({ id: o.id, x0: o.x - MARGIN, y0: o.y - MARGIN, x1: o.x + o.w + MARGIN, y1: o.y + o.h + MARGIN }));
+  const blockers = grown.filter((o) => o.id !== a.id && o.id !== b.id);
+  const start = { x: a.x + a.w / 2, y: a.y + a.h / 2 };
+  const goal = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+  const free = (p, q) => !blockers.some((r) => hitsRect(p, q, r));
+  let path = [start, goal];
+  if (!free(start, goal)) {
+    const corners = [];
+    for (const r of blockers) {
+      for (const p of [{ x: r.x0, y: r.y0 }, { x: r.x1, y: r.y0 }, { x: r.x0, y: r.y1 }, { x: r.x1, y: r.y1 }]) {
+        const inside = blockers.some((o) => o !== r && p.x > o.x0 + 0.5 && p.x < o.x1 - 0.5 && p.y > o.y0 + 0.5 && p.y < o.y1 - 0.5);
+        if (!inside) corners.push(p);
+      }
+    }
+    const nodes = [start, goal, ...corners];
+    const dist = new Map([[0, 0]]);
+    const prev = new Map();
+    const open = new Set([0]);
+    const closed = new Set();
+    const h = (i) => Math.hypot(nodes[i].x - goal.x, nodes[i].y - goal.y);
+    while (open.size) {
+      let u = -1;
+      for (const i of open) if (u < 0 || dist.get(i) + h(i) < dist.get(u) + h(u)) u = i;
+      if (u === 1) break;
+      open.delete(u);
+      closed.add(u);
+      for (let v = 1; v < nodes.length; v++) {
+        if (v === u || closed.has(v)) continue;
+        const d = dist.get(u) + Math.hypot(nodes[u].x - nodes[v].x, nodes[u].y - nodes[v].y);
+        if (dist.has(v) && dist.get(v) <= d) continue;
+        if (!free(nodes[u], nodes[v])) continue;
+        dist.set(v, d);
+        prev.set(v, u);
+        open.add(v);
+      }
+    }
+    if (prev.has(1)) {
+      path = [];
+      for (let i = 1; i !== undefined; i = prev.get(i)) path.unshift(nodes[i]);
+    }
+  }
+  const cut = (box, from, to) => {
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const t = Math.min(Math.abs(box.w / 2 / (dx || 1e-9)), Math.abs(box.h / 2 / (dy || 1e-9)));
+    return { x: from.x + dx * t, y: from.y + dy * t };
+  };
+  const out = [...path];
+  out[0] = cut(a, path[0], path[1]);
+  out[out.length - 1] = cut(b, path[path.length - 1], path[path.length - 2]);
+  return out;
+}
+
 /** Chips that overlap each other (the generator fails on any). */
 export function overlappingChips(fig) {
   const chips = fig.items.filter((it) => it.type === 'chip');
@@ -182,6 +283,39 @@ const stereotypeOf = (c) => (c.port ? `«interface» ${c.port} port` : c.stereot
 
 /** The four concentric layers with the classes of each module in its sector. */
 export function layersFigure(model, { title = 'Clean Architecture layers' } = {}) {
+  // Each pass places the boxes by the angle of the boxes they are joined to (the barycenter
+  // heuristic), so related boxes end up close and the lines stay short. Only the last pass routes.
+  const tried = [new Map()];
+  for (let pass = 0; pass < 6; pass++) {
+    try {
+      const { fig, pairs } = buildLayers(model, title, tried[tried.length - 1], false);
+      tried.push(sectorKeys(fig, pairs));
+    } catch {
+      if (tried.length > 1) tried.pop(); // these keys do not fit in their rows: step back to the last order that did
+      break;
+    }
+  }
+  return buildLayers(model, title, tried[tried.length - 1], true).fig;
+}
+
+/** The angle (degrees, 0 = right) at which the boxes joined to each box lie, on average. */
+function sectorKeys(fig, pairs) {
+  const ring = fig.items.find((it) => it.id === 'ring-tests');
+  const at = new Map(fig.items.filter((it) => it.type === 'chip' && it.id).map((it) => [it.id, { x: it.x + it.w / 2 - ring.cx, y: it.y + it.h / 2 - ring.cy }]));
+  const sum = new Map();
+  for (const { a, b } of pairs) {
+    for (const [x, y] of [[a, b], [b, a]]) {
+      const p = at.get(y);
+      if (!p || !at.has(x)) continue;
+      const len = Math.hypot(p.x, p.y) || 1;
+      const t = sum.get(x) || { x: 0, y: 0 };
+      sum.set(x, { x: t.x + p.x / len, y: t.y + p.y / len });
+    }
+  }
+  return new Map([...sum].map(([id, v]) => [id, (Math.atan2(v.y, v.x) * 180) / Math.PI]));
+}
+
+function buildLayers(model, title, keys, route) {
   const classes = model.classes.filter((c) => !c.stereotypes.includes('Error'));
   const items = [];
   const legendW = 760;
@@ -210,16 +344,41 @@ export function layersFigure(model, { title = 'Clean Architecture layers' } = {}
     items.push({ type: 'text', role: 'sector-title', x: cx + reach * Math.cos(a), y: cy + reach * Math.sin(a) + 8, text: label, size: 24, bold: true, anchor: 'middle', fill: '#333333' });
   }
 
-  const of = (module, layer, filter = () => true) => classes.filter((c) => c.scope === module && c.layer === layer && filter(c));
-  const chipOf = (c, ring) => ({ ...chip(c.name, stereotypeOf(c), ring), id: c.name });
+  // A value object of the shared kernel (UserId, GameId, Timestamp …) is drawn in the sector of the module
+  // whose classes hold it most, next to its aggregate; modules within one class of each other: the emptier sector.
+  const holds = (user, c) => user.relations.some((r) => r.target === c.name) || (user.attributes || []).some((a) => a.type && new RegExp(`\\b${c.name}\\b`).test(a.type));
+  const homeOf = (c) => {
+    if (c.scope !== 'shared' || c.layer !== 'domain') return c.scope;
+    const count = (m) => classes.filter((u) => u.scope === m && holds(u, c)).length;
+    const load = (m) => classes.filter((u) => u.scope === m && u.layer === 'domain').length;
+    // The module that holds it most; when two modules are within one class of each other, the emptier sector.
+    const best = SECTORS.map((x) => x.module).filter((m) => m !== 'shared' && count(m) > 0).sort((a, b) => (Math.abs(count(b) - count(a)) <= 1 ? load(a) - load(b) : count(b) - count(a)))[0];
+    return best || c.scope;
+  };
+  const of = (module, layer, filter = () => true) => classes.filter((c) => (layer === 'domain' ? homeOf(c) : c.scope) === module && c.layer === layer && filter(c));
+  const chipOf = (c, ring) => ({ ...chip(c.name, `${stereotypeOf(c)}${homeOf(c) !== c.scope ? ` · ${c.scope}` : ''}`, ring), id: c.name });
   const ports = (module) => of(module, 'application', (c) => !!c.port);
   const realizers = (port) => classes.filter((c) => (c.layer === 'adapters' || c.layer === 'frameworks') && c.relations.some((r) => r.type === 'realization' && r.target === port.name));
-  const lines = [];
+  /** Orders chips by where their neighbors lie in this sector (clamped to it), the others after the order given. */
+  const arrange = (list, s, idOf, base) => {
+    const span = s.to - s.from;
+    const rel = (id) => {
+      if (!keys.has(id)) return undefined;
+      const v = (((keys.get(id) - s.from) % 360) + 360) % 360;
+      return v <= span ? v : v < span + (360 - span) / 2 ? span : 0;
+    };
+    return [...list].sort((a, b) => {
+      const ka = rel(idOf(a));
+      const kb = rel(idOf(b));
+      if (ka !== undefined && kb !== undefined && ka !== kb) return ka - kb;
+      return base(a) - base(b);
+    });
+  };
   for (const s of SECTORS) {
     const m = s.module;
     // Domain: aggregate roots and entities first, then the rest.
     const rank = (c) => (c.stereotypes.includes('AggregateRoot') ? 0 : c.stereotypes.includes('Entity') ? 1 : c.kind === 'interface' ? 3 : 2);
-    placeInSector(items, cx, cy, of(m, 'domain').sort((a, b) => rank(a) - rank(b)).map((c) => chipOf(c, 'domain')), s, { outer: R.domain - 60, inner: 90, reserved: s.reserved || [] });
+    placeInSector(items, cx, cy, arrange(of(m, 'domain'), s, (c) => c.name, rank).map((c) => chipOf(c, 'domain')), s, { outer: R.domain - 60, inner: 90, reserved: s.reserved || [] });
     // Ports, on the border between the use cases and the adapters.
     const ps = ports(m);
     const pChips = ps.map((p) => ({ ...chip(`${p.port === 'input' ? '◄' : '►'} ${p.name}`, null, 'adapters', { fill: RING.port.fill }), stroke: RING.port.stroke, color: RING.port.text, id: p.name }));
@@ -234,63 +393,101 @@ export function layersFigure(model, { title = 'Clean Architecture layers' } = {}
     const portDepth = pChips.length ? Math.max(...pChips.map((p) => extent(p, rad(p.deg)).r)) : 0;
     // Application: aspects first in the shared sector, then use cases and models.
     const appRank = (c) => (c.stereotypes.includes('Aspect') ? 0 : c.stereotypes.includes('UseCase') ? 1 : 2);
-    placeInSector(items, cx, cy, of(m, 'application', (c) => !c.port).sort((a, b) => appRank(a) - appRank(b)).map((c) => chipOf(c, 'application')), s, { outer: R.application - portDepth / 2 - 30, inner: R.domain + 24, reserved: s.reserved || [] });
+    placeInSector(items, cx, cy, arrange(of(m, 'application', (c) => !c.port), s, (c) => c.name, appRank).map((c) => chipOf(c, 'application')), s, { outer: R.application - portDepth / 2 - 30, inner: R.domain + 24, reserved: s.reserved || [] });
     // Adapters that realize a port sit in line with it; the frameworks ones leave their line free.
     const deg = new Map(pChips.map((p) => [p.id, p.deg]));
     const fwRealizers = of(m, 'frameworks', (c) => c.relations.some((r) => r.type === 'realization' && deg.has(r.target)));
     const reserved = [...(s.reserved || []), ...fwRealizers.map((c) => { const d = deg.get(c.relations.find((r) => r.type === 'realization' && deg.has(r.target)).target); return [d - 2.2, d + 2.2]; })];
     const ad = of(m, 'adapters');
     const adRank = (c) => { const r = c.relations.find((x) => x.type === 'realization' && deg.has(x.target)); return r ? deg.get(r.target) : 1e9; };
-    const adChips = ad.sort((a, b) => adRank(a) - adRank(b)).map((c) => { const r = c.relations.find((x) => x.type === 'realization' && deg.has(x.target)); return { ...chipOf(c, 'adapters'), at: r ? deg.get(r.target) : undefined, port: r ? r.target : null }; });
+    const adChips = [...ad.filter((c) => adRank(c) < 1e9).sort((a, b) => adRank(a) - adRank(b)), ...arrange(ad.filter((c) => adRank(c) >= 1e9), s, (c) => c.name, () => 0)].map((c) => { const r = c.relations.find((x) => x.type === 'realization' && deg.has(x.target)); return { ...chipOf(c, 'adapters'), at: r ? deg.get(r.target) : undefined, port: r ? r.target : null }; });
     const adPlaced = placeInSector(items, cx, cy, adChips, s, { outer: R.adapters - 50, inner: R.application + portDepth / 2 + 24, reserved }).placed;
     const fwChips = [
       ...fwRealizers.map((c) => { const r = c.relations.find((x) => x.type === 'realization' && deg.has(x.target)); return { ...chipOf(c, 'frameworks'), at: deg.get(r.target), port: r.target }; }).sort((a, b) => a.at - b.at),
-      ...of(m, 'frameworks', (c) => !fwRealizers.includes(c)).map((c) => chipOf(c, 'frameworks')),
+      ...arrange(of(m, 'frameworks', (c) => !fwRealizers.includes(c)), s, (c) => c.name, () => 0).map((c) => chipOf(c, 'frameworks')),
       ...COMPOSITION[m].map((n) => ({ ...chip(n, '«CompositionRoot»', 'frameworks'), id: n })),
       ...TECHNOLOGIES[m].map((n) => ({ ...chip(n, 'technology', 'frameworks', { fill: '#E8EEF7', bold: false }), id: `tech:${n}` })),
     ];
+    // A technology sits right after the class that uses it, so its line is one short hop.
+    for (const [tech, users] of Object.entries(TECHNOLOGY_USERS)) {
+      const at = fwChips.findIndex((c) => c.id === `tech:${tech}`);
+      if (at < 0) continue;
+      const [chipOfTech] = fwChips.splice(at, 1);
+      let after = fwChips.findIndex((c) => c.id === users[0]);
+      while (fwChips[after + 1] && fwChips[after + 1].id.startsWith('tech:') && TECHNOLOGY_USERS[fwChips[after + 1].id.slice(5)]?.[0] === users[0]) after += 1;
+      fwChips.splice(after + 1, 0, chipOfTech);
+    }
+    // The shared sector reads as a chain, each box next to the one it is joined to.
+    const chain = ['tech:Prisma', 'tech:PostgreSQL', 'PrismaService', 'SharedModule', 'AppModule · main.ts', 'tech:NestJS', 'tech:Render'];
+    const inChain = fwChips.filter((c) => chain.includes(c.id)).sort((a, b) => chain.indexOf(a.id) - chain.indexOf(b.id));
+    if (inChain.length === chain.length) {
+      const first = fwChips.findIndex((c) => chain.includes(c.id));
+      const others = fwChips.filter((c) => !chain.includes(c.id));
+      fwChips.splice(0, fwChips.length, ...others.slice(0, first), ...inChain, ...others.slice(first));
+    }
     const fwPlaced = placeInSector(items, cx, cy, fwChips, s, { outer: R.frameworks - 60, inner: R.adapters + 24, reserved: s.reserved || [] }).placed;
-    // Every realization of a port of this sector, so an adapter of two ports gets two arrows.
-    for (const it of [...adPlaced, ...fwPlaced]) {
-      const c = classes.find((x) => x.name === it.id);
-      if (!c) continue;
-      for (const r of c.relations.filter((x) => x.type === 'realization' && deg.has(x.target))) lines.push({ from: it, to: items.find((p) => p.id === r.target && p.fill === RING.port.fill) });
+  }
+  // The relations of the model between two drawn classes, each routed around the other boxes.
+  const chips = items.filter((it) => it.type === 'chip' && it.id);
+  const byId = new Map(chips.map((c) => [c.id, c]));
+  const edges = new Map();
+  const weak = [];
+  const addEdge = (from, to, kind) => {
+    if (!from || !to || from === to) return;
+    const key = `${from.id}|${to.id}|${kind}`;
+    if (!edges.has(key) && !edges.has(`${to.id}|${from.id}|${kind}`)) edges.set(key, { from, to, kind });
+  };
+  for (const c of classes) {
+    for (const r of c.relations) {
+      if (r.type === 'bind') continue;
+      const kind = r.type === 'realization' ? 'realization' : r.type === 'generalization' ? 'generalization' : r.type === 'composition' ? 'composition' : 'association';
+      const target = classes.find((x) => x.name === r.target);
+      // An association to a plain class is an attribute: the class diagram shows it. Here it is
+      // drawn only where a box would otherwise float (below); ports and the rest are drawn always.
+      // A line that leaves its sector (a module using the shared kernel) would cross the whole
+      // circle and look like it points outward: such a link waits, like an attribute, for a box with no line.
+      const crossing = target && target.scope !== c.scope;
+      if (crossing || (kind === 'association' && !(target && target.port))) weak.push({ from: byId.get(c.name), to: byId.get(r.target), kind, c, target });
+      else addEdge(byId.get(c.name), byId.get(r.target), kind);
     }
   }
-  // Realization arrows from each adapter to its port: dashed, hollow triangle, pointing inward.
-  for (const { from, to } of lines) {
-    if (!from || !to) continue;
-    const a = { x: from.x + from.w / 2, y: from.y + from.h / 2 };
-    const b = { x: to.x + to.w / 2, y: to.y + to.h / 2 };
-    const clip = (box, p, q) => {
-      // The point where the segment p→q leaves the box around p.
-      const dx = q.x - p.x;
-      const dy = q.y - p.y;
-      const t = Math.min(Math.abs((box.w / 2) / (dx || 1e-9)), Math.abs((box.h / 2) / (dy || 1e-9)));
-      return { x: p.x + dx * t, y: p.y + dy * t };
-    };
-    items.push({ type: 'arrow', points: [clip(from, a, b), clip(to, b, a)], color: '#1E6B3A', width: 1.4, dashed: true, head: 'triangle' });
+  for (const [tech, users] of Object.entries(TECHNOLOGY_USERS)) for (const u of users) addEdge(byId.get(u), byId.get(`tech:${tech}`), 'uses');
+  // The composition roots wire what their module declares: the app module the other modules, each
+  // module its controllers, guards, filters and interceptors, and the shared module the Prisma service.
+  const wired = (c) => c.layer === 'adapters' && ['Controller', 'Guard', 'ExceptionFilter', 'Interceptor'].some((k) => c.stereotypes.includes(k));
+  for (const m of Object.keys(COMPOSITION)) {
+    const root = byId.get(COMPOSITION[m][COMPOSITION[m].length - 1]);
+    for (const c of classes.filter((x) => x.scope === m && wired(x))) addEdge(root, byId.get(c.name), 'wires');
   }
-  // Tests and technologies on the outer rings, spread around the circle.
-  // The kinds of tests, wholly inside the tests ring: each on two lines, between the sector borders.
-  TEST_KINDS.forEach((t, i) => {
-    const words = t.split(' ');
-    const cut = Math.ceil(words.length / 2);
-    const lines = [words.slice(0, cut).join(' '), words.slice(cut).join(' ')];
-    const w = Math.ceil(Math.max(...lines.map((l) => textWidth(l, FONT)))) + 26;
-    const h = 2 * (FONT + 3) + 16;
-    const a = rad(TEST_ANGLES[i]);
-    const radius = (R.tests + R.frameworks) / 2;
-    items.push({ type: 'chip', x: cx + radius * Math.cos(a) - w / 2, y: cy + radius * Math.sin(a) - h / 2, w, h, text: t, lines, size: FONT, bold: false, fill: '#FFFFFF', stroke: RING.tests.stroke, color: RING.tests.text, ring: 'tests' });
-  });
+  addEdge(byId.get('SharedModule'), byId.get('PrismaService'), 'wires');
+  addEdge(byId.get('AppModule · main.ts'), byId.get('SharedModule'), 'wires');
+  // A box with no line takes its closest association: the same module first, then the same layer.
+  const joined = () => new Set([...edges.values()].flatMap((e) => [e.from.id, e.to.id]));
+  for (const chipItem of chips) {
+    if (joined().has(chipItem.id)) continue;
+    const mine = weak.filter((w) => w.from && w.to && (w.from === chipItem || w.to === chipItem));
+    const other = (w) => (w.from === chipItem ? w.to : w.from);
+    // The shortest line wins, a box of the same module before any other: the line stays inside its sector when it can.
+    const dist = (w) => Math.hypot(w.from.x + w.from.w / 2 - w.to.x - w.to.w / 2, w.from.y + w.from.h / 2 - w.to.y - w.to.h / 2);
+    const score = (w) => (classes.find((x) => x.name === other(w).id)?.scope === classes.find((x) => x.name === chipItem.id)?.scope ? 0 : 1e5) + dist(w);
+    const best = mine.sort((a, b) => score(a) - score(b))[0];
+    if (best) addEdge(best.from, best.to, best.kind);
+  }
+  const obstacles = [...chips, ...items.filter((it) => it.type === 'text' && !it.role && it.x === cx).map((t) => ({ ...textBox(t), id: `title:${t.text}` }))];
+  for (const e of edges.values()) {
+    const path = route ? routeAround(e.from, e.to, obstacles) : [e.from, e.to].map((c) => ({ x: c.x + c.w / 2, y: c.y + c.h / 2 }));
+    const style = EDGE_STYLE[e.kind];
+    items.push({ type: 'arrow', points: path, ends: [e.from.id, e.to.id], kind: e.kind, ...style });
+  }
+  // The kinds of tests have no class to point at: the ring names them in the legend (AGENTS.md §5).
   // The aspects: one note in the shared sector of the use cases.
   items.push(...legend(cx + R.tests + 360, 150, legendW - 60));
-  return { width, height, items };
+  return { fig: { width, height, items }, pairs: [...edges.values()].map((e) => ({ a: e.from.id, b: e.to.id })) };
 }
 
 function legend(x, y, w) {
   const out = [];
-  out.push({ type: 'rect', x, y, w, h: 820, rx: 10, fill: '#FAFAF7', stroke: '#B8B4AA' });
+  out.push({ type: 'rect', x, y, w, h: 1310, rx: 10, fill: '#FAFAF7', stroke: '#B8B4AA' });
   out.push({ type: 'text', x: x + 24, y: y + 40, text: 'Legend', size: 24, bold: true });
   const rows = [
     ['domain', 'Entities: aggregate roots, entities, value objects, level validators'],
@@ -298,8 +495,8 @@ function legend(x, y, w) {
     ['port', 'Ports on the border: ◄ input (I<Name>UseCase), ► output'],
     ['adapters', 'Interface adapters: controllers, repositories, mappers, HTTP'],
     ['frameworks', 'Frameworks and drivers: security, Prisma, the composition root'],
-    ['tests', 'Green ring: where each kind of test runs (AGENTS.md §5);'],
-    [null, 'not a layer. The four layers are those of assignment §3.4'],
+    ['tests', 'Green ring: the tests around the system, not a layer;'],
+    [null, 'the four layers are those of assignment §3.4'],
   ];
   rows.forEach(([k, t], i) => {
     const yy = y + 70 + i * 46;
@@ -309,20 +506,41 @@ function legend(x, y, w) {
   const y2 = y + 70 + rows.length * 46 + 20;
   out.push({ type: 'arrow', points: [{ x: x + 24, y: y2 + 12 }, { x: x + 110, y: y2 + 12 }], color: '#5A5A5A', width: 2.2, dashed: true, head: 'filled' });
   out.push({ type: 'text', x: x + 126, y: y2 + 18, text: 'Dependency Rule: source code depends inward only', size: 16 });
-  out.push({ type: 'arrow', points: [{ x: x + 24, y: y2 + 58 }, { x: x + 110, y: y2 + 58 }], color: '#1E6B3A', width: 1.4, dashed: true, head: 'triangle' });
-  out.push({ type: 'text', x: x + 126, y: y2 + 64, text: 'Realization: the adapter implements the port', size: 16 });
+  const lineRows = [
+    ['realization', 'Realization: the class implements the port or interface'],
+    ['generalization', 'Generalization: the class extends its parent'],
+    ['association', 'Association: the class holds or calls the target'],
+    ['composition', 'Composition: the aggregate root owns its parts (diamond on the whole)'],
+    ['wires', 'Composition root: the Nest module declares and wires the class'],
+    ['uses', 'Uses: the class relies on the technology (a library, no arrowhead)'],
+  ];
+  lineRows.forEach(([k, t], i) => {
+    const yy = y2 + 58 + i * 46;
+    out.push({ type: 'arrow', points: [{ x: x + 24, y: yy }, { x: x + 110, y: yy }], ...EDGE_STYLE[k] });
+    out.push({ type: 'text', x: x + 126, y: yy + 6, text: t, size: 16 });
+  });
+  const y3 = y2 + 58 + lineRows.length * 46;
   const notes = [
+    'AppModule imports the three business modules and SharedModule.',
     'Aspects (C-08): decorateUseCase() wraps every use case in',
     'Logging → Resilient (error translation, retry) → Authorizing',
     '→ use case, in the composition root of each module.',
     'Controllers call the use cases through their ◄ input ports.',
+    'Value objects of src/shared are marked "· shared" and drawn',
+    'in the sector of the module that holds them most.',
+    'Associations to plain classes are attributes (class diagram):',
+    'drawn here only where a box would otherwise have no line.',
     'Modules talk to each other only through index.ts: progress',
     'reads levels and accounts through its own output ports',
     '(GameCatalog, LevelCatalog, UsernameDirectory).',
     'Errors and records are not drawn; the class diagram lists',
     'them in the signatures of the operations.',
+    'Tests (green ring, AGENTS.md §5): unit tests of the aggregates;',
+    'use case tests with fakes; aspect tests around a stub;',
+    'integration tests on PGlite; endpoint tests (supertest);',
+    'contract tests against docs/openapi.yaml.',
   ];
-  notes.forEach((t, i) => out.push({ type: 'text', x: x + 24, y: y2 + 116 + i * 26, text: t, size: 16 }));
+  notes.forEach((t, i) => out.push({ type: 'text', x: x + 24, y: y3 + 40 + i * 26, text: t, size: 16 }));
   return out;
 }
 
@@ -339,25 +557,30 @@ export function chipsOutsideRing(fig) {
   }).map((it) => `${it.text} (${it.ring})`);
 }
 
-/** Arrows that cross a chip other than the two they join (A12). */
+/** Arrows that cross a chip other than the two they join (A12), checked on every segment. */
 export function linesThroughChips(fig) {
   const chips = fig.items.filter((it) => it.type === 'chip');
   const out = [];
   for (const a of fig.items.filter((it) => it.type === 'arrow')) {
-    const [p, q] = [a.points[0], a.points[a.points.length - 1]];
-    for (const c of chips) {
-      const touches = (pt) => pt.x >= c.x - 2 && pt.x <= c.x + c.w + 2 && pt.y >= c.y - 2 && pt.y <= c.y + c.h + 2;
-      if (touches(p) || touches(q)) continue;
-      // Sample the segment: the arrows are straight lines.
-      const n = Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / 4);
-      for (let i = 0; i <= n; i++) {
-        const x = p.x + ((q.x - p.x) * i) / n;
-        const y = p.y + ((q.y - p.y) * i) / n;
-        if (x > c.x && x < c.x + c.w && y > c.y && y < c.y + c.h) { out.push(`${c.text} crossed by an arrow`); break; }
+    const crossed = new Set();
+    for (let k = 0; k + 1 < a.points.length; k++) {
+      const [p, q] = [a.points[k], a.points[k + 1]];
+      for (const c of chips) {
+        if (a.ends ? a.ends.includes(c.id) : false) continue;
+        const touches = (pt) => pt.x >= c.x - 2 && pt.x <= c.x + c.w + 2 && pt.y >= c.y - 2 && pt.y <= c.y + c.h + 2;
+        if (!a.ends && (touches(p) || touches(q))) continue;
+        if (hitsRect(p, q, { x0: c.x, y0: c.y, x1: c.x + c.w, y1: c.y + c.h })) crossed.add(c.text);
       }
     }
+    for (const t of crossed) out.push(`${t} crossed by an arrow${a.ends ? ` (${a.ends.join(' → ')})` : ''}`);
   }
   return out;
+}
+
+/** Chips that no line reaches: a box in the air says nothing (every box takes part in a relation). */
+export function floatingChips(fig) {
+  const joined = new Set(fig.items.filter((it) => it.type === 'arrow' && it.ends).flatMap((it) => it.ends));
+  return fig.items.filter((it) => it.type === 'chip' && !joined.has(it.id)).map((it) => it.text);
 }
 
 /** The box of a text item, as the renderer writes it (anchor middle, baseline at y). */

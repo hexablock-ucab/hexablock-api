@@ -1,7 +1,7 @@
 /**
- * The layout of the class diagram, shared by the generator (Node) and the explorer (browser).
+ * The layout of the class diagram.
  *
- * Pure and browser-safe, like uml.mjs; ELK is passed in. The diagram is one band per Clean
+ * Pure, like uml.mjs; ELK is passed in. The diagram is one band per Clean
  * Architecture layer, the domain at the top, so every arrow of the Dependency Rule points up:
  *
  *   1. Each band is laid out on its own by ELK Layered (direction UP, orthogonal routing), with
@@ -154,17 +154,16 @@ export const shownAsAttribute = (c, r) => !!r.role && (c.attributes || []).some(
 
 /**
  * The relations drawn as lines between the given classes, each with a stable id
- * (`<source>#<index in its relations>`). `all` true keeps every relation (the explorer's
- * "every association as a line" switch).
+ * (`<source>#<index in its relations>`).
  */
-export function drawnRelations(classes, { all = false } = {}) {
+export function drawnRelations(classes) {
   const byName = new Map(classes.map((c) => [c.name, c]));
   const out = [];
   for (const c of classes) {
     (c.relations || []).forEach((r, i) => {
       const t = byName.get(r.target);
       if (!t || t === c) return;
-      if (!all && STRUCTURAL.has(r.type) && blockOf(c) !== blockOf(t) && shownAsAttribute(c, r)) return;
+      if (STRUCTURAL.has(r.type) && blockOf(c) !== blockOf(t) && shownAsAttribute(c, r)) return;
       out.push({ id: `${c.name}#${i}`, source: c.name, target: r.target, rel: r });
     });
   }
@@ -179,12 +178,12 @@ const labelsOf = (rel) => relationLabels(rel).map((l) => ({
 /**
  * Lays out the classes and returns the scene every renderer draws: bands, scope containers,
  * classes (with their measures) and relations (with their points and labels).
- * `elk` is an ELK instance (elkjs); `options` as in drawnRelations.
+ * `elk` is an ELK instance (elkjs).
  */
-export async function layoutDiagram(classes, elk, options = {}) {
+export async function layoutDiagram(classes, elk) {
   const byName = new Map(classes.map((c) => [c.name, c]));
   const measures = new Map(classes.map((c) => [c.name, measureClass(c)]));
-  const relations = drawnRelations(classes, options);
+  const relations = drawnRelations(classes);
   const layers = await planRows(classes, measures, relations, elk);
   const rowIndex = new Map(layers.flatMap((row, i) => row.scopes.map((scope) => [`${row.layer}|${scope}`, i])));
   const rowOf = (name) => rowIndex.get(blockOf(byName.get(name)));

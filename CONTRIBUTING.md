@@ -17,7 +17,7 @@
 npm install        # installs commitlint and lefthook, and runs `lefthook install`
 ```
 
-Requires Node.js 22 LTS. The database and environment variables are described in the README *Getting Started* section.
+Requires Node.js 22 LTS. The database and environment variables are described in the README _Getting Started_ section.
 
 ## Conventional Commits
 
@@ -47,16 +47,17 @@ Scopes: `domain`, `application`, `adapters`, `frameworks`, `auth`, `progress`, `
 
 Every rule below is a check that fails the build, so it does not depend on anyone remembering it.
 
-| Gate | Tool | Runs on |
-|---|---|---|
-| Commit messages follow Conventional Commits | commitlint | `commit-msg` hook, CI |
-| PR title follows Conventional Commits | action-semantic-pull-request | CI |
-| Formatting | Prettier | CI (and `pre-commit` once task 0001 installs Prettier) |
-| Lint with zero warnings, TypeScript `strict` | ESLint + typescript-eslint | CI |
-| Clean Architecture import rules and no code for one specific `gameId` in the core | `tool/check-architecture.mjs` + `tool/architecture-rules.json` | `pre-push` hook, CI |
-| Test names `should_<expected_result>_when_<condition>` | `tool/check-test-names.mjs` | `pre-push` hook, CI |
-| Build, unit and integration tests pass | `npm run build`, `npm test`, `npm run test:e2e` | CI |
-| Line coverage of at least 90% in the domain and the use cases (the total is reported, not enforced) | `tool/check-coverage.mjs` + `tool/quality-gates.json` | CI |
+| Gate                                                                                                | Tool                                                           | Runs on                                                |
+| --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------ |
+| Commit messages follow Conventional Commits                                                         | commitlint                                                     | `commit-msg` hook, CI                                  |
+| PR title follows Conventional Commits                                                               | action-semantic-pull-request                                   | CI                                                     |
+| Formatting                                                                                          | Prettier                                                       | CI (and `pre-commit` once task 0001 installs Prettier) |
+| Lint with zero warnings, TypeScript `strict`                                                        | ESLint + typescript-eslint                                     | CI                                                     |
+| Clean Architecture import rules and no code for one specific `gameId` in the core                   | `tool/check-architecture.mjs` + `tool/architecture-rules.json` | `pre-push` hook, CI                                    |
+| Test names `should_<expected_result>_when_<condition>`                                              | `tool/check-test-names.mjs`                                    | `pre-push` hook, CI                                    |
+| README excerpts equal the code they cite; links, images, anchors and cited paths exist              | `tool/check-readme.mjs`                                        | `pre-push` hook, CI                                    |
+| Build, unit and integration tests pass                                                              | `npm run build`, `npm test`, `npm run test:e2e`                | CI                                                     |
+| Line coverage of at least 90% in the domain and the use cases (the total is reported, not enforced) | `tool/check-coverage.mjs` + `tool/quality-gates.json`          | CI                                                     |
 
 Run them locally with `npm run check:architecture`, `npm run check:test-names` and, after `npm test -- --coverage`, `npm run check:coverage`.
 

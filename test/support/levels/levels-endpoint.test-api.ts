@@ -40,6 +40,7 @@ export class LevelsEndpointTestApi {
   private response: Response | undefined;
   private directResult: unknown;
   private directError: unknown;
+  private concurrentResponses: readonly Response[] = [];
 
   private constructor(params: {
     database: PGliteTestDatabase;
@@ -184,6 +185,20 @@ export class LevelsEndpointTestApi {
     this.response = await req.send(body);
   }
 
+  /** Sends every body at the same time, as two ADMIN sessions would. */
+  public async whenPostingAtTheSameTime(bodies: readonly Record<string, unknown>[]): Promise<void> {
+    const server = this.app.getHttpServer() as App;
+    this.concurrentResponses = await Promise.all(
+      bodies.map((body) => {
+        const req = request(server).post('/api/v1/levels');
+        if (this.authorizationHeader !== undefined) {
+          req.set('Authorization', this.authorizationHeader);
+        }
+        return req.send(body);
+      }),
+    );
+  }
+
   public async whenRepositoryUpdatesDirectly(level: LevelDefinition): Promise<void> {
     this.directResult = undefined;
     this.directError = undefined;
@@ -228,6 +243,26 @@ export class LevelsEndpointTestApi {
     }
   }
 
+  public thenOneRequestWasCreatedAndTheOtherRejected(
+    rejectedStatus: number,
+    rejectedCode: string,
+  ): void {
+    const statuses = this.concurrentResponses.map((response) => response.status).sort();
+    expect(statuses).toEqual([201, rejectedStatus].sort());
+    const rejected = this.concurrentResponses.find((response) => response.status !== 201);
+    expect((rejected?.body as { error: { code: string } }).error.code).toBe(rejectedCode);
+  }
+
+  public async thenDatabaseStoresUniqueKey(
+    levelId: string,
+    expectedKey: string | null,
+  ): Promise<void> {
+    const rows = await this.database.prisma.$queryRaw<{ key: string | null }[]>`
+      SELECT "unique_payload_key" AS key FROM "levels" WHERE "level_id" = ${levelId}
+    `;
+    expect(rows).toEqual([{ key: expectedKey }]);
+  }
+
   public thenListResponseReturnsLevels(expectedLevelIds: readonly string[]): void {
     expect(this.response?.status).toBe(200);
     const body = this.response?.body as {
@@ -269,6 +304,16 @@ export class LevelsEndpointTestApi {
     expect(body.error.code).toBe(expectedCode);
     expect(Array.isArray(body.error.details)).toBe(true);
     expect(body.meta).toEqual({ timestamp: this.fixedTimestamp });
+  }
+
+  public thenErrorResponseHasDetailOn(field: string): void {
+    const body = this.response?.body as { error: { details: readonly { field?: string }[] } };
+    expect(body.error.details.map((detail) => detail.field)).toContain(field);
+  }
+
+  public thenErrorResponseHasNoDetailOn(field: string): void {
+    const body = this.response?.body as { error: { details: readonly { field?: string }[] } };
+    expect(body.error.details.map((detail) => detail.field)).not.toContain(field);
   }
 
   public async thenDatabaseStoresLevelVersion(

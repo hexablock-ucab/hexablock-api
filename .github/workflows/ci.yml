@@ -44,6 +44,9 @@ jobs:
       - name: Test names
         run: node tool/check-test-names.mjs
 
+      - name: README excerpts, links and anchors
+        run: node tool/check-readme.mjs
+
       - name: Tool tests
         run: node --test "tool/test/*.test.mjs"
 
