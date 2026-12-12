@@ -88,6 +88,14 @@ export class SignInUseCaseTestApi {
     expect(domainError.details()).toEqual([]);
   }
 
+  public thenPasswordWasVerifiedAgainstTheDecoyHash(password: string): void {
+    expect(this.passwordHasher.decoyVerifications).toEqual([password]);
+  }
+
+  public thenNoDecoyVerificationWasNeeded(): void {
+    expect(this.passwordHasher.decoyVerifications).toEqual([]);
+  }
+
   public thenValidationErrorWasThrownForFields(fields: readonly string[]): void {
     expect(this.result).toBeUndefined();
     expect(this.thrownError).toBeInstanceOf(DomainError);

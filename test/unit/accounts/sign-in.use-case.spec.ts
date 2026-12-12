@@ -57,6 +57,33 @@ describe('SignInUseCase', () => {
     api.thenInvalidCredentialsErrorWasThrown();
   });
 
+  it('should_verify_the_password_against_a_decoy_hash_when_email_is_unknown', async () => {
+    const api = SignInUseCaseTestApi.create();
+
+    await api.whenSignInIsExecuted({
+      email: 'missing@example.com',
+      password: 'correct horse battery staple',
+    });
+
+    api.thenInvalidCredentialsErrorWasThrown();
+    api.thenPasswordWasVerifiedAgainstTheDecoyHash('correct horse battery staple');
+  });
+
+  it('should_not_use_the_decoy_hash_when_the_account_exists', async () => {
+    const api = SignInUseCaseTestApi.create().givenRegisteredPlayer({
+      email: 'player@example.com',
+      password: 'correct horse battery staple',
+    });
+
+    await api.whenSignInIsExecuted({
+      email: 'player@example.com',
+      password: 'wrong passphrase twelve plus',
+    });
+
+    api.thenInvalidCredentialsErrorWasThrown();
+    api.thenNoDecoyVerificationWasNeeded();
+  });
+
   it('should_throw_same_invalid_credentials_error_when_password_is_wrong', async () => {
     const api = SignInUseCaseTestApi.create().givenRegisteredPlayer({
       email: 'player@example.com',
