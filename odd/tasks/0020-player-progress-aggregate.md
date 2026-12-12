@@ -32,10 +32,12 @@ The HTTP body shape no longer enters the domain, `PlayerProgress` compares by id
 - **S3** (FR-12, C-29): `ProgressRepository.findAllForUser(userId, gameOfLevel)` returns one whole aggregate per variant. `gameOfLevel` comes from `levels` through `IFindGamesOfLevelsUseCase` (level → game of every level, without reading the documents), so no query of `progress` reads a table of `levels`. `GetProgressUseCase` asks for that map, then only sorts and responds; a stored result whose level the map does not know fails, it is never dropped.
 - **S4** (FR-25): a ranked player without username raises `MissingUsernameError` (`INTERNAL_ERROR`, detail on `userId`).
 - **S5**: `GameResult` and `LevelResult` share `Result.outranks`.
+- **S6** (C-11): `docs/diagrams/class-model.json` and the generated diagrams describe the code of this branch after the merge of `main` (PR #43): `node tool/class-model/check-code.mjs` and `node tool/class-model/generate.mjs --check` report no difference.
 
 ## Allowed edit surfaces
 
 - `src/modules/progress/`, `test/unit/progress/`, `test/support/progress/`, `docs/domain-model.md`, `AI_USAGE.md`, this file
+- T7 (the model after the merge of `main`): `docs/diagrams/class-model.json` and the files `node tool/class-model/generate.mjs` writes in `docs/diagrams/`, `AI_USAGE.md`, this file. Nothing in `src/`, `test/` or `tool/`.
 - After Eduard's decision on the join (T6): `src/modules/levels/` (the query `FindGamesOfLevelsUseCase` and its wiring), `test/unit/levels/catalog-queries.use-case.spec.ts`, `test/support/levels/`
 
 ## Tasks
@@ -46,6 +48,7 @@ The HTTP body shape no longer enters the domain, `PlayerProgress` compares by id
 - [x] **T4** (S5) `Result` base class; existing tests green.
 - [x] **T5** `docs/domain-model.md`, `AI_USAGE.md`.
 - [x] **T6** (S3) Eduard's decision on the join. Red: `FindGamesOfLevelsUseCase` and the use case failing instead of dropping a result. Then the `levels` use case, the catalog adapter, both repositories, and `docs/domain-model.md` §4.1 as in `main`.
+- [x] **T7** (S6) Merge `main` (PR #43) into the branch, bring the class model and the diagrams up to date with the code, look at every changed image by zones.
 
 ## Verification
 
@@ -69,6 +72,7 @@ node --test "tool/test/*.test.mjs"
 | S3 | `should_return_the_game_of_every_stored_level_when_levels_of_several_variants_exist`, `should_return_no_pair_when_no_level_is_stored`, `should_fail_instead_of_dropping_a_result_when_the_level_catalog_does_not_know_its_level`; `grep -rn queryRaw src/modules/progress` finds nothing; the Prisma adapters run in CI (e2e `GET /progress`) | Pass in the workspace; e2e in CI |
 | S4 | the two `should_fail_with_a_domain_error_naming_the_user_…` tests | Pass |
 | S5 | merge and comparison tests unchanged and green | Pass |
+| S6 | `node tool/class-model/check-code.mjs` ("Class model matches the code: 124 classes, 98 records, 5 exclusions") and `node tool/class-model/generate.mjs --check` ("Class model OK: 7 generated files match"); both images looked at by zones (see the log) | Pass |
 
 Final numbers in the workspace: 31 suites, 300 unit tests (292 after task 0019); 386 test names; 31 tool tests; coverage `src/modules/*/domain` 94.5 %, `src/modules/*/application` 99.7 %.
 
@@ -113,3 +117,41 @@ Review and merge after task 0019; then merge `main` into PR #43 and regenerate t
   > Los 4 detalles menores que dejé en el #44 van en un commit chiquito.
 - 2026-12-09 — Decision (Eduard): no cross-module join. The rule that each module owns its tables is in `AGENTS.md` and ADR-0003, and the architecture check does not see SQL. `levels` publishes `IFindGamesOfLevelsUseCase` (level → game, reading only `level_id` and `game_id`); the `LevelCatalog` adapter of `progress` uses it, also for `findGameIdsByLevelIds`, instead of listing every level document; `findAllForUser` receives the map as data. `docs/domain-model.md` §4.1 says again "No cross-module join", as in `main`. Adding `game_id` to `level_progress` waits until after the delivery: it needs a migration with a backfill in production.
 - 2026-12-09 — Red (T6): `should_return_the_game_of_every_stored_level_when_levels_of_several_variants_exist` fails (the empty use case returns no pair), and `should_fail_instead_of_dropping_a_result_when_the_level_catalog_does_not_know_its_level` fails (the result of `hexa-fit-009` is returned). The test that forbade asking the level catalog is removed: asking `levels` is now the design.
+
+- 2026-12-11 — Eduard (prompt, verbatim, Spanish original) to a Claude Code session (Sonnet 5.5) in a new worktree, `fix/pr45-class-model`, cut from this branch:
+
+  > Tarea: actualizar el modelo de clases de la api para el PR #45 (rama refactor/player-progress-aggregate, de Valentina) y subirlo a esa misma rama. Hoy es 11-12-2026; la entrega es el lunes 14-12. Calidad primero.
+  >
+  > Contexto
+  > - El #45 cambia el dominio de progress y levels. En main entró el PR #43, que comprueba el modelo de clases contra el código. Al hacer merge de main en la rama del #45, falla `node tool/class-model/check-code.mjs`: el código ya no coincide con docs/diagrams/class-model.json. El código del #45 está aprobado en lo técnico; NO lo cambies. Solo hay que poner el modelo y los diagramas al día.
+  > - Valentina está ocupada con la interfaz de la app. Eduard autoriza que lo hagas tú y subas a su rama.
+  >
+  > Pasos
+  > 1. Lee AGENTS.md de este repo, docs/diagrams/README.md y, en ../hexablock-workspace/docs/auditoria/, 2026-12-01-correcciones-diagramas.md y 2026-12-02-decisiones-eduard.md. Decisión vigente para la api: "Entity" se queda en la api (AGENTS.md §4 en main); la decisión 19 solo aplica a la app.
+  > 2. Crea un worktree nuevo, sin tocar esta carpeta: `git fetch origin` y `git worktree add ..\hexablock-api-pr45-model -b fix/pr45-class-model origin/refactor/player-progress-aggregate`. Trabaja solo ahí.
+  > 3. Haz `git merge origin/main` (sin rebase). Solo choca AI_USAGE.md. Resuélvelo conservando todo: en "Usage log", primero las entradas que vienen de main y después la de este PR, separadas por una línea en blanco; en la tabla de errores, las filas contiguas sin línea en blanco (las del PR primero, luego las de main). Haz el commit del merge con el mensaje "Merge branch 'main' into refactor/player-progress-aggregate".
+  > 4. Ejecuta `node tool/class-model/generate.mjs --check` y `node tool/class-model/check-code.mjs`. Este último lista las diferencias. Las que se esperan:
+  >    - Clases y tipos del código que faltan en el modelo: Result (abstracta), IFindGamesOfLevelsUseCase y FindGamesOfLevelsUseCase, MissingUsernameError, y los tipos de ProgressSubmission (ReadOnlySubmission, EndlessSubmission, LevelsSubmission), SyncProgressBody, GameOfLevel y FindGamesOfLevelsInput.
+  >    - LevelsLevelCatalogAdapter: el modelo tiene listLevelsUseCase / IListLevelsUseCase y el código findGamesOfLevelsUseCase / IFindGamesOfLevelsUseCase, y la operación nueva findGameOfEveryLevel.
+  >    - PrismaProgressRepository: la operación del modelo findAllStoredByUser pasa a findAllForUser en el código.
+  >    - Registros del modelo que ya no existen en el código: StoredUserProgress y EndlessSubmissionInput.
+  >    - GameResult y LevelResult ahora heredan de Result.
+  > 5. Corrige docs/diagrams/class-model.json respetando todas las reglas UML del repo (constructores con parámetros como operación con el nombre de la clase, atributos privados, tipos de retorno con `: void`, rombo solo del lado del todo, sin clases vacías, `{exception ...}` en lo que lanza). Si el modelo pide una decisión de diseño que las fuentes no resuelven, no la inventes: déjala en la descripción del PR bajo "Open questions for Eduard".
+  > 6. Regenera con `node tool/class-model/generate.mjs`. Repite hasta que `generate.mjs --check` y `check-code.mjs` pasen sin diferencias.
+  > 7. ABRE cada imagen que cambió y mírala por zonas: que ninguna línea cruce una caja, que el texto se lea, que Result y las nuevas clases estén bien colocadas, que no haya clases vacías. Anota en el PR qué revisaste y qué corregiste. No te basta con que el chequeo pase.
+  > 8. Registra tu trabajo: en AI_USAGE.md (herramienta y modelo reales, prompt verbatim) y en la tarea odd/tasks/0020-player-progress-aggregate.md.
+  > 9. Antes de subir, en verde: `npm run lint -- --max-warnings=0`, `npm run format:check`, `npm run build`, `npm test`, `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/class-model/generate.mjs --check && node tool/class-model/check-code.mjs`.
+  > 10. Súbelo con `git push origin HEAD:refactor/player-progress-aggregate`. Commits en inglés, Conventional Commits, con el pie Co-Authored-By del modelo real.
+  >
+  > Reglas
+  > - Nunca fuerces el push, nunca --no-verify, nunca push a main, nunca debilites la CI ni los rulesets, no borres ramas remotas.
+  > - Aviso de entorno: en este Windows, el hook pre-push `openapi` (npm run check:openapi) falla incluso sobre un main limpio, con "schema ... already exists". Si es el ÚNICO hook que falla y el fallo es ese, detente y dime; yo (Eduard) decidiré si autorizo saltarlo. Si falla cualquier otro hook, arréglalo.
+  > - No toques src/ (ni código ni pruebas). Solo el modelo, los diagramas, AI_USAGE.md y la tarea ODD.
+  >
+  > Al terminar, deja un resumen en español: qué cambiaste en el modelo, qué imágenes cambiaron y qué revisaste en cada una, y cualquier pregunta abierta. Después de subir, comprueba con `gh pr view 45` que el PR ya no tiene conflicto y que la CI pasa. No apruebes ni fusiones nada.
+
+- 2026-12-11 — Merge of `origin/main` into this branch: only `AI_USAGE.md` conflicted; both sides kept (main's entry first, then this PR's; the PR's error rows first, then main's). Commit `Merge branch 'main' into refactor/player-progress-aggregate`.
+- 2026-12-11 — Red (T7): `check-code.mjs` listed 38 differences, more than the prompt expected: besides the listed ones, `LevelRepository.findGameOfEachLevel` (and its Prisma adapter), `LevelCatalog.findGameOfEveryLevel`, the association `GetProgressUseCase → PlayerProgress` that nothing backs any more, and `GameResult` and `LevelResult` still declaring the attributes and queries that moved to `Result`. The records `ProgressSubmissionInput`, `SyncProgressInput` and `ParsedSyncProgressBody` kept their old field text; `check-code.mjs` only checks that a record exists, so they were found by comparing the records with the code by hand.
+- 2026-12-11 — Model changes: new `Result` (abstract value object, composition to `ResultStats`, `#outranks`, `#sameRecordAs`); `GameResult` and `LevelResult` generalize it and lose the moved members; new `IFindGamesOfLevelsUseCase` and `FindGamesOfLevelsUseCase`; new `MissingUsernameError` (a generalization of `DomainError`, no line to it from the use cases: `{exception MissingUsernameError}` on `GetGlobalLeaderboardUseCase.execute` and `GetLevelLeaderboardUseCase.execute`, which said `Error`); `LevelsLevelCatalogAdapter` over `IFindGamesOfLevelsUseCase`; `findAllForUser` in `ProgressRepository` and `PrismaProgressRepository` (`{exception Error}` for the unknown level); `findGameOfEachLevel` and `findGameOfEveryLevel` in the ports and adapters; records `StoredUserProgress` and `EndlessSubmissionInput` removed, and `ReadOnlySubmission`, `EndlessSubmission`, `LevelsSubmission`, `ProgressSubmission`, `SyncProgressBody`, `GameOfLevel` and `FindGamesOfLevelsInput` added.
+- 2026-12-11 — Decision: the layers diagram failed (`layers-overlap`) because the levels sector now has eight ports and the two widest input ports sat next to each other. The model order decides the order of the ports on the arc, so `IFindGamesOfLevelsUseCase` goes after `IUpdateLevelUseCase` in `class-model.json`; the generator is untouched.
+- 2026-12-11 — Images looked at by zones after `generate.mjs`: `class-diagram.png` (the `Result` family, the levels ports, `MissingUsernameError`, the leaderboard use cases, the catalog and its adapter, the two Prisma repositories) and `clean-architecture.png` (the whole figure, the levels sector with its eight ports, the progress domain ring). No line crosses a box, no class is empty, the text reads, the new classes sit in their module and layer; the generalizations from `GameResult` and `LevelResult` to `Result` run around the right of the progress module and enter `Result` from below, which is longer than a straight line but crosses nothing (the layout is the generator's).

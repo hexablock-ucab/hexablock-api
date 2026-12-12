@@ -549,6 +549,51 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `npm run lint -- --max-warnings=0`, `npm run format:check`, `npm run build`, `npm test -- --coverage` (31 suites, 300 tests; `src/modules/*/domain` 94.5 %, `src/modules/*/application` 99.7 %), `node tool/check-coverage.mjs`, `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs` (386), `node --test "tool/test/*.test.mjs"` (31 pass), `npm run check:openapi`, `node tool/check-levels.mjs`. `npm run test:e2e` runs in CI.
 - **Lessons:** When a test checked a merge with `equals`, making `equals` compare identity would have turned the commutativity tests into tautologies; the Testing API now compares the results explicitly.
 
+### 2026-12-11 — Class model and diagrams brought up to date with the PlayerProgress aggregate ([odd/tasks/0020-player-progress-aggregate.md](odd/tasks/0020-player-progress-aggregate.md))
+
+- **Author:** Eduard (prompt); the work lands on Valentina Maza's pull request
+- **Tool / model:** Claude Code (desktop app), model Claude Sonnet 5.5 (`claude-sonnet-5-5`).
+- **Task:** After the merge of `main` (PR #43, which checks the class model against the code) into `refactor/player-progress-aggregate`, bring `docs/diagrams/class-model.json` and the generated diagrams up to date with the code of the branch, without touching `src/`.
+- **Prompts (verbatim, Spanish original):**
+
+  > Tarea: actualizar el modelo de clases de la api para el PR #45 (rama refactor/player-progress-aggregate, de Valentina) y subirlo a esa misma rama. Hoy es 11-12-2026; la entrega es el lunes 14-12. Calidad primero.
+  >
+  > Contexto
+  > - El #45 cambia el dominio de progress y levels. En main entró el PR #43, que comprueba el modelo de clases contra el código. Al hacer merge de main en la rama del #45, falla `node tool/class-model/check-code.mjs`: el código ya no coincide con docs/diagrams/class-model.json. El código del #45 está aprobado en lo técnico; NO lo cambies. Solo hay que poner el modelo y los diagramas al día.
+  > - Valentina está ocupada con la interfaz de la app. Eduard autoriza que lo hagas tú y subas a su rama.
+  >
+  > Pasos
+  > 1. Lee AGENTS.md de este repo, docs/diagrams/README.md y, en ../hexablock-workspace/docs/auditoria/, 2026-12-01-correcciones-diagramas.md y 2026-12-02-decisiones-eduard.md. Decisión vigente para la api: "Entity" se queda en la api (AGENTS.md §4 en main); la decisión 19 solo aplica a la app.
+  > 2. Crea un worktree nuevo, sin tocar esta carpeta: `git fetch origin` y `git worktree add ..\hexablock-api-pr45-model -b fix/pr45-class-model origin/refactor/player-progress-aggregate`. Trabaja solo ahí.
+  > 3. Haz `git merge origin/main` (sin rebase). Solo choca AI_USAGE.md. Resuélvelo conservando todo: en "Usage log", primero las entradas que vienen de main y después la de este PR, separadas por una línea en blanco; en la tabla de errores, las filas contiguas sin línea en blanco (las del PR primero, luego las de main). Haz el commit del merge con el mensaje "Merge branch 'main' into refactor/player-progress-aggregate".
+  > 4. Ejecuta `node tool/class-model/generate.mjs --check` y `node tool/class-model/check-code.mjs`. Este último lista las diferencias. Las que se esperan:
+  >    - Clases y tipos del código que faltan en el modelo: Result (abstracta), IFindGamesOfLevelsUseCase y FindGamesOfLevelsUseCase, MissingUsernameError, y los tipos de ProgressSubmission (ReadOnlySubmission, EndlessSubmission, LevelsSubmission), SyncProgressBody, GameOfLevel y FindGamesOfLevelsInput.
+  >    - LevelsLevelCatalogAdapter: el modelo tiene listLevelsUseCase / IListLevelsUseCase y el código findGamesOfLevelsUseCase / IFindGamesOfLevelsUseCase, y la operación nueva findGameOfEveryLevel.
+  >    - PrismaProgressRepository: la operación del modelo findAllStoredByUser pasa a findAllForUser en el código.
+  >    - Registros del modelo que ya no existen en el código: StoredUserProgress y EndlessSubmissionInput.
+  >    - GameResult y LevelResult ahora heredan de Result.
+  > 5. Corrige docs/diagrams/class-model.json respetando todas las reglas UML del repo (constructores con parámetros como operación con el nombre de la clase, atributos privados, tipos de retorno con `: void`, rombo solo del lado del todo, sin clases vacías, `{exception ...}` en lo que lanza). Si el modelo pide una decisión de diseño que las fuentes no resuelven, no la inventes: déjala en la descripción del PR bajo "Open questions for Eduard".
+  > 6. Regenera con `node tool/class-model/generate.mjs`. Repite hasta que `generate.mjs --check` y `check-code.mjs` pasen sin diferencias.
+  > 7. ABRE cada imagen que cambió y mírala por zonas: que ninguna línea cruce una caja, que el texto se lea, que Result y las nuevas clases estén bien colocadas, que no haya clases vacías. Anota en el PR qué revisaste y qué corregiste. No te basta con que el chequeo pase.
+  > 8. Registra tu trabajo: en AI_USAGE.md (herramienta y modelo reales, prompt verbatim) y en la tarea odd/tasks/0020-player-progress-aggregate.md.
+  > 9. Antes de subir, en verde: `npm run lint -- --max-warnings=0`, `npm run format:check`, `npm run build`, `npm test`, `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/class-model/generate.mjs --check && node tool/class-model/check-code.mjs`.
+  > 10. Súbelo con `git push origin HEAD:refactor/player-progress-aggregate`. Commits en inglés, Conventional Commits, con el pie Co-Authored-By del modelo real.
+  >
+  > Reglas
+  > - Nunca fuerces el push, nunca --no-verify, nunca push a main, nunca debilites la CI ni los rulesets, no borres ramas remotas.
+  > - Aviso de entorno: en este Windows, el hook pre-push `openapi` (npm run check:openapi) falla incluso sobre un main limpio, con "schema ... already exists". Si es el ÚNICO hook que falla y el fallo es ese, detente y dime; yo (Eduard) decidiré si autorizo saltarlo. Si falla cualquier otro hook, arréglalo.
+  > - No toques src/ (ni código ni pruebas). Solo el modelo, los diagramas, AI_USAGE.md y la tarea ODD.
+  >
+  > Al terminar, deja un resumen en español: qué cambiaste en el modelo, qué imágenes cambiaron y qué revisaste en cada una, y cualquier pregunta abierta. Después de subir, comprueba con `gh pr view 45` que el PR ya no tiene conflicto y que la CI pasa. No apruebes ni fusiones nada.
+
+- **Result:** `AI_USAGE.md` conflict resolved keeping both sides; `class-model.json` updated (new `Result` family, `IFindGamesOfLevelsUseCase` and `FindGamesOfLevelsUseCase`, `MissingUsernameError`, `findAllForUser`, `findGameOfEachLevel`, `findGameOfEveryLevel`, records of the submission types); `class-diagram` and `clean-architecture` (SVG, PNG, drawio) and `class-explorer.html` regenerated; `check-code.mjs` and `generate.mjs --check` pass.
+- **Team modifications:** Pending review in the pull request.
+- **Errors and corrections:**
+  - The prompt's list of differences was not complete; `check-code.mjs` found more (see the task log), and three records with stale field text, which the checker does not compare, were found by comparing them with the code.
+  - The layers diagram failed with two overlapping port chips in the `levels` sector; fixed by the order of the classes in the model, not by changing the generator.
+- **Verification:** `npm run lint -- --max-warnings=0`, `npm run format:check`, `npm run build`, `npm test` (31 suites, 300 tests), `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/class-model/generate.mjs --check`, `node tool/class-model/check-code.mjs`; both changed images opened and looked at by zones.
+- **Lessons:** A passing model check does not cover the text of the records or the images: compare the records with the code, and look at the figures.
+
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** TODO (closed jointly by all three team members at the end of the project).
