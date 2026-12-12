@@ -1,6 +1,31 @@
 import { LoggingUseCaseTestApi } from '../../support/logging-use-case.test-api';
 
 describe('LoggingUseCaseDecorator', () => {
+  it('should_log_the_start_with_safe_metadata_before_the_outcome_when_use_case_is_called', async () => {
+    const api = LoggingUseCaseTestApi.create()
+      .givenUseCaseName('SyncProgressUseCase')
+      .givenInnerSucceedsWith('merged');
+
+    await api.whenExecutedWith({ gameId: 'sample-game', score: 1200 });
+
+    api.thenStartLogged('SyncProgressUseCase', { gameId: 'sample-game', score: 1200 });
+  });
+
+  it('should_log_the_start_without_the_password_when_the_input_contains_one', async () => {
+    const api = LoggingUseCaseTestApi.create()
+      .givenUseCaseName('SignInUseCase')
+      .givenInnerThrowsDomainError('INVALID_CREDENTIALS', 'Invalid credentials');
+    const redacted = api.redactedMarker();
+
+    await api.whenExecutedWith({
+      email: 'player@example.com',
+      password: 'placeholder-start-password-789',
+    });
+
+    api.thenStartLogged('SignInUseCase', { email: 'player@example.com', password: redacted });
+    api.thenLoggedOutputContainsNoSensitiveValues(['placeholder-start-password-789']);
+  });
+
   it('should_log_success_with_duration_and_safe_metadata_when_use_case_succeeds', async () => {
     const api = LoggingUseCaseTestApi.create()
       .givenUseCaseName('SyncProgressUseCase')

@@ -1,3 +1,8 @@
+export interface UseCaseStartLog {
+  readonly useCase: string;
+  readonly metadata?: Readonly<Record<string, unknown>>;
+}
+
 export interface UseCaseSuccessLog {
   readonly useCase: string;
   readonly durationMs: number;
