@@ -65,7 +65,8 @@ describe('Level document schema (the body of POST and PUT /levels)', () => {
   });
 
   it('should_reject_a_missing_property_when_the_payload_is_absent', () => {
-    const { payload: _payload, ...withoutPayload } = LevelMother.validHexaSortRaw();
+    const withoutPayload: Record<string, unknown> = { ...LevelMother.validHexaSortRaw() };
+    delete withoutPayload.payload;
     const api = LevelDocumentSchemaTestApi.create().givenBody(withoutPayload);
 
     api.whenValidating();
@@ -194,7 +195,8 @@ describe('Level document schema (the body of POST and PUT /levels)', () => {
   });
 
   it('should_reject_a_missing_par_when_the_level_is_hexa_fit', () => {
-    const { par: _par, ...withoutPar } = LevelMother.validHexaFitRaw().payload;
+    const withoutPar: Record<string, unknown> = { ...LevelMother.validHexaFitRaw().payload };
+    delete withoutPar.par;
     const api = LevelDocumentSchemaTestApi.create().givenBody({
       ...LevelMother.validHexaFitRaw(),
       payload: withoutPar,
