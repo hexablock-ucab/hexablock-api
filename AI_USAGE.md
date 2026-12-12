@@ -67,6 +67,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-08               | [Entity-relationship image rendered again](#2026-12-08--entity-relationship-image-rendered-again-oddtasks0016-render-er-diagrammd)                                                                                    |
 | 2026-12-08               | [OpenAPI 3.1 contract verification suite, Render deployment documentation, and P-1 ADR-0008 closure](#2026-12-08--openapi-31-contract-verification-suite-render-deployment-documentation-and-p-1-adr-0008-closure-oddtasks0017-deploy-and-contractsmd) |
 | 2026-12-09               | [Input ports per use case and module boundaries without layer 4](#2026-12-09--input-ports-per-use-case-and-module-boundaries-without-layer-4-oddtasks0019-input-ports-and-boundariesmd) |
+| 2026-12-09               | [The PlayerProgress aggregate: domain submissions, identity and whole loads](#2026-12-09--the-playerprogress-aggregate-domain-submissions-identity-and-whole-loads-oddtasks0020-player-progress-aggregatemd) |
 | 2026-12-10               | [Production deployment gated behind CI and ADR-0007 alignment](#2026-12-10--production-deployment-gated-behind-ci-and-adr-0007-alignment-oddtasks0022-deploy-after-cimd) |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
@@ -547,6 +548,67 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `npm run lint -- --max-warnings=0`, `npm run format:check`, `npm run build`, `npm test -- --coverage` (30 suites, 292 unit tests; line coverage `src/shared/domain` 95.0%, `src/shared/application` 100.0%, `src/modules/*/domain` 93.9%, `src/modules/*/application` 99.2%), `npm run test:e2e` (7 suites passed + 1 skipped local concurrency suite, 130 passed + 2 skipped tests including PGlite full-snapshot seed idempotency), `npm run check:openapi` (0 errors, 0 warnings), `node tool/check-architecture.mjs` (5/5 rules OK), `node tool/check-test-names.mjs` (424 tests OK), `node tool/check-coverage.mjs`, `node tool/check-levels.mjs` (27 valid, 10 rejected), `node --test "tool/test/*.test.mjs"` (31 passed), and YAML parsing of `.github/workflows/ci.yml`.
 - **Lessons:** In GitHub Actions, listing PR-only jobs (`if: github.event_name == 'pull_request'`) in a downstream `deploy` job's `needs` causes the implicit `success()` condition to evaluate to `false` on `push` events unless `!cancelled()` and explicit `needs.<job>.result` checks allow `skipped` on those PR-only jobs, and workflow-level `cancel-in-progress` must be scoped to `pull_request` so it does not override a deploy job's `cancel-in-progress: false`.
 
+### 2026-12-09 — The PlayerProgress aggregate: domain submissions, identity and whole loads ([odd/tasks/0020-player-progress-aggregate.md](odd/tasks/0020-player-progress-aggregate.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5); the repository checks, Jest and `node --test` in the workspace.
+- **Task:** Keep the HTTP body shape out of `PlayerProgress`, compare it by identity, load whole aggregates for one user, report a missing username as a domain error, and decide which result is better in one place (FR-12, FR-21, FR-25, C-05).
+- **Prompts (verbatim in Spanish in the task log; English translation here):**
+  - Valentina: "ready, let's start with 2, I'll tell you when they approve me", after Eduard wrote: "I'm reviewing it. You can start 2 from the branch of #44, no need to wait for the merge."
+  - Task 2 of Eduard's prompt, translated: "1. The shape of the HTTP request does not enter the domain. Today `PlayerProgress.fromSubmission` receives `hasStatsField`, `hasAchievedAtField` and `hasLevelsField`, and the same rule lives in three places: the DTO, the use case and the domain. Create in the domain a discriminated submission type (`EndlessSubmission | LevelsSubmission`, plus the 'read only' case). The use case translates the input to that type and the aggregate decides whether the submission is compatible with its `ProgressMode`. The `has...Field` flags disappear. Rewrite with the new types the tests of `test/unit/progress/player-progress.spec.ts`. 2. `PlayerProgress` compares by identity `(userId, gameId)`, like the other roots. If the repository needs to know what changed, it asks each `LevelResult` or `GameResult`. 3. The repository returns whole aggregates: for the read without `gameId` the port is `findAllForUser(userId): Promise<readonly PlayerProgress[]>`; the adapter joins `level_progress` with `levels.game_id` in one query and stops loading every level document to map ids; `GetProgressUseCase` only sorts and responds, without rebuilding aggregates or silently dropping results. 4. An error of its own in the leaderboards: `GetGlobalLeaderboardUseCase` and `GetLevelLeaderboardUseCase` throw `Error` if a username is missing and the client gets a `500`; make them throw a domain error of their own. 5. One comparison of results: `isBetterThan` is almost the same in `GameResult` and `LevelResult`; bring it to one place."
+- **Result:** `ProgressSubmission` (`read-only`, `endless`, `levels`) and three request body shapes checked by the DTO; identity `equals`; `ProgressRepository.findAllForUser` receiving the level → game map from `levels` (`IFindGamesOfLevelsUseCase`), with no SQL join to another module's table, and the in-memory double; `MissingUsernameError`; the abstract `Result` with `outranks`; `docs/domain-model.md` updated.
+- **Team modifications:** Valentina reviews the pull request. Eduard rejected the cross-module join that the AI had proposed as an exception (the architecture check does not see SQL, and `AGENTS.md` and ADR-0003 give each module its tables); `levels` now publishes a light query of level → game.
+- **Errors and corrections:**
+  - The parsed request body was first typed as `Omit<SyncProgressInput, 'actor'>`, which collapses the new union of body shapes; the compiler rejected it and the body got its own type, `SyncProgressBody`.
+  - The AI proposed reading `levels.game_id` with a SQL join from the progress repository and recorded it as an exception in `docs/domain-model.md`. Eduard rejected it in review: the architecture check cannot see SQL, so the exception would weaken the module boundary unnoticed. Replaced by a `levels` query through its module entry.
+- **Verification:** `npm run lint -- --max-warnings=0`, `npm run format:check`, `npm run build`, `npm test -- --coverage` (31 suites, 300 tests; `src/modules/*/domain` 94.5 %, `src/modules/*/application` 99.7 %), `node tool/check-coverage.mjs`, `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs` (386), `node --test "tool/test/*.test.mjs"` (31 pass), `npm run check:openapi`, `node tool/check-levels.mjs`. `npm run test:e2e` runs in CI.
+- **Lessons:** When a test checked a merge with `equals`, making `equals` compare identity would have turned the commutativity tests into tautologies; the Testing API now compares the results explicitly.
+
+### 2026-12-11 — Class model and diagrams brought up to date with the PlayerProgress aggregate ([odd/tasks/0020-player-progress-aggregate.md](odd/tasks/0020-player-progress-aggregate.md))
+
+- **Author:** Eduard (prompt); the work lands on Valentina Maza's pull request
+- **Tool / model:** Claude Code (desktop app), model Claude Sonnet 5.5 (`claude-sonnet-5-5`).
+- **Task:** After the merge of `main` (PR #43, which checks the class model against the code) into `refactor/player-progress-aggregate`, bring `docs/diagrams/class-model.json` and the generated diagrams up to date with the code of the branch, without touching `src/`.
+- **Prompts (verbatim, Spanish original):**
+
+  > Tarea: actualizar el modelo de clases de la api para el PR #45 (rama refactor/player-progress-aggregate, de Valentina) y subirlo a esa misma rama. Hoy es 11-12-2026; la entrega es el lunes 14-12. Calidad primero.
+  >
+  > Contexto
+  > - El #45 cambia el dominio de progress y levels. En main entró el PR #43, que comprueba el modelo de clases contra el código. Al hacer merge de main en la rama del #45, falla `node tool/class-model/check-code.mjs`: el código ya no coincide con docs/diagrams/class-model.json. El código del #45 está aprobado en lo técnico; NO lo cambies. Solo hay que poner el modelo y los diagramas al día.
+  > - Valentina está ocupada con la interfaz de la app. Eduard autoriza que lo hagas tú y subas a su rama.
+  >
+  > Pasos
+  > 1. Lee AGENTS.md de este repo, docs/diagrams/README.md y, en ../hexablock-workspace/docs/auditoria/, 2026-12-01-correcciones-diagramas.md y 2026-12-02-decisiones-eduard.md. Decisión vigente para la api: "Entity" se queda en la api (AGENTS.md §4 en main); la decisión 19 solo aplica a la app.
+  > 2. Crea un worktree nuevo, sin tocar esta carpeta: `git fetch origin` y `git worktree add ..\hexablock-api-pr45-model -b fix/pr45-class-model origin/refactor/player-progress-aggregate`. Trabaja solo ahí.
+  > 3. Haz `git merge origin/main` (sin rebase). Solo choca AI_USAGE.md. Resuélvelo conservando todo: en "Usage log", primero las entradas que vienen de main y después la de este PR, separadas por una línea en blanco; en la tabla de errores, las filas contiguas sin línea en blanco (las del PR primero, luego las de main). Haz el commit del merge con el mensaje "Merge branch 'main' into refactor/player-progress-aggregate".
+  > 4. Ejecuta `node tool/class-model/generate.mjs --check` y `node tool/class-model/check-code.mjs`. Este último lista las diferencias. Las que se esperan:
+  >    - Clases y tipos del código que faltan en el modelo: Result (abstracta), IFindGamesOfLevelsUseCase y FindGamesOfLevelsUseCase, MissingUsernameError, y los tipos de ProgressSubmission (ReadOnlySubmission, EndlessSubmission, LevelsSubmission), SyncProgressBody, GameOfLevel y FindGamesOfLevelsInput.
+  >    - LevelsLevelCatalogAdapter: el modelo tiene listLevelsUseCase / IListLevelsUseCase y el código findGamesOfLevelsUseCase / IFindGamesOfLevelsUseCase, y la operación nueva findGameOfEveryLevel.
+  >    - PrismaProgressRepository: la operación del modelo findAllStoredByUser pasa a findAllForUser en el código.
+  >    - Registros del modelo que ya no existen en el código: StoredUserProgress y EndlessSubmissionInput.
+  >    - GameResult y LevelResult ahora heredan de Result.
+  > 5. Corrige docs/diagrams/class-model.json respetando todas las reglas UML del repo (constructores con parámetros como operación con el nombre de la clase, atributos privados, tipos de retorno con `: void`, rombo solo del lado del todo, sin clases vacías, `{exception ...}` en lo que lanza). Si el modelo pide una decisión de diseño que las fuentes no resuelven, no la inventes: déjala en la descripción del PR bajo "Open questions for Eduard".
+  > 6. Regenera con `node tool/class-model/generate.mjs`. Repite hasta que `generate.mjs --check` y `check-code.mjs` pasen sin diferencias.
+  > 7. ABRE cada imagen que cambió y mírala por zonas: que ninguna línea cruce una caja, que el texto se lea, que Result y las nuevas clases estén bien colocadas, que no haya clases vacías. Anota en el PR qué revisaste y qué corregiste. No te basta con que el chequeo pase.
+  > 8. Registra tu trabajo: en AI_USAGE.md (herramienta y modelo reales, prompt verbatim) y en la tarea odd/tasks/0020-player-progress-aggregate.md.
+  > 9. Antes de subir, en verde: `npm run lint -- --max-warnings=0`, `npm run format:check`, `npm run build`, `npm test`, `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/class-model/generate.mjs --check && node tool/class-model/check-code.mjs`.
+  > 10. Súbelo con `git push origin HEAD:refactor/player-progress-aggregate`. Commits en inglés, Conventional Commits, con el pie Co-Authored-By del modelo real.
+  >
+  > Reglas
+  > - Nunca fuerces el push, nunca --no-verify, nunca push a main, nunca debilites la CI ni los rulesets, no borres ramas remotas.
+  > - Aviso de entorno: en este Windows, el hook pre-push `openapi` (npm run check:openapi) falla incluso sobre un main limpio, con "schema ... already exists". Si es el ÚNICO hook que falla y el fallo es ese, detente y dime; yo (Eduard) decidiré si autorizo saltarlo. Si falla cualquier otro hook, arréglalo.
+  > - No toques src/ (ni código ni pruebas). Solo el modelo, los diagramas, AI_USAGE.md y la tarea ODD.
+  >
+  > Al terminar, deja un resumen en español: qué cambiaste en el modelo, qué imágenes cambiaron y qué revisaste en cada una, y cualquier pregunta abierta. Después de subir, comprueba con `gh pr view 45` que el PR ya no tiene conflicto y que la CI pasa. No apruebes ni fusiones nada.
+
+- **Result:** `AI_USAGE.md` conflict resolved keeping both sides; `class-model.json` updated (new `Result` family, `IFindGamesOfLevelsUseCase` and `FindGamesOfLevelsUseCase`, `MissingUsernameError`, `findAllForUser`, `findGameOfEachLevel`, `findGameOfEveryLevel`, records of the submission types); `class-diagram` and `clean-architecture` (SVG, PNG, drawio) and `class-explorer.html` regenerated; `check-code.mjs` and `generate.mjs --check` pass.
+- **Team modifications:** Pending review in the pull request.
+- **Errors and corrections:**
+  - The prompt's list of differences was not complete; `check-code.mjs` found more (see the task log), and three records with stale field text, which the checker does not compare, were found by comparing them with the code.
+  - The layers diagram failed with two overlapping port chips in the `levels` sector; fixed by the order of the classes in the model, not by changing the generator.
+- **Verification:** `npm run lint -- --max-warnings=0`, `npm run format:check`, `npm run build`, `npm test` (31 suites, 300 tests), `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/class-model/generate.mjs --check`, `node tool/class-model/check-code.mjs`; both changed images opened and looked at by zones.
+- **Lessons:** A passing model check does not cover the text of the records or the images: compare the records with the code, and look at the figures.
+
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** TODO (closed jointly by all three team members at the end of the project).
@@ -571,6 +633,8 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-09 | Appended the port import after a helper function while moving the input types of two use cases | Reading the diff before the commit | Tooling |
 | 2026-12-09 | Path check built with `path.sep`, so the new architecture rule did nothing on Windows | Eduard ran the tool tests on Windows | Tooling |
 | 2026-12-09 | A test that differed from another only in its type, and prompts logged as a paraphrase | Eduard's review of PR #44 | Process |
+| 2026-12-09 | Typed the parsed sync body with `Omit` over a union of shapes, which drops the union | The TypeScript compiler | Tooling |
+| 2026-12-09 | Proposed a SQL join from `progress` to the `levels` table as an exception to module ownership | Eduard's review of PR #45 | Design |
 | 2026-12-09 | Placed the chips of the side sectors of the layers diagram on top of each other, and cut model summaries at a `|` inside a union type | Looking at the generated image by zones; reading the model | Tooling |
 | 2026-12-10 | The same seed chosen for two Sort levels | Reading the simulator's output | Tooling |
 

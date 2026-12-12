@@ -1,5 +1,4 @@
-import { GameId, LevelId, ProgressMode, UserId } from '../../../../shared/domain';
-import { LevelResult, PlayerProgress } from '../../domain';
+import { GameId, LevelId, UserId } from '../../../../shared/domain';
 import { GameCatalog } from '../ports/game-catalog';
 import { LevelCatalog } from '../ports/level-catalog';
 import { ProgressRepository } from '../ports/progress-repository';
@@ -40,42 +39,9 @@ export class GetProgressUseCase implements IGetProgressUseCase {
       return { progress: [toGameProgressOutput(progress)] };
     }
 
-    const stored = await this.progressRepository.findAllStoredByUser(userId);
-    const items: PlayerProgress[] = stored.endlessProgress.filter((entry) => !entry.isEmpty());
-
-    if (stored.levelResults.length > 0) {
-      const gameIdsByLevel = await this.levelCatalog.findGameIdsByLevelIds(
-        stored.levelResults.map((result) => result.levelId),
-      );
-      const grouped = new Map<string, { gameId: GameId; results: LevelResult[] }>();
-
-      for (const result of stored.levelResults) {
-        const gameId = gameIdsByLevel.get(result.levelId.value);
-        if (!gameId) {
-          continue;
-        }
-        const existingGroup = grouped.get(gameId.value);
-        if (existingGroup) {
-          existingGroup.results.push(result);
-        } else {
-          grouped.set(gameId.value, { gameId, results: [result] });
-        }
-      }
-
-      for (const group of grouped.values()) {
-        items.push(
-          PlayerProgress.restore({
-            userId,
-            gameId: group.gameId,
-            mode: ProgressMode.levels(),
-            endlessResult: null,
-            levelResults: group.results,
-          }),
-        );
-      }
-    }
-
-    items.sort((a, b) => a.gameId.value.localeCompare(b.gameId.value));
+    const gameOfLevel = await this.levelCatalog.findGameOfEveryLevel();
+    const stored = await this.progressRepository.findAllForUser(userId, gameOfLevel);
+    const items = [...stored].sort((a, b) => a.gameId.value.localeCompare(b.gameId.value));
     return {
       progress: items.map((entry) => toGameProgressOutput(entry)),
     };

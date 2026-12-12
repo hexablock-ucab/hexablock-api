@@ -8,8 +8,6 @@ describe('SyncProgressUseCase', () => {
     await api.whenSynced({
       actor: ProgressMother.playerActor(),
       gameId: 'hexa-lines',
-      hasStatsField: false,
-      hasAchievedAtField: false,
     });
 
     api.thenReturnedEquals({
@@ -32,8 +30,6 @@ describe('SyncProgressUseCase', () => {
     await api.whenSynced({
       actor: ProgressMother.playerActor(),
       gameId: 'hexa-lines',
-      hasStatsField: true,
-      hasAchievedAtField: true,
       stats: { score: 5100 },
       achievedAt: '2026-11-28T17:40:00.000Z',
     });
@@ -59,8 +55,6 @@ describe('SyncProgressUseCase', () => {
     await api.whenSynced({
       actor: ProgressMother.playerActor(),
       gameId: 'hexa-lines',
-      hasStatsField: true,
-      hasAchievedAtField: true,
       stats: { score: 4250 },
       achievedAt: '2026-11-28T17:40:00.000Z',
     });
@@ -99,8 +93,6 @@ describe('SyncProgressUseCase', () => {
     await api.whenSynced({
       actor: ProgressMother.playerActor(),
       gameId: 'hexa-fit',
-      hasStatsField: false,
-      hasAchievedAtField: false,
       levels: [
         {
           levelId: 'hexa-fit-001',
@@ -139,8 +131,6 @@ describe('SyncProgressUseCase', () => {
     await api.whenSynced({
       actor: ProgressMother.playerActor(),
       gameId: 'hexa-sort',
-      hasStatsField: false,
-      hasAchievedAtField: false,
     });
 
     api.thenReturnedEquals({
@@ -156,8 +146,6 @@ describe('SyncProgressUseCase', () => {
     await api.whenSynced({
       actor: ProgressMother.playerActor(),
       gameId: 'hexa-unknown',
-      hasStatsField: false,
-      hasAchievedAtField: false,
     });
 
     api.thenFailedWithCode('GAME_NOT_FOUND', 'gameId');
@@ -169,8 +157,6 @@ describe('SyncProgressUseCase', () => {
     await api.whenSynced({
       actor: ProgressMother.playerActor(),
       gameId: 'hexa-fit',
-      hasStatsField: false,
-      hasAchievedAtField: false,
       levels: [
         {
           levelId: 'hexa-fit-999',
@@ -189,8 +175,6 @@ describe('SyncProgressUseCase', () => {
     await api.whenSynced({
       actor: ProgressMother.playerActor(),
       gameId: 'hexa-fit',
-      hasStatsField: false,
-      hasAchievedAtField: false,
       levels: [
         {
           levelId: 'hexa-sort-001',
@@ -209,8 +193,6 @@ describe('SyncProgressUseCase', () => {
     await api.whenSynced({
       actor: ProgressMother.playerActor(),
       gameId: 'hexa-lines',
-      hasStatsField: false,
-      hasAchievedAtField: false,
       levels: [
         {
           levelId: 'hexa-fit-001',
@@ -229,8 +211,6 @@ describe('SyncProgressUseCase', () => {
     await api.whenSynced({
       actor: ProgressMother.playerActor(),
       gameId: 'hexa-lines',
-      hasStatsField: true,
-      hasAchievedAtField: true,
       stats: { score: 4250 },
       achievedAt: '2026-11-28T18:05:01.000Z',
     });
@@ -243,8 +223,6 @@ describe('SyncProgressUseCase', () => {
 
     await api.whenSyncedWithoutActor({
       gameId: 'hexa-lines',
-      hasStatsField: false,
-      hasAchievedAtField: false,
     });
 
     api.thenFailedWithCode('UNAUTHORIZED');
@@ -260,8 +238,6 @@ describe('SyncProgressUseCase', () => {
     await api.whenSynced({
       actor: ProgressMother.playerActor(),
       gameId: 'hexa-merge',
-      hasStatsField: true,
-      hasAchievedAtField: true,
       stats: { score: 2048 },
       achievedAt: '2026-11-28T17:45:00.000Z',
     });

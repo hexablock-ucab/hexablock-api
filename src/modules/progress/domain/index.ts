@@ -2,10 +2,14 @@ export { ClockSkewTolerance } from './clock-skew-tolerance';
 export { GameResult } from './game-result';
 export { LevelResult } from './level-result';
 export {
-  EndlessSubmissionInput,
+  EndlessSubmission,
   LevelSubmissionInput,
+  LevelsSubmission,
   PlayerProgress,
+  ProgressSubmission,
   ProgressSubmissionInput,
+  ReadOnlySubmission,
   RestorePlayerProgressInput,
 } from './player-progress';
+export { Result } from './result';
 export { ResultStats } from './result-stats';

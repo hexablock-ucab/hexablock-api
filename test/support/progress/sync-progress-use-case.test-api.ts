@@ -3,6 +3,7 @@ import { ServiceUnavailableError } from '../../../src/shared/application/ports/d
 import { DomainError, GameId, LevelId, ProgressMode, UserId } from '../../../src/shared/domain';
 import {
   GameProgressOutput,
+  SyncProgressBody,
   SyncProgressInput,
   ISyncProgressUseCase,
   SyncProgressUseCase,
@@ -107,7 +108,7 @@ export class SyncProgressUseCaseTestApi {
   }
 
   // A caller that ignores the type, as a route without the guard would, sends no actor at all.
-  public async whenSyncedWithoutActor(input: Omit<SyncProgressInput, 'actor'>): Promise<void> {
+  public async whenSyncedWithoutActor(input: SyncProgressBody): Promise<void> {
     await this.whenSynced(input as SyncProgressInput);
   }
 

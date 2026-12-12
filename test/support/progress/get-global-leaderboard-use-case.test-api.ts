@@ -174,12 +174,6 @@ export class GetGlobalLeaderboardUseCaseTestApi {
     }
   }
 
-  public thenFailedWithUnexpectedError(expectedMessageFragment: string): void {
-    expect(this.output).toBeUndefined();
-    expect(this.error).toBeInstanceOf(Error);
-    expect((this.error as Error).message).toContain(expectedMessageFragment);
-  }
-
   public thenSuccessWasLogged(): void {
     expect(this.logger.successLogs.length).toBe(1);
     expect(this.logger.successLogs[0].useCase).toBe('GetGlobalLeaderboardUseCase');

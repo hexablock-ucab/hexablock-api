@@ -1,5 +1,9 @@
 import { GameId, LevelId, LevelNotFoundError } from '../../../src/shared/domain';
-import { LevelRepository, ListLevelsFilter } from '../../../src/modules/levels/application';
+import {
+  GameOfLevel,
+  LevelRepository,
+  ListLevelsFilter,
+} from '../../../src/modules/levels/application';
 import {
   LevelAlreadyExistsError,
   LevelDefinition,
@@ -34,6 +38,14 @@ export class InMemoryLevelRepository implements LevelRepository {
       .filter((level) => level.gameId.equals(gameId))
       .sort((a, b) => a.number.value - b.number.value);
     return Promise.resolve(result);
+  }
+
+  public findGameOfEachLevel(): Promise<readonly GameOfLevel[]> {
+    const pairs = Array.from(this.levelsById.values(), (level) => ({
+      levelId: level.levelId,
+      gameId: level.gameId,
+    })).sort((a, b) => a.levelId.value.localeCompare(b.levelId.value));
+    return Promise.resolve(pairs);
   }
 
   public findAll(filter: ListLevelsFilter): Promise<readonly LevelDefinition[]> {

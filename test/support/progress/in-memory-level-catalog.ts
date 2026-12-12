@@ -30,4 +30,8 @@ export class InMemoryLevelCatalog implements LevelCatalog {
     }
     return Promise.resolve(result);
   }
+
+  public findGameOfEveryLevel(): Promise<ReadonlyMap<string, GameId>> {
+    return Promise.resolve(new Map(this.gameByLevel));
+  }
 }

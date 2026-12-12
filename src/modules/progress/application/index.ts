@@ -5,6 +5,7 @@ export {
   LevelBasedLeaderboardEntryProps,
   LevelLeaderboardEntry,
 } from './leaderboards/leaderboard-entries';
+export { MissingUsernameError } from './leaderboards/require-username';
 export { Rank } from './leaderboards/rank';
 export { GameCatalog, GameCatalogEntry } from './ports/game-catalog';
 export {
@@ -15,11 +16,7 @@ export {
   LevelLeaderboardRow,
 } from './ports/leaderboard-query';
 export { LevelCatalog } from './ports/level-catalog';
-export {
-  ProgressRepository,
-  StoredUserProgress,
-  SyncProgressLockContext,
-} from './ports/progress-repository';
+export { ProgressRepository, SyncProgressLockContext } from './ports/progress-repository';
 export { UsernameDirectory } from './ports/username-directory';
 export {
   GetGlobalLeaderboardInput,
@@ -37,6 +34,7 @@ export {
 export {
   ISyncProgressUseCase,
   SyncLevelItemInput,
+  SyncProgressBody,
   SyncProgressInput,
 } from './ports/input/sync-progress.port';
 export { GetGlobalLeaderboardUseCase } from './use-cases/get-global-leaderboard.use-case';

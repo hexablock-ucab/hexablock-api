@@ -105,6 +105,12 @@ export class GetProgressUseCaseTestApi {
     expect(this.output).toEqual(expected);
   }
 
+  public thenFailedNaming(text: string): void {
+    expect(this.output).toBeUndefined();
+    expect(this.error).toBeInstanceOf(Error);
+    expect((this.error as Error).message).toContain(text);
+  }
+
   public thenUseCaseWasNotReached(): void {
     expect(this.reached?.executions).toBe(0);
   }
