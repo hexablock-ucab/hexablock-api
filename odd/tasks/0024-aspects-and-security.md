@@ -37,7 +37,7 @@ The logging aspect records the input, the authentication endpoints resist guessi
 
 ## Allowed edit surfaces
 
-`src/shared/application/decorators`, `src/shared/application/ports/use-case-logger.ts`, `src/shared/interface-adapters`, `src/shared/frameworks/http`, `src/modules/accounts`, `test/`, `docs/adr/0002-*.md`, `docs/adr/0006-*.md`, `docs/openapi.yaml` (error codes and `429`/`413` only), `docs/diagrams/`, `.env.example`, README variable table, `.github/workflows/ci.yml` (secret length only), `package.json`, `package-lock.json`, `odd/tasks/0024-*.md`, `AI_USAGE.md`.
+`src/shared/application/decorators`, `src/shared/application/ports/use-case-logger.ts`, `src/shared/interface-adapters`, `src/shared/frameworks/http`, `src/modules/accounts`, `test/` (not `test/support/pglite-database.ts`: the Windows `prisma.cmd` fix belongs to task 3), `docs/adr/0002-*.md`, `docs/adr/0006-*.md`, `docs/openapi.yaml` (error codes and `429`/`413` only), `docs/diagrams/`, `.env.example`, README variable table, `.github/workflows/ci.yml` (secret length only), `package.json`, `package-lock.json`, `odd/tasks/0024-*.md`, `AI_USAGE.md`.
 
 ## Tasks
 
@@ -77,6 +77,7 @@ node tool/class-model/generate.mjs --check && node tool/class-model/check-code.m
 
 - Render sits behind a proxy: `TRUST_PROXY_HOPS` (default 1) feeds Express `trust proxy`; the real hop count on Render is unconfirmed.
 - The older password hashes keep the library parameters, so the decoy equalizes time only for accounts made after this change (ADR-0002). A rehash on sign-in is a follow-up.
+- Known pending, decided for later: rehash on sign-in of the hashes made with the old Argon2 parameters (needs `needsRehash`, a port operation and a repository update).
 - `.env.example` could not be edited from this session (denied by the tool permissions): it needs the `AUTH_RATE_LIMIT_*`, `TRUST_PROXY_HOPS` lines and the 32-byte note on `JWT_SECRET`.
 - `npm run check:openapi` fails on Windows with `schema ... already exists` for the levels schema, also on `origin/main` (not caused by this change).
 
