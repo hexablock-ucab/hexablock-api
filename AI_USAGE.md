@@ -700,6 +700,17 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `npm run lint`, `npm run format:check`, `npm run build`, `npm test`, `npm run test:e2e`, `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/class-model/generate.mjs --check`, `node tool/class-model/check-code.mjs`.
 - **Lessons:** A decoy hash equalizes time only if it uses the same parameters as the stored hashes; changing parameters needs a rehash on sign-in to keep that true for old accounts.
 
+### 2026-12-12 — FR-70, the idle hint of the app, in the shared requirement catalog (small change)
+
+- **Author:** Eduard Velasco
+- **Pull request:** `feat/onix-e` (targets `main`), paired with `feat/onix-e` of hexablock-app
+- **Tool / model:** Claude Code (desktop app), model Claude Opus 5.5
+- **Task:** Keep `docs/requirements.md` the same in both repositories when the app gets its idle hint.
+- **Prompt (verbatim, Spanish; the part about this repository, written by Eduard's orchestrating Claude Code session on his instructions):** «16 (FR-70 en los dos requirements.md = tambien en hexablock-api, par de PR, y la pista a los 6 s) […] Para FR-70 en la api usa un worktree aparte de hexablock-api desde origin/main y abre PR sin fusionar, con el mismo slug.»
+- **Result:** The row FR-70 and its line in the revision history, with the wording of the interface specification (§13). No code changes: the requirement belongs to the app.
+- **Team modifications:** Pending review in the pull request.
+- **Verification:** The file is equal to the one of the app's branch, compared with `diff`.
+
 ## Critical evaluation
 
 - **Share of code with AI assistance:** most of the backend was written with AI assistance, and every module of `src/` has at least one entry in this file. The only measurable figure is a lower bound: on 2026-12-11, `git blame` on `main` attributed to commits whose squash message carries an AI `Co-Authored-By` trailer 14 % of the lines of `src/` (1198 of 8296), 6 % of `test/` and 90 % of `tool/`; 25 of the 40 commits on `main` carry such a trailer. Work done with Antigravity often has no trailer, so the real share is higher. Each member adds their own estimate in their section below.
