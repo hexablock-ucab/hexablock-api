@@ -10353,6 +10353,20 @@
       "attributes": [],
       "operations": [
         {
+          "name": "logStart",
+          "parameters": [
+            {
+              "name": "entry",
+              "type": "UseCaseStartLog"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
           "name": "logSuccess",
           "parameters": [
             {
@@ -12172,6 +12186,20 @@
       ],
       "operations": [
         {
+          "name": "logStart",
+          "parameters": [
+            {
+              "name": "entry",
+              "type": "UseCaseStartLog"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
           "name": "logSuccess",
           "parameters": [
             {
@@ -13156,6 +13184,17 @@
       "fields": "{ limit?: number; offset?: number }",
       "summary": "",
       "file": "src/shared/application/page-request.ts"
+    },
+    {
+      "name": "UseCaseStartLog",
+      "layer": "application",
+      "package": "shared",
+      "folder": "application/ports",
+      "scope": "shared",
+      "typeParameters": [],
+      "fields": "{ useCase: string; metadata?: Readonly<Record<string, unknown>> }",
+      "summary": "",
+      "file": "src/shared/application/ports/use-case-logger.ts"
     },
     {
       "name": "UseCaseSuccessLog",

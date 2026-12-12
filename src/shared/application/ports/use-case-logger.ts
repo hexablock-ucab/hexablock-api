@@ -17,6 +17,7 @@ export interface UseCaseFailureLog {
 }
 
 export interface UseCaseLogger {
+  logStart(entry: UseCaseStartLog): void;
   logSuccess(entry: UseCaseSuccessLog): void;
   logFailure(entry: UseCaseFailureLog): void;
 }
