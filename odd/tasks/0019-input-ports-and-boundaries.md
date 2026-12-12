@@ -90,7 +90,7 @@ Review and merge; then merge `main` into PR #43 and regenerate the model, and st
 
 ## Log
 
-- 2026-12-09 — Valentina (prompt, verbatim): "dale empecemos", answering the plan Eduard sent to the group, which assigns her the prompt `prompts/2026-12-09/V-api-tareas-1-y-2.md` of the team workspace. The parts of that prompt for this task, verbatim (Spanish original; the first paragraph only points to the audit and says not to copy its IDs):
+- 2026-12-09 — Valentina (prompt, verbatim): "dale empecemos", answering the plan Eduard sent, which assigns her tasks 1 and 2 of the correction plan. The parts of that prompt for this task, verbatim (Spanish original; the first paragraph only points to the audit and says not to copy its IDs):
 
   > ## Reglas comunes
   >

@@ -51,18 +51,18 @@ Deploy the API as a single web service on **Render (Free tier)** connected to a 
 
 All secrets are stored exclusively in Render's environment variable dashboard and GitHub Actions secrets — never committed to Git (NFR-06e). The repository ships only a `.env.example` file with non-sensitive placeholder formats.
 
-| Variable | Secret | Purpose | Example / format |
-|---|---|---|---|
-| `NODE_ENV` | No | Runtime mode | `production` |
-| `PORT` | No | Listening port (injected by Render) | `10000` (local default: `3000`) |
-| `DATABASE_URL` | Yes | Pooled PostgreSQL TLS URL for Prisma runtime | `postgresql://user:pass@ep-host-pooler.region.aws.neon.tech/db?sslmode=require` |
-| `DIRECT_URL` | Yes | Direct PostgreSQL TLS URL for Prisma migrations | `postgresql://user:pass@ep-host.region.aws.neon.tech/db?sslmode=require` |
-| `JWT_SECRET` | Yes | HMAC signing key for access tokens (min. 32 random bytes) | `<generated-256-bit-secret>` |
-| `JWT_EXPIRES_IN` | No | Access token lifetime | `7d` |
-| `ADMIN_EMAIL` | Yes | Email for initial `ADMIN` seed account | `admin@example.com` |
-| `ADMIN_USERNAME` | No | Public username for initial `ADMIN` account | `hexablock_admin` |
-| `ADMIN_PASSWORD` | Yes | Password for initial `ADMIN` account (12–128 chars, NFR-06b) | `<generated-passphrase>` |
-| `CORS_ORIGINS` | No | Comma-separated allowed origins (for browser clients / Swagger UI) | `https://<service>.onrender.com` |
+| Variable         | Secret | Purpose                                                            | Example / format                                                                |
+| ---------------- | ------ | ------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| `NODE_ENV`       | No     | Runtime mode                                                       | `production`                                                                    |
+| `PORT`           | No     | Listening port (injected by Render)                                | `10000` (local default: `3000`)                                                 |
+| `DATABASE_URL`   | Yes    | Pooled PostgreSQL TLS URL for Prisma runtime                       | `postgresql://user:pass@ep-host-pooler.region.aws.neon.tech/db?sslmode=require` |
+| `DIRECT_URL`     | Yes    | Direct PostgreSQL TLS URL for Prisma migrations                    | `postgresql://user:pass@ep-host.region.aws.neon.tech/db?sslmode=require`        |
+| `JWT_SECRET`     | Yes    | HMAC signing key for access tokens (min. 32 random bytes)          | `<generated-256-bit-secret>`                                                    |
+| `JWT_EXPIRES_IN` | No     | Access token lifetime                                              | `7d`                                                                            |
+| `ADMIN_EMAIL`    | Yes    | Email for initial `ADMIN` seed account                             | `admin@example.com`                                                             |
+| `ADMIN_USERNAME` | No     | Public username for initial `ADMIN` account                        | `hexablock_admin`                                                               |
+| `ADMIN_PASSWORD` | Yes    | Password for initial `ADMIN` account (12–128 chars, NFR-06b)       | `<generated-passphrase>`                                                        |
+| `CORS_ORIGINS`   | No     | Comma-separated allowed origins (for browser clients / Swagger UI) | `https://<service>.onrender.com`                                                |
 
 **Health endpoints (contract-first, ADR-0004 & FR-25):**
 
@@ -82,14 +82,14 @@ Both health endpoints will be added to `docs/openapi.yaml` before implementation
 
 ## Alternatives considered
 
-| Option (Compute + DB) | Free-tier limits | Managed PostgreSQL | Cold start / spin-down | Why not |
-|---|---|---|---|---|
-| **Render Web Service + Render PostgreSQL** | 750 h/mo web; no credit card | Free Postgres expires and is **deleted after 30 days** | Web spins down after 15 min (~30–50 s) | A 30-day database expiration risks data loss during the semester and defense window. |
-| **Render Web Service + Supabase PostgreSQL** | 750 h/mo web; 500 MB DB; no credit card | Permanent, but **pauses after 7 days** of inactivity | Requires manual dashboard unpause if DB pauses; web 15 min | Risk of silent DB suspension if inactive for a week, plus bundled Auth/Storage features we do not use (ADR-0002). |
-| **Koyeb (Free Nano) + Neon** | 1 Nano instance (512 MB RAM, 0.1 vCPU) | External (Neon) or limited free DB compute | Scales to zero on inactivity (~5–15 s) | Tighter region/verification constraints and less straightforward NestJS + pre-deploy migration workflow than Render. |
-| **Railway (Trial / Free)** | One-time USD 5 / 30-day trial credit (then USD 1/mo credit) | Included while credits last | Always-on while credits remain | Trial credit is temporary; running NestJS + PostgreSQL continuously exhausts free credits and requires upgrading to the paid Hobby plan (USD 5/mo). |
-| **Fly.io + Neon/Supabase** | Pay-as-you-go; **requires credit card** for new accounts | No free managed PostgreSQL (self-managed app) | Fast auto-stop/start (~1–5 s) | Mandatory credit card barrier and higher operational overhead for managing PostgreSQL. |
-| **Vercel / Cloudflare Workers + Neon** | Generous serverless invocations | External (Neon) | Per-function cold starts | Serverless/edge runtimes clash with a stateful-boot NestJS monolith and native C++ addons (`argon2`), adding adapter complexity. |
+| Option (Compute + DB)                        | Free-tier limits                                            | Managed PostgreSQL                                     | Cold start / spin-down                                     | Why not                                                                                                                                             |
+| -------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Render Web Service + Render PostgreSQL**   | 750 h/mo web; no credit card                                | Free Postgres expires and is **deleted after 30 days** | Web spins down after 15 min (~30–50 s)                     | A 30-day database expiration risks data loss during the semester and defense window.                                                                |
+| **Render Web Service + Supabase PostgreSQL** | 750 h/mo web; 500 MB DB; no credit card                     | Permanent, but **pauses after 7 days** of inactivity   | Requires manual dashboard unpause if DB pauses; web 15 min | Risk of silent DB suspension if inactive for a week, plus bundled Auth/Storage features we do not use (ADR-0002).                                   |
+| **Koyeb (Free Nano) + Neon**                 | 1 Nano instance (512 MB RAM, 0.1 vCPU)                      | External (Neon) or limited free DB compute             | Scales to zero on inactivity (~5–15 s)                     | Tighter region/verification constraints and less straightforward NestJS + pre-deploy migration workflow than Render.                                |
+| **Railway (Trial / Free)**                   | One-time USD 5 / 30-day trial credit (then USD 1/mo credit) | Included while credits last                            | Always-on while credits remain                             | Trial credit is temporary; running NestJS + PostgreSQL continuously exhausts free credits and requires upgrading to the paid Hobby plan (USD 5/mo). |
+| **Fly.io + Neon/Supabase**                   | Pay-as-you-go; **requires credit card** for new accounts    | No free managed PostgreSQL (self-managed app)          | Fast auto-stop/start (~1–5 s)                              | Mandatory credit card barrier and higher operational overhead for managing PostgreSQL.                                                              |
+| **Vercel / Cloudflare Workers + Neon**       | Generous serverless invocations                             | External (Neon)                                        | Per-function cold starts                                   | Serverless/edge runtimes clash with a stateful-boot NestJS monolith and native C++ addons (`argon2`), adding adapter complexity.                    |
 
 ## Consequences
 
@@ -108,6 +108,15 @@ Both health endpoints will be added to `docs/openapi.yaml` before implementation
   - Keep UptimeRobot active on `GET /api/v1/health` (every 5 minutes) continuously from project delivery until grading finishes, and verify `GET /api/v1/health/ready` via the CI `deploy` job and prior to delivery submission and the defense.
   - Configure the HTTP client in `hexablock-app` with a timeout greater than Render's 30–50 second cold start (or retry with backoff) so requests still succeed if an instance ever wakes from spin-down (linked with `hexablock-app` ADR-0009).
   - Keep the deployed production base URL (`https://hexablock-api-200z.onrender.com/api/v1`) and Swagger UI link (`https://hexablock-api-200z.onrender.com/api/docs`) documented in `README.md` and `docs/openapi.yaml`.
+
+## History of the decision
+
+Each line is a change of course after the proposal; the text above describes the final state.
+
+- **2026-11-28 — proposed** ([#28](https://github.com/hexablock-ucab/hexablock-api/pull/28)): Render for the service and Neon for PostgreSQL, with migrations and seed run by the CI before the deploy hook.
+- **2026-12-10 — start command** ([#41](https://github.com/hexablock-ucab/hexablock-api/pull/41)): the README documented Render running `prisma migrate deploy` and the seed in its start command, with Render deploying every push to `main` by itself. That contradicted this ADR: a failing CI would not have stopped a deploy, and every cold start would have run the seed.
+- **2026-12-10 — deploy behind the CI** ([#48](https://github.com/hexablock-ucab/hexablock-api/pull/48)): the `deploy` job of `ci.yml` runs only after the quality checks, migrates, seeds, calls the deploy hook and polls `/api/v1/health/ready`; Render's auto-deploy is off and its start command is `npm run start:prod`.
+- **2026-12-10 — accepted**, with the keep-alive monitor of section 1 as a condition of delivery.
 
 ## References
 

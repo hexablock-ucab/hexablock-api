@@ -87,7 +87,7 @@ Review and merge after task 0019; then merge `main` into PR #43 and regenerate t
 
 ## Log
 
-- 2026-12-09 — Valentina (prompt, verbatim): "ready, empecemos con las 2, te aviso cuando me aprueben", after Eduard wrote in the group: "Estoy revisandola, La 2 la puedes ir empezando desde la rama del #44, no hace falta esperar la fusión." Task 2 of his prompt `prompts/2026-12-09/V-api-tareas-1-y-2.md`, verbatim (Spanish original; the common rules are quoted in the log of task 0019):
+- 2026-12-09 — Valentina (prompt, verbatim): "ready, empecemos con las 2, te aviso cuando me aprueben", after Eduard wrote: "Estoy revisandola, La 2 la puedes ir empezando desde la rama del #44, no hace falta esperar la fusión." Task 2 of his prompt, verbatim (Spanish original; the common rules are quoted in the log of task 0019):
 
   > ## Tarea 2: el agregado `PlayerProgress` (rama `refactor/player-progress-aggregate`, desde `main` con la tarea 1 ya fusionada)
   >
