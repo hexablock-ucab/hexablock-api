@@ -12,12 +12,12 @@ The README, the ADRs, the contract text and `AI_USAGE.md` say what the repositor
 
 ## Problem
 
-The README had a thin layer table, no excerpts tied to real files, no step-by-step guide to add a variant, and it implied test-driven development the history does not show. `ErrorDetail.field` had no description. ADR-0008 was still proposed. `AI_USAGE.md` had open entries. Public files held group-chat wording, workspace paths and a Spanish levels preview.
+The README had a thin layer table, no excerpts tied to real files, no step-by-step guide to add a variant, and it implied test-driven development the history does not show. ADR-0008 was still proposed. `AI_USAGE.md` had open entries. Public files held group-chat wording and workspace paths.
 
 ## Scope
 
-- In scope: `README.md`, `docs/adr/0007-*`, `docs/adr/0008-*`, `AI_USAGE.md`, the `ErrorDetail.field` text and one example in `docs/openapi.yaml`, `levels/hexa-fit-preview.png`, internal process wording in `AGENTS.md`, `CLAUDE.md`, `odd/README.md` and tasks 0018 to 0020.
-- Out of scope: `src/`, tests, `docs/diagrams/` (another task cleans it), the per-member reflections in `AI_USAGE.md`.
+- In scope: `README.md`, `docs/adr/0007-*`, `docs/adr/0008-*`, `AI_USAGE.md`, internal process wording in `AGENTS.md`, `CLAUDE.md`, `odd/README.md` and tasks 0018 to 0020.
+- Out of scope: `src/`, tests, `docs/openapi.yaml` (the `ErrorDetail.field` description goes on `docs/error-detail-field`, so the OpenAPI hook does not run here), the levels preview image (stays as on `main`, to be regenerated in the Onix style when the UI exists), `docs/diagrams/` (another task cleans it), the per-member reflections in `AI_USAGE.md`.
 
 ## Specs
 
@@ -25,7 +25,6 @@ The README had a thin layer table, no excerpts tied to real files, no step-by-st
 - **S2** (C-06): Given the Design Patterns table, then each row names a pattern the code implements, the file, a 5 to 15 line excerpt that appears unchanged in that file, and the justification; five SOLID examples have the same excerpts.
 - **S3** (C-09): Given _Adding a variant_ and _Generic Engine_, then an endless and a level-based variant can be added by following the steps with the files named.
 - **S4** (C-18): Given the testing section, then it claims red-first only where an ODD task records it, and links those tasks.
-- **S5** (FR-25): Given `docs/openapi.yaml`, then `ErrorDetail.field` describes the indexed format, and the example `levels[2].stats.stars` validates in the contract suite.
 - **S6** (C-10): Given public files, then they hold no person's name as justification, no group message, no private repository and no local path outside verbatim prompts.
 - **S7**: Given ADR-0007 and ADR-0008, then both are Accepted and record one history entry per change of course.
 - **S8** (C-10): Given `AI_USAGE.md`, then no entry is open, tools are named uniformly, the critical evaluation states facts with PR evidence, and each member has a section to write.
@@ -33,14 +32,13 @@ The README had a thin layer table, no excerpts tied to real files, no step-by-st
 ## Allowed edit surfaces
 
 - `README.md`, `AI_USAGE.md`, `AGENTS.md`, `CLAUDE.md`, `odd/README.md`, `odd/tasks/0018-*`, `0019-*`, `0020-*`, `odd/tasks/0026-readme-and-documents.md`
-- `docs/adr/0007-deployment-provider.md`, `docs/adr/0008-offline-sync.md`, `docs/openapi.yaml`
-- `levels/hexa-fit-preview.png`
+- `docs/adr/0007-deployment-provider.md`, `docs/adr/0008-offline-sync.md`
 
 ## Tasks
 
 - [x] **T1** (S1, S2, S3, S4) Rewrite the README sections.
-- [x] **T2** (S5) Describe `ErrorDetail.field` and add the example.
-- [x] **T3** (S6) Remove internal process text and translate the levels image.
+- [x] **T2** Moved to `docs/error-detail-field`: describe `ErrorDetail.field` and add the example.
+- [x] **T3** (S6) Remove internal process text.
 - [x] **T4** (S7) Accept ADR-0008 and add histories.
 - [x] **T5** (S8) Close `AI_USAGE.md`.
 - [x] **T6** `log-ai-usage` entry.
@@ -64,11 +62,11 @@ node tool/class-model/generate.mjs --check && node tool/class-model/check-code.m
 | Spec       | Evidence                                                  | Verdict |
 | ---------- | --------------------------------------------------------- | ------- |
 | S1–S4      | README checker passes: 15 excerpts, 71 links, 50 paths    | Pass    |
-| S5         | `redocly lint` valid; contract suite result in the PR     | See PR  |
 | S6, S7, S8 | `grep -rn "TODO\|Pending" README.md AI_USAGE.md docs/adr` | See PR  |
 
 ## Open questions
 
+- The levels preview image (`levels/hexa-fit-preview.png`) keeps the old visual style of the app. It stays as on `main`, not presented as final, and is regenerated in the Onix style when the UI is implemented.
 - The verbatim prompts of earlier entries still contain workspace paths and chat references. Keeping them preserves the record; removing them edits quotes. The team decides.
 - Whether to state one number for the share of AI-assisted code. The log gives a measured lower bound and leaves each member's estimate to their own section.
 

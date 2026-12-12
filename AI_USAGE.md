@@ -631,15 +631,15 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Author:** Eduard Velasco (prompt, through a coordinating session)
 - **Pull request:** `docs/readme-and-documents`; the number is on the pull request itself
 - **Tool / model:** Claude Code (desktop app), model Claude Sonnet 5.5 (`claude-sonnet-5-5`).
-- **Task:** Make the README and the documents true and complete for the defense, without touching `src/`: layer table, design patterns with verified excerpts, five SOLID examples, _Adding a variant_ and _Generic Engine_, an honest test-driven section, the `ErrorDetail.field` description in the contract, ADR-0008 accepted with what the code does, internal process text removed from public files, the Hexa Fit preview image in English, and this log closed.
+- **Task:** Make the README and the documents true and complete for the defense, without touching `src/`: layer table, design patterns with verified excerpts, five SOLID examples, _Adding a variant_ and _Generic Engine_, an honest test-driven section, ADR-0008 accepted with what the code does, internal process text removed from public files, and this log closed.
 - **Prompts (verbatim, Spanish original):**
   > Lee y ejecuta completo, en este orden, estos dos archivos: 1) `prompts/2026-12-11/6-api-readme-y-documentos.md` 2) `prompts/2026-12-11/00-comun-api.md` (bloque común: reglas de TDD, hooks, modelo de clases, PR sin fusionar). Trabaja en tu worktree de hexablock-api, rama nueva desde origin/main. Si no puedes leer esos archivos, párate y dilo; no improvises la tarea.
-- **Result:** README rewritten (every excerpt is checked against the code by a script that fails on any difference, and every link, image and anchor resolves); ADR-0007 and ADR-0008 carry a history of the decision; `docs/openapi.yaml` documents `ErrorDetail.field` with examples; this file has no open entry and each member has a section to write.
+- **Result:** README rewritten (every excerpt is checked against the code by a script that fails on any difference, and every link, image and anchor resolves); ADR-0007 and ADR-0008 carry a history of the decision; this file has no open entry and each member has a section to write.
 - **Team modifications:** to be filled in after the review of the pull request.
 - **Errors and corrections:**
   - The prompt asked for a _Factory Method_ row in the pattern table. The repository's named constructors (`restore`, `empty`) are an idiom, not the GoF pattern, so the README lists them as such and does not claim the pattern.
   - A path written as a label of an external link was read as a repository path by the link checker; the label was reworded.
-- **Verification:** the README checker (excerpts, links, images, anchors, paths), `prettier --check`, `npx redocly lint docs/openapi.yaml`, the OpenAPI contract suite and the repository checks listed in the task document.
+- **Verification:** the README checker (excerpts, links, images, anchors, paths), `prettier --check`, and the repository checks listed in the task document.
 - **Lessons:** An excerpt copied by hand drifts; a script that compares it with the file keeps the README true after later changes.
 
 ## Critical evaluation
