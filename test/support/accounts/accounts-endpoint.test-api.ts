@@ -200,6 +200,14 @@ export class AccountsEndpointTestApi {
     }
   }
 
+  public async whenRawJsonIsPosted(path: string, rawBody: string): Promise<void> {
+    const server = this.requireApp().getHttpServer() as App;
+    this.response = await request(server)
+      .post(path)
+      .set('Content-Type', 'application/json')
+      .send(rawBody);
+  }
+
   public async whenProtectedRouteIsRequested(authorizationHeader?: string): Promise<void> {
     const server = this.requireApp().getHttpServer() as App;
     const req = request(server).get('/api/v1/test-protected/me');
@@ -316,6 +324,11 @@ export class AccountsEndpointTestApi {
     for (const field of expectedFields) {
       expect(body.error?.details.some((detail) => detail.field === field)).toBe(true);
     }
+  }
+
+  public thenErrorMessageIs(expectedMessage: string): void {
+    const body = this.response?.body as AuthResponseBody;
+    expect(body.error?.message).toBe(expectedMessage);
   }
 
   public thenRepositoryThrewDomainError(expectedCode: string): void {
