@@ -2632,6 +2632,60 @@
       "summary": "Input port of the UpdateLevel use case: what controllers and other modules depend on."
     },
     {
+      "name": "IFindGamesOfLevelsUseCase",
+      "kind": "interface",
+      "stereotypes": [],
+      "layer": "application",
+      "port": "input",
+      "package": "levels",
+      "folder": "application/ports/input",
+      "scope": "levels",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "execute",
+          "parameters": [
+            {
+              "name": "input",
+              "type": "FindGamesOfLevelsInput"
+            }
+          ],
+          "returns": "Promise<GameOfLevel[]>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "bind",
+          "target": "IUseCase",
+          "targetType": "IUseCase<FindGamesOfLevelsInput, GameOfLevel[]>",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": [
+            {
+              "parameter": "TInput",
+              "argument": "FindGamesOfLevelsInput"
+            },
+            {
+              "parameter": "TOutput",
+              "argument": "GameOfLevel[]"
+            }
+          ]
+        }
+      ],
+      "patterns": [],
+      "traces": [],
+      "invariant": null,
+      "summary": "Input port of the FindGamesOfLevels use case: what controllers and other modules depend on.",
+      "file": "src/modules/levels/application/ports/input/find-games-of-levels.port.ts"
+    },
+    {
       "name": "LevelRepository",
       "kind": "interface",
       "stereotypes": [],
@@ -2686,6 +2740,15 @@
           "kind": "query"
         },
         {
+          "name": "findGameOfEachLevel",
+          "parameters": [],
+          "returns": "Promise<GameOfLevel[]>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
           "name": "create",
           "parameters": [
             {
@@ -2724,7 +2787,7 @@
       ],
       "traces": [],
       "invariant": null,
-      "summary": "Output port, repository of the LevelDefinition aggregate: list by game and date, find by id, the level ids of a game, and save.",
+      "summary": "Output port, repository of the LevelDefinition aggregate: list by game and date, find by id, the level ids of a game, the variant of every level, and save.",
       "file": "src/modules/levels/application/ports/level-repository.ts"
     },
     {
@@ -3055,6 +3118,78 @@
       "invariant": null,
       "summary": "Returns the level ids of a level-based game; progress reads it through LevelCatalog.",
       "file": "src/modules/levels/application/use-cases/find-level-ids-of-game.use-case.ts"
+    },
+    {
+      "name": "FindGamesOfLevelsUseCase",
+      "kind": "class",
+      "stereotypes": [
+        "UseCase"
+      ],
+      "layer": "application",
+      "port": null,
+      "package": "levels",
+      "folder": "application/use-cases",
+      "scope": "levels",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "levelRepository",
+          "type": "LevelRepository",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "FindGamesOfLevelsUseCase",
+          "parameters": [
+            {
+              "name": "levelRepository",
+              "type": "LevelRepository"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "execute",
+          "parameters": [],
+          "returns": "Promise<GameOfLevel[]>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "realization",
+          "target": "IFindGamesOfLevelsUseCase",
+          "targetType": "IFindGamesOfLevelsUseCase",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "LevelRepository",
+          "targetType": "LevelRepository",
+          "label": null,
+          "multiplicity": "1",
+          "role": "levelRepository",
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [],
+      "invariant": null,
+      "summary": "Returns the variant of every level, ordered by level id, without reading the level documents; progress reads it through LevelCatalog.",
+      "file": "src/modules/levels/application/use-cases/find-games-of-levels.use-case.ts"
     },
     {
       "name": "ListLevelsUseCase",
@@ -5542,6 +5677,15 @@
           "kind": "query"
         },
         {
+          "name": "findGameOfEachLevel",
+          "parameters": [],
+          "returns": "Promise<GameOfLevel[]>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
           "name": "findAll",
           "parameters": [
             {
@@ -6681,6 +6825,15 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "findGameOfEveryLevel",
+          "parameters": [],
+          "returns": "Promise<Map<string, GameId>>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -6690,7 +6843,7 @@
         "levelsOfGame for the submission rules; levelId → gameId lookup for GET /progress grouping and distinguishing LEVEL_NOT_FOUND vs wrong-game VALIDATION_ERROR; the level ids of the RANK-3 query; LEVEL_NOT_FOUND and GAME_HAS_NO_LEVELS for the level leaderboard"
       ],
       "invariant": null,
-      "summary": "levels → FindLevelIdsOfGameUseCase, ListLevelsUseCase",
+      "summary": "levels → FindLevelIdsOfGameUseCase, FindGamesOfLevelsUseCase",
       "file": "src/modules/progress/application/ports/level-catalog.ts"
     },
     {
@@ -6732,14 +6885,18 @@
           "kind": "query"
         },
         {
-          "name": "findAllStoredByUser",
+          "name": "findAllForUser",
           "parameters": [
             {
               "name": "userId",
               "type": "UserId"
+            },
+            {
+              "name": "gameOfLevel",
+              "type": "Map<string, GameId>"
             }
           ],
-          "returns": "Promise<StoredUserProgress>",
+          "returns": "Promise<PlayerProgress[]>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -6774,7 +6931,7 @@
       ],
       "traces": [],
       "invariant": null,
-      "summary": "Output port, repository of the PlayerProgress aggregate: load and save the progress of one user and game, under an advisory lock.",
+      "summary": "Output port, repository of the PlayerProgress aggregate: load the progress of one user and game, load every progress of one user (one whole aggregate per variant, given the variant of each level), and save under an advisory lock.",
       "file": "src/modules/progress/application/ports/progress-repository.ts"
     },
     {
@@ -6891,7 +7048,7 @@
           "abstract": false,
           "kind": "query",
           "exceptions": [
-            "Error"
+            "MissingUsernameError"
           ]
         }
       ],
@@ -7071,7 +7228,7 @@
             "GameHasNoLevelsError",
             "LevelNotFoundError",
             "ValidationError",
-            "Error"
+            "MissingUsernameError"
           ]
         }
       ],
@@ -7158,6 +7315,53 @@
       "invariant": null,
       "summary": "Leaderboard of one level (FR-22, RANK-2): one page with ranks and usernames.",
       "file": "src/modules/progress/application/use-cases/get-level-leaderboard.use-case.ts"
+    },
+    {
+      "name": "MissingUsernameError",
+      "kind": "class",
+      "stereotypes": [
+        "Error"
+      ],
+      "layer": "application",
+      "port": null,
+      "package": "progress",
+      "folder": "application/leaderboards",
+      "scope": "progress",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "MissingUsernameError",
+          "parameters": [
+            {
+              "name": "userId",
+              "type": "UserId"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "generalization",
+          "target": "DomainError",
+          "targetType": "DomainError",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [],
+      "invariant": null,
+      "summary": "Raised when a ranked player has no name in the username directory (INTERNAL_ERROR, 500): the foreign keys make it impossible today, so it is a server fault, reported in the stable error format with the user it concerns.",
+      "file": "src/modules/progress/application/leaderboards/require-username.ts"
     },
     {
       "name": "GetProgressUseCase",
@@ -7269,16 +7473,6 @@
           "multiplicity": "1",
           "role": "progressRepository",
           "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "PlayerProgress",
-          "targetType": "PlayerProgress",
-          "label": null,
-          "multiplicity": null,
-          "role": null,
-          "bindings": null,
-          "backedBy": "use"
         }
       ],
       "patterns": [],
@@ -7575,8 +7769,8 @@
       "file": "src/modules/progress/domain/clock-skew-tolerance.ts"
     },
     {
-      "name": "GameResult",
-      "kind": "class",
+      "name": "Result",
+      "kind": "abstract",
       "stereotypes": [
         "ValueObject"
       ],
@@ -7600,6 +7794,120 @@
           "static": false
         }
       ],
+      "operations": [
+        {
+          "name": "Result",
+          "parameters": [
+            {
+              "name": "stats",
+              "type": "ResultStats"
+            },
+            {
+              "name": "achievedAt",
+              "type": "Timestamp"
+            }
+          ],
+          "returns": null,
+          "visibility": "protected",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "stats",
+          "parameters": [],
+          "returns": "ResultStats",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "achievedAt",
+          "parameters": [],
+          "returns": "Timestamp",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "outranks",
+          "parameters": [
+            {
+              "name": "other",
+              "type": "Result"
+            },
+            {
+              "name": "statsConfig",
+              "type": "VariantStatsConfig"
+            }
+          ],
+          "returns": "boolean",
+          "visibility": "protected",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "sameRecordAs",
+          "parameters": [
+            {
+              "name": "other",
+              "type": "Result"
+            }
+          ],
+          "returns": "boolean",
+          "visibility": "protected",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "composition",
+          "target": "ResultStats",
+          "targetType": "ResultStats",
+          "label": null,
+          "multiplicity": "1",
+          "role": "resultStats",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "Timestamp",
+          "targetType": "Timestamp",
+          "label": null,
+          "multiplicity": "1",
+          "role": "resultAchievedAt",
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "FR-21",
+        "FR-22",
+        "C-22"
+      ],
+      "invariant": null,
+      "summary": "Internal value object of PlayerProgress: a recorded result, its stats: ResultStats and achievedAt: Timestamp. GameResult (endless) and LevelResult (one level) specialize it, so the one order that decides which of two results is better lives in one place. outranks(other, statsConfig) applies statsConfig.rankingOrder, then earlier achievedAt (RANK-1), then statsConfig.mergeTieBreakers, then a canonical tie-break, so merges are commutative. sameRecordAs(other) is the equality of stats and time.",
+      "file": "src/modules/progress/domain/result.ts"
+    },
+    {
+      "name": "GameResult",
+      "kind": "class",
+      "stereotypes": [
+        "ValueObject"
+      ],
+      "layer": "domain",
+      "port": null,
+      "package": "progress",
+      "folder": "domain",
+      "scope": "progress",
+      "typeParameters": [],
+      "attributes": [],
       "operations": [
         {
           "name": "GameResult",
@@ -7664,24 +7972,6 @@
           "kind": "query"
         },
         {
-          "name": "stats",
-          "parameters": [],
-          "returns": "ResultStats",
-          "visibility": "public",
-          "static": false,
-          "abstract": false,
-          "kind": "query"
-        },
-        {
-          "name": "achievedAt",
-          "parameters": [],
-          "returns": "Timestamp",
-          "visibility": "public",
-          "static": false,
-          "abstract": false,
-          "kind": "query"
-        },
-        {
           "name": "isBetterThan",
           "parameters": [
             {
@@ -7717,21 +8007,12 @@
       "literals": [],
       "relations": [
         {
-          "type": "composition",
-          "target": "ResultStats",
-          "targetType": "ResultStats",
+          "type": "generalization",
+          "target": "Result",
+          "targetType": "Result",
           "label": null,
-          "multiplicity": "1",
-          "role": "resultStats",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "Timestamp",
-          "targetType": "Timestamp",
-          "label": null,
-          "multiplicity": "1",
-          "role": "resultAchievedAt",
+          "multiplicity": null,
+          "role": null,
           "bindings": null
         }
       ],
@@ -7742,7 +8023,7 @@
         "C-22"
       ],
       "invariant": null,
-      "summary": "Internal value object of PlayerProgress (replaces HighScoreRecord; no repository of its own): stats: ResultStats, achievedAt: Timestamp. static create(stats, achievedAt, statsConfig) validates stats via ResultStats.create. isBetterThan(other, statsConfig): compares via statsConfig.rankingOrder (for hexa-lines and hexa-merge, higher score), then earlier achievedAt (RANK-1), then statsConfig.mergeTieBreakers.",
+      "summary": "Internal value object of PlayerProgress (replaces HighScoreRecord; no repository of its own): the best result of an endless variant. A Result: the base class keeps stats: ResultStats and achievedAt: Timestamp. static create(stats, achievedAt, statsConfig) validates stats via ResultStats.create. isBetterThan(other, statsConfig): compares via statsConfig.rankingOrder (for hexa-lines and hexa-merge, higher score), then earlier achievedAt (RANK-1), then statsConfig.mergeTieBreakers.",
       "file": "src/modules/progress/domain/game-result.ts"
     },
     {
@@ -7761,18 +8042,6 @@
         {
           "name": "id",
           "type": "LevelId",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "resultStats",
-          "type": "ResultStats",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "resultAchievedAt",
-          "type": "Timestamp",
           "visibility": "private",
           "static": false
         }
@@ -7862,24 +8131,6 @@
           "kind": "query"
         },
         {
-          "name": "stats",
-          "parameters": [],
-          "returns": "ResultStats",
-          "visibility": "public",
-          "static": false,
-          "abstract": false,
-          "kind": "query"
-        },
-        {
-          "name": "achievedAt",
-          "parameters": [],
-          "returns": "Timestamp",
-          "visibility": "public",
-          "static": false,
-          "abstract": false,
-          "kind": "query"
-        },
-        {
           "name": "isBetterThan",
           "parameters": [
             {
@@ -7918,30 +8169,21 @@
       "literals": [],
       "relations": [
         {
+          "type": "generalization",
+          "target": "Result",
+          "targetType": "Result",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        },
+        {
           "type": "association",
           "target": "LevelId",
           "targetType": "LevelId",
           "label": null,
           "multiplicity": "1",
           "role": "id",
-          "bindings": null
-        },
-        {
-          "type": "composition",
-          "target": "ResultStats",
-          "targetType": "ResultStats",
-          "label": null,
-          "multiplicity": "1",
-          "role": "resultStats",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "Timestamp",
-          "targetType": "Timestamp",
-          "label": null,
-          "multiplicity": "1",
-          "role": "resultAchievedAt",
           "bindings": null
         }
       ],
@@ -7953,7 +8195,7 @@
         "C-33"
       ],
       "invariant": null,
-      "summary": "Internal value object of PlayerProgress (no repository of its own): the best result of a completed level: levelId: LevelId, stats: ResultStats, achievedAt: Timestamp. static create(levelId, stats, achievedAt, statsConfig) validates stats via ResultStats.create. Its existence means the level is completed, so there is no completed flag. isBetterThan(other, statsConfig) (RANK-1): evaluates statsConfig.rankingOrder (stars DESC, moves ASC, seconds ASC for hexa-fit; stars DESC, moves ASC for hexa-sort), then earlier achievedAt, then statsConfig.mergeTieBreakers (score DESC for hexa-sort, absent counts as lowest). The merge tie-breaker never affects a leaderboard (score is informative, SCORE-1); it only makes mergeWith strictly commutative when two results differ in score alone.",
+      "summary": "Internal value object of PlayerProgress (no repository of its own): the best result of a completed level. A Result that adds levelId: LevelId (stats and achievedAt come from the base class). static create(levelId, stats, achievedAt, statsConfig) validates stats via ResultStats.create. Its existence means the level is completed, so there is no completed flag. isBetterThan(other, statsConfig) (RANK-1): evaluates statsConfig.rankingOrder (stars DESC, moves ASC, seconds ASC for hexa-fit; stars DESC, moves ASC for hexa-sort), then earlier achievedAt, then statsConfig.mergeTieBreakers (score DESC for hexa-sort, absent counts as lowest). The merge tie-breaker never affects a leaderboard (score is informative, SCORE-1); it only makes mergeWith strictly commutative when two results differ in score alone.",
       "file": "src/modules/progress/domain/level-result.ts"
     },
     {
@@ -8279,7 +8521,7 @@
         "C-22"
       ],
       "invariant": null,
-      "summary": "One per user and variant. userId, gameId, mode, endlessResult: GameResult | null (ENDLESS only), levelResults: ReadonlyMap<LevelId, LevelResult> (LEVELS only). static empty(userId, gameId, mode). static fromSubmission(userId, gameId, mode, statsConfig, endlessResult, levelResults, levelsOfGame, now) checks the submission rules below. mergeWith(incoming, statsConfig) requires the same identity and mode and returns a new PlayerProgress keeping the better GameResult (ENDLESS), or the union of completed levels keeping for each level present on both sides the better LevelResult (LEVELS), using isBetterThan(other, statsConfig); it is commutative (a.mergeWith(b, cfg) equals b.mergeWith(a, cfg)) and idempotent (a.mergeWith(a, cfg) equals a), because isBetterThan (with statsConfig.mergeTieBreakers) is a strict total order over the stored values, and it is the only implementation of the merge rule (ADR-0004, ADR-0008). Questions: bestResultFor(levelId), hasCompleted(levelId), completedLevelCount(). static restore(...).",
+      "summary": "One per user and variant. userId, gameId, mode, endlessResult: GameResult | null (ENDLESS only), levelResults: ReadonlyMap<LevelId, LevelResult> (LEVELS only). static empty(userId, gameId, mode). static fromSubmission(input: ProgressSubmissionInput) builds the incoming progress from a ProgressSubmission (read-only, endless or levels, in domain types) and checks the submission rules below; the shape of the HTTP body never enters the aggregate. equals(other) compares by identity: one progress per user and game. mergeWith(incoming, statsConfig) requires the same identity and mode and returns a new PlayerProgress keeping the better GameResult (ENDLESS), or the union of completed levels keeping for each level present on both sides the better LevelResult (LEVELS), using isBetterThan(other, statsConfig); it is commutative (a.mergeWith(b, cfg) equals b.mergeWith(a, cfg)) and idempotent (a.mergeWith(a, cfg) equals a), because isBetterThan (with statsConfig.mergeTieBreakers) is a strict total order over the stored values, and it is the only implementation of the merge rule (ADR-0004, ADR-0008). Questions: bestResultFor(levelId), hasCompleted(levelId), completedLevelCount(). static restore(...).",
       "file": "src/modules/progress/domain/player-progress.ts"
     },
     {
@@ -8627,8 +8869,8 @@
           "static": false
         },
         {
-          "name": "listLevelsUseCase",
-          "type": "IListLevelsUseCase",
+          "name": "findGamesOfLevelsUseCase",
+          "type": "IFindGamesOfLevelsUseCase",
           "visibility": "private",
           "static": false
         }
@@ -8642,8 +8884,8 @@
               "type": "IFindLevelIdsOfGameUseCase"
             },
             {
-              "name": "listLevelsUseCase",
-              "type": "IListLevelsUseCase"
+              "name": "findGamesOfLevelsUseCase",
+              "type": "IFindGamesOfLevelsUseCase"
             }
           ],
           "returns": null,
@@ -8679,6 +8921,15 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "findGameOfEveryLevel",
+          "parameters": [],
+          "returns": "Promise<Map<string, GameId>>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -8703,11 +8954,11 @@
         },
         {
           "type": "association",
-          "target": "IListLevelsUseCase",
-          "targetType": "IListLevelsUseCase",
+          "target": "IFindGamesOfLevelsUseCase",
+          "targetType": "IFindGamesOfLevelsUseCase",
           "label": null,
           "multiplicity": "1",
-          "role": "listLevelsUseCase",
+          "role": "findGamesOfLevelsUseCase",
           "bindings": null
         }
       ],
@@ -9255,18 +9506,25 @@
           "kind": "query"
         },
         {
-          "name": "findAllStoredByUser",
+          "name": "findAllForUser",
           "parameters": [
             {
               "name": "userId",
               "type": "UserId"
+            },
+            {
+              "name": "gameOfLevel",
+              "type": "Map<string, GameId>"
             }
           ],
-          "returns": "Promise<StoredUserProgress>",
+          "returns": "Promise<PlayerProgress[]>",
           "visibility": "public",
           "static": false,
           "abstract": false,
-          "kind": "query"
+          "kind": "query",
+          "exceptions": [
+            "Error"
+          ]
         },
         {
           "name": "syncWithLock",
@@ -12155,6 +12413,28 @@
       "file": "src/modules/levels/application/ports/input/find-level-ids-of-game.port.ts"
     },
     {
+      "name": "FindGamesOfLevelsInput",
+      "layer": "application",
+      "package": "levels",
+      "folder": "application/ports/input",
+      "scope": "levels",
+      "typeParameters": [],
+      "file": "src/modules/levels/application/ports/input/find-games-of-levels.port.ts",
+      "fields": "Record<string, never>",
+      "summary": "No filter: the catalog holds a few dozen levels, so every pair is returned."
+    },
+    {
+      "name": "GameOfLevel",
+      "layer": "application",
+      "package": "levels",
+      "folder": "application/ports/input",
+      "scope": "levels",
+      "typeParameters": [],
+      "file": "src/modules/levels/application/ports/input/find-games-of-levels.port.ts",
+      "fields": "{ levelId: LevelId; gameId: GameId }",
+      "summary": "The variant one level belongs to."
+    },
+    {
       "name": "ListLevelsInput",
       "layer": "application",
       "package": "levels",
@@ -12375,13 +12655,24 @@
       "file": "src/modules/progress/application/ports/input/sync-progress.port.ts"
     },
     {
+      "name": "SyncProgressBody",
+      "layer": "application",
+      "package": "progress",
+      "folder": "application/ports/input",
+      "scope": "progress",
+      "typeParameters": [],
+      "file": "src/modules/progress/application/ports/input/sync-progress.port.ts",
+      "fields": "{ gameId: string } | { gameId: string; stats: Readonly<Record<string, number>>; achievedAt: string } | { gameId: string; levels: readonly SyncLevelItemInput[] }",
+      "summary": "What a sync carries, one of the three shapes of SyncProgressRequest: nothing (read only), an endless result, or completed levels."
+    },
+    {
       "name": "SyncProgressInput",
       "layer": "application",
       "package": "progress",
       "folder": "application/ports/input",
       "scope": "progress",
       "typeParameters": [],
-      "fields": "{ gameId: string; hasStatsField: boolean; hasAchievedAtField: boolean; hasLevelsField?: boolean; stats?: Readonly<Record<string, number>>; achievedAt?: string; levels?: readonly SyncLevelItemInput[] }",
+      "fields": "AuthenticatedInput & SyncProgressBody",
       "summary": "",
       "file": "src/modules/progress/application/ports/input/sync-progress.port.ts"
     },
@@ -12433,17 +12724,6 @@
       "fields": "{ rows: readonly TRow[]; total: number }",
       "summary": "",
       "file": "src/modules/progress/application/ports/leaderboard-query.ts"
-    },
-    {
-      "name": "StoredUserProgress",
-      "layer": "application",
-      "package": "progress",
-      "folder": "application/ports",
-      "scope": "progress",
-      "typeParameters": [],
-      "fields": "{ endlessProgress: readonly PlayerProgress[]; levelResults: readonly LevelResult[] }",
-      "summary": "",
-      "file": "src/modules/progress/application/ports/progress-repository.ts"
     },
     {
       "name": "SyncProgressLockContext",
@@ -12600,17 +12880,6 @@
       "file": "src/modules/progress/application/use-cases/progress-output.ts"
     },
     {
-      "name": "EndlessSubmissionInput",
-      "layer": "domain",
-      "package": "progress",
-      "folder": "domain",
-      "scope": "progress",
-      "typeParameters": [],
-      "fields": "{ stats: StatEntriesInput; achievedAt: Timestamp }",
-      "summary": "",
-      "file": "src/modules/progress/domain/player-progress.ts"
-    },
-    {
       "name": "LevelSubmissionInput",
       "layer": "domain",
       "package": "progress",
@@ -12622,13 +12891,57 @@
       "file": "src/modules/progress/domain/player-progress.ts"
     },
     {
+      "name": "ReadOnlySubmission",
+      "layer": "domain",
+      "package": "progress",
+      "folder": "domain",
+      "scope": "progress",
+      "typeParameters": [],
+      "file": "src/modules/progress/domain/player-progress.ts",
+      "fields": "{ kind: 'read-only' }",
+      "summary": "A sync that only reads the stored progress."
+    },
+    {
+      "name": "EndlessSubmission",
+      "layer": "domain",
+      "package": "progress",
+      "folder": "domain",
+      "scope": "progress",
+      "typeParameters": [],
+      "file": "src/modules/progress/domain/player-progress.ts",
+      "fields": "{ kind: 'endless'; stats: StatEntriesInput; achievedAt: Timestamp }",
+      "summary": "The best local result of an endless variant."
+    },
+    {
+      "name": "LevelsSubmission",
+      "layer": "domain",
+      "package": "progress",
+      "folder": "domain",
+      "scope": "progress",
+      "typeParameters": [],
+      "file": "src/modules/progress/domain/player-progress.ts",
+      "fields": "{ kind: 'levels'; levels: readonly LevelSubmissionInput[] }",
+      "summary": "The locally completed levels of a level-based variant."
+    },
+    {
+      "name": "ProgressSubmission",
+      "layer": "domain",
+      "package": "progress",
+      "folder": "domain",
+      "scope": "progress",
+      "typeParameters": [],
+      "file": "src/modules/progress/domain/player-progress.ts",
+      "fields": "ReadOnlySubmission | EndlessSubmission | LevelsSubmission",
+      "summary": "What a player sends to sync, in domain types; the aggregate decides if it fits its mode."
+    },
+    {
       "name": "ProgressSubmissionInput",
       "layer": "domain",
       "package": "progress",
       "folder": "domain",
       "scope": "progress",
       "typeParameters": [],
-      "fields": "{ userId: UserId; gameId: GameId; mode: ProgressMode; statsConfig: VariantStatsConfig; hasStatsField: boolean; hasAchievedAtField: boolean; hasLevelsField?: boolean; endlessSubmission?: EndlessSubmissionInput; levelSubmissions?: readonly LevelSubmissionInput[]; levelsOfGame: ReadonlySet<LevelId>; now: Timestamp; clockSkewTolerance?: ClockSkewTolerance }",
+      "fields": "{ userId: UserId; gameId: GameId; mode: ProgressMode; statsConfig: VariantStatsConfig; submission: ProgressSubmission; levelsOfGame: ReadonlySet<LevelId>; now: Timestamp; clockSkewTolerance?: ClockSkewTolerance }",
       "summary": "",
       "file": "src/modules/progress/domain/player-progress.ts"
     },
@@ -12661,7 +12974,7 @@
       "folder": "interface-adapters/dto",
       "scope": "progress",
       "typeParameters": [],
-      "fields": "Omit<SyncProgressInput, 'actor'>",
+      "fields": "SyncProgressBody",
       "summary": "",
       "file": "src/modules/progress/interface-adapters/dto/progress.dto.ts"
     },
