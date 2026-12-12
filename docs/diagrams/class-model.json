@@ -13359,7 +13359,7 @@
       "folder": "frameworks/config",
       "scope": "shared",
       "typeParameters": [],
-      "fields": "{ port: number; nodeEnv: string }",
+      "fields": "{ port: number; nodeEnv: string; trustProxyHops: number }",
       "summary": "",
       "file": "src/shared/frameworks/config/app-config.ts"
     },

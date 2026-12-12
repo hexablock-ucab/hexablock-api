@@ -225,6 +225,7 @@ Configure the runtime variables below in Render's **Environment** dashboard (nev
 | `AUTH_RATE_LIMIT_WINDOW_SECONDS` | Window of the attempt limits of `/auth/login` and `/auth/register` (default: `600`) | No | `600` |
 | `AUTH_RATE_LIMIT_IP_LIMIT` | Attempts per client IP in one window (default: `30`) | No | `30` |
 | `AUTH_RATE_LIMIT_EMAIL_LIMIT` | Attempts per email in one window (default: `10`) | No | `10` |
+| `TRUST_PROXY_HOPS` | Reverse proxies in front of the API whose forwarded address Express trusts (default: `1`, as on Render) | No | `1` |
 | `ADMIN_EMAIL`    | Email for the initial seeded `ADMIN` account (ADR-0006)                              | Yes (seed)    | `admin@example.com`                                                        |
 | `ADMIN_USERNAME` | Public display username (`^[A-Za-z0-9_]{3,30}$`) for the initial `ADMIN` account     | Yes (seed)    | `hexablock_admin`                                                          |
 | `ADMIN_PASSWORD` | Password for the initial `ADMIN` account (12–128 characters, NFR-06b)                | Yes (seed)    | `<generated-passphrase-12-to-128-chars>`                                   |
