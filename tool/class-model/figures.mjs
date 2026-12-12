@@ -181,7 +181,7 @@ const EDGE_STYLE = {
 
 // ------------------------------------------------------------------ routing around the boxes
 
-const MARGIN = 6;
+const MARGIN = 12;
 /** True when the segment p→q enters the interior of the rectangle r ({x0, y0, x1, y1}). */
 function hitsRect(p, q, r) {
   if (Math.max(p.x, q.x) <= r.x0 || Math.min(p.x, q.x) >= r.x1 || Math.max(p.y, q.y) <= r.y0 || Math.min(p.y, q.y) >= r.y1) return false;
@@ -344,7 +344,18 @@ function buildLayers(model, title, keys, route) {
     items.push({ type: 'text', role: 'sector-title', x: cx + reach * Math.cos(a), y: cy + reach * Math.sin(a) + 8, text: label, size: 24, bold: true, anchor: 'middle', fill: '#333333' });
   }
 
-  const of = (module, layer, filter = () => true) => classes.filter((c) => c.scope === module && c.layer === layer && filter(c));
+  // A value object of the shared kernel (UserId, GameId, Timestamp …) is drawn in the sector of the module
+  // whose classes hold it most, next to its aggregate; modules within one class of each other: the emptier sector.
+  const holds = (user, c) => user.relations.some((r) => r.target === c.name) || (user.attributes || []).some((a) => a.type && new RegExp(`\\b${c.name}\\b`).test(a.type));
+  const homeOf = (c) => {
+    if (c.scope !== 'shared' || c.layer !== 'domain') return c.scope;
+    const count = (m) => classes.filter((u) => u.scope === m && holds(u, c)).length;
+    const load = (m) => classes.filter((u) => u.scope === m && u.layer === 'domain').length;
+    // The module that holds it most; when two modules are within one class of each other, the emptier sector.
+    const best = SECTORS.map((x) => x.module).filter((m) => m !== 'shared' && count(m) > 0).sort((a, b) => (Math.abs(count(b) - count(a)) <= 1 ? load(a) - load(b) : count(b) - count(a)))[0];
+    return best || c.scope;
+  };
+  const of = (module, layer, filter = () => true) => classes.filter((c) => (layer === 'domain' ? homeOf(c) : c.scope) === module && c.layer === layer && filter(c));
   const chipOf = (c, ring) => ({ ...chip(c.name, stereotypeOf(c), ring), id: c.name });
   const ports = (module) => of(module, 'application', (c) => !!c.port);
   const realizers = (port) => classes.filter((c) => (c.layer === 'adapters' || c.layer === 'frameworks') && c.relations.some((r) => r.type === 'realization' && r.target === port.name));
@@ -397,6 +408,23 @@ function buildLayers(model, title, keys, route) {
       ...COMPOSITION[m].map((n) => ({ ...chip(n, '«CompositionRoot»', 'frameworks'), id: n })),
       ...TECHNOLOGIES[m].map((n) => ({ ...chip(n, 'technology', 'frameworks', { fill: '#E8EEF7', bold: false }), id: `tech:${n}` })),
     ];
+    // A technology sits right after the class that uses it, so its line is one short hop.
+    for (const [tech, users] of Object.entries(TECHNOLOGY_USERS)) {
+      const at = fwChips.findIndex((c) => c.id === `tech:${tech}`);
+      if (at < 0) continue;
+      const [chipOfTech] = fwChips.splice(at, 1);
+      let after = fwChips.findIndex((c) => c.id === users[0]);
+      while (fwChips[after + 1] && fwChips[after + 1].id.startsWith('tech:') && TECHNOLOGY_USERS[fwChips[after + 1].id.slice(5)]?.[0] === users[0]) after += 1;
+      fwChips.splice(after + 1, 0, chipOfTech);
+    }
+    // The shared sector reads as a chain, each box next to the one it is joined to.
+    const chain = ['tech:Prisma', 'tech:PostgreSQL', 'PrismaService', 'SharedModule', 'AppModule · main.ts', 'tech:NestJS', 'tech:Render'];
+    const inChain = fwChips.filter((c) => chain.includes(c.id)).sort((a, b) => chain.indexOf(a.id) - chain.indexOf(b.id));
+    if (inChain.length === chain.length) {
+      const first = fwChips.findIndex((c) => chain.includes(c.id));
+      const others = fwChips.filter((c) => !chain.includes(c.id));
+      fwChips.splice(0, fwChips.length, ...others.slice(0, first), ...inChain, ...others.slice(first));
+    }
     const fwPlaced = placeInSector(items, cx, cy, fwChips, s, { outer: R.frameworks - 60, inner: R.adapters + 24, reserved: s.reserved || [] }).placed;
   }
   // The relations of the model between two drawn classes, each routed around the other boxes.
@@ -439,7 +467,9 @@ function buildLayers(model, title, keys, route) {
     if (joined().has(chipItem.id)) continue;
     const mine = weak.filter((w) => w.from && w.to && (w.from === chipItem || w.to === chipItem));
     const other = (w) => (w.from === chipItem ? w.to : w.from);
-    const score = (w) => (other(w).ring === chipItem.ring ? 0 : 1) + (classes.find((x) => x.name === other(w).id)?.scope === classes.find((x) => x.name === chipItem.id)?.scope ? 0 : 2);
+    // The shortest line wins, a box of the same module before any other: the line stays inside its sector when it can.
+    const dist = (w) => Math.hypot(w.from.x + w.from.w / 2 - w.to.x - w.to.w / 2, w.from.y + w.from.h / 2 - w.to.y - w.to.h / 2);
+    const score = (w) => (classes.find((x) => x.name === other(w).id)?.scope === classes.find((x) => x.name === chipItem.id)?.scope ? 0 : 1e5) + dist(w);
     const best = mine.sort((a, b) => score(a) - score(b))[0];
     if (best) addEdge(best.from, best.to, best.kind);
   }
@@ -457,7 +487,7 @@ function buildLayers(model, title, keys, route) {
 
 function legend(x, y, w) {
   const out = [];
-  out.push({ type: 'rect', x, y, w, h: 1250, rx: 10, fill: '#FAFAF7', stroke: '#B8B4AA' });
+  out.push({ type: 'rect', x, y, w, h: 1280, rx: 10, fill: '#FAFAF7', stroke: '#B8B4AA' });
   out.push({ type: 'text', x: x + 24, y: y + 40, text: 'Legend', size: 24, bold: true });
   const rows = [
     ['domain', 'Entities: aggregate roots, entities, value objects, level validators'],
@@ -496,6 +526,7 @@ function legend(x, y, w) {
     'Logging → Resilient (error translation, retry) → Authorizing',
     '→ use case, in the composition root of each module.',
     'Controllers call the use cases through their ◄ input ports.',
+    'Value objects of the shared kernel sit in the sector of the module that holds them most.',
     'Associations to plain classes are attributes (class diagram):',
     'drawn here only where a box would otherwise have no line.',
     'Modules talk to each other only through index.ts: progress',
