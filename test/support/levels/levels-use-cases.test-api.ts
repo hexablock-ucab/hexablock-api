@@ -2,6 +2,7 @@ import { AuthenticatedActor } from '../../../src/shared/application/decorators';
 import { DomainError, GameId, LevelId } from '../../../src/shared/domain';
 import {
   CreateLevelInput,
+  LevelDocumentChecker,
   CreateLevelUseCase,
   ICreateLevelUseCase,
   FindGameOutput,
@@ -29,6 +30,10 @@ import {
   LevelValidatorRegistry,
 } from '../../../src/modules/levels/domain';
 import { FixedClock } from '../fixed-clock';
+import {
+  AcceptingLevelDocumentChecker,
+  RejectingLevelDocumentChecker,
+} from './level-document-checkers';
 import { InMemoryGameCatalogReader } from './in-memory-game-catalog-reader';
 import { InMemoryLevelRepository } from './in-memory-level-repository';
 import { LevelMother } from './level.mother';
@@ -42,6 +47,7 @@ export class LevelsUseCasesTestApi {
     new HexaFitLevelValidator(),
     new HexaSortLevelValidator(),
   ]);
+  private documentChecker: LevelDocumentChecker = new AcceptingLevelDocumentChecker();
   private clock = new FixedClock(LevelMother.DEFAULT_NOW);
   private output: unknown;
   private thrownError: unknown;
@@ -52,6 +58,11 @@ export class LevelsUseCasesTestApi {
 
   public givenClockAt(isoTimestamp: string): this {
     this.clock = new FixedClock(isoTimestamp);
+    return this;
+  }
+
+  public givenDocumentBreakingTheSchema(): this {
+    this.documentChecker = new RejectingLevelDocumentChecker();
     return this;
   }
 
@@ -83,6 +94,7 @@ export class LevelsUseCasesTestApi {
       this.gameCatalog,
       this.levelRepository,
       this.validatorRegistry,
+      this.documentChecker,
       this.clock,
     );
     await this.capture(() => useCase.execute(input));
@@ -94,6 +106,7 @@ export class LevelsUseCasesTestApi {
     const useCase: IUpdateLevelUseCase = new UpdateLevelUseCase(
       this.levelRepository,
       this.validatorRegistry,
+      this.documentChecker,
       this.clock,
     );
     await this.capture(() => useCase.execute(input));

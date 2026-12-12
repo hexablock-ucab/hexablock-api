@@ -16,6 +16,7 @@ import {
   FindGamesOfLevelsUseCase,
   FindLevelIdsOfGameUseCase,
   GameCatalogReader,
+  LevelDocumentChecker,
   LevelRepository,
   ListLevelsUseCase,
   UpdateLevelUseCase,
@@ -28,6 +29,7 @@ import {
 } from '../application';
 import { HexaFitLevelValidator, HexaSortLevelValidator, LevelValidatorRegistry } from '../domain';
 import { LevelsController } from '../interface-adapters/controllers/levels.controller';
+import { LevelDocumentSchema } from '../interface-adapters/validation/level-document-schema';
 import { PrismaGameCatalogReader } from '../interface-adapters/repositories/prisma-game-catalog-reader';
 import { PrismaLevelRepository } from '../interface-adapters/repositories/prisma-level-repository';
 import {
@@ -36,6 +38,7 @@ import {
   FIND_GAMES_OF_LEVELS_USE_CASE,
   FIND_LEVEL_IDS_OF_GAME_USE_CASE,
   GAME_CATALOG_READER,
+  LEVEL_DOCUMENT_CHECKER,
   LEVEL_REPOSITORY,
   LEVEL_VALIDATOR_REGISTRY,
   LIST_LEVELS_USE_CASE,
@@ -60,6 +63,10 @@ import {
       provide: LEVEL_VALIDATOR_REGISTRY,
       useFactory: () =>
         new LevelValidatorRegistry([new HexaFitLevelValidator(), new HexaSortLevelValidator()]),
+    },
+    {
+      provide: LEVEL_DOCUMENT_CHECKER,
+      useFactory: (): LevelDocumentChecker => new LevelDocumentSchema(),
     },
     {
       provide: LIST_LEVELS_USE_CASE,
@@ -91,11 +98,18 @@ import {
         gameCatalogReader: GameCatalogReader,
         levelRepository: LevelRepository,
         validatorRegistry: LevelValidatorRegistry,
+        documentChecker: LevelDocumentChecker,
         clock: Clock,
         logger: UseCaseLogger,
       ): ICreateLevelUseCase =>
         decorateUseCase(
-          new CreateLevelUseCase(gameCatalogReader, levelRepository, validatorRegistry, clock),
+          new CreateLevelUseCase(
+            gameCatalogReader,
+            levelRepository,
+            validatorRegistry,
+            documentChecker,
+            clock,
+          ),
           {
             useCaseName: 'CreateLevelUseCase',
             logger,
@@ -116,6 +130,7 @@ import {
         GAME_CATALOG_READER,
         LEVEL_REPOSITORY,
         LEVEL_VALIDATOR_REGISTRY,
+        LEVEL_DOCUMENT_CHECKER,
         CLOCK,
         USE_CASE_LOGGER,
       ],
@@ -125,26 +140,36 @@ import {
       useFactory: (
         levelRepository: LevelRepository,
         validatorRegistry: LevelValidatorRegistry,
+        documentChecker: LevelDocumentChecker,
         clock: Clock,
         logger: UseCaseLogger,
       ): IUpdateLevelUseCase =>
-        decorateUseCase(new UpdateLevelUseCase(levelRepository, validatorRegistry, clock), {
-          useCaseName: 'UpdateLevelUseCase',
-          logger,
-          clock,
-          authorization: { allowedRoles: ['ADMIN'] },
-          resilience: {
-            maxAttempts: 1,
-            translateError: translateDatabaseError,
+        decorateUseCase(
+          new UpdateLevelUseCase(levelRepository, validatorRegistry, documentChecker, clock),
+          {
+            useCaseName: 'UpdateLevelUseCase',
+            logger,
+            clock,
+            authorization: { allowedRoles: ['ADMIN'] },
+            resilience: {
+              maxAttempts: 1,
+              translateError: translateDatabaseError,
+            },
+            extractMetadata: (input) => ({
+              levelId: input.levelId,
+              // Logging runs before authorization, so the actor may still be missing.
+              actorId: input.actor?.userId,
+              actorRole: input.actor?.role,
+            }),
           },
-          extractMetadata: (input) => ({
-            levelId: input.levelId,
-            // Logging runs before authorization, so the actor may still be missing.
-            actorId: input.actor?.userId,
-            actorRole: input.actor?.role,
-          }),
-        }),
-      inject: [LEVEL_REPOSITORY, LEVEL_VALIDATOR_REGISTRY, CLOCK, USE_CASE_LOGGER],
+        ),
+      inject: [
+        LEVEL_REPOSITORY,
+        LEVEL_VALIDATOR_REGISTRY,
+        LEVEL_DOCUMENT_CHECKER,
+        CLOCK,
+        USE_CASE_LOGGER,
+      ],
     },
     {
       provide: FIND_GAME_USE_CASE,

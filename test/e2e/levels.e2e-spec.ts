@@ -119,7 +119,7 @@ describe('Levels module integration and HTTP endpoints (e2e on PGlite)', () => {
       await api.whenPostLevel({
         ...LevelMother.validHexaSortRaw(),
         difficulty: 9,
-      } as unknown as Record<string, unknown>);
+      });
 
       api.thenErrorResponseMatches(403, 'FORBIDDEN');
       api.thenErrorResponseHasNoDetailOn('difficulty');
@@ -132,7 +132,7 @@ describe('Levels module integration and HTTP endpoints (e2e on PGlite)', () => {
       await api.whenPostLevel({
         ...LevelMother.validHexaSortRaw(),
         difficulty: 9,
-      } as unknown as Record<string, unknown>);
+      });
 
       api.thenErrorResponseMatches(401, 'UNAUTHORIZED');
     });
@@ -144,7 +144,7 @@ describe('Levels module integration and HTTP endpoints (e2e on PGlite)', () => {
       await api.whenPostLevel({
         ...LevelMother.validHexaSortRaw(),
         difficulty: 9,
-      } as unknown as Record<string, unknown>);
+      });
 
       api.thenErrorResponseMatches(400, 'VALIDATION_ERROR');
       api.thenErrorResponseHasDetailOn('difficulty');
@@ -248,7 +248,7 @@ describe('Levels module integration and HTTP endpoints (e2e on PGlite)', () => {
         ...LevelMother.validHexaSortRaw(),
         version: 2,
         difficulty: 9,
-      } as unknown as Record<string, unknown>);
+      });
 
       api.thenErrorResponseMatches(403, 'FORBIDDEN');
       api.thenErrorResponseHasNoDetailOn('difficulty');
@@ -263,7 +263,7 @@ describe('Levels module integration and HTTP endpoints (e2e on PGlite)', () => {
         ...LevelMother.validHexaSortRaw(),
         version: 2,
         difficulty: 9,
-      } as unknown as Record<string, unknown>);
+      });
 
       api.thenErrorResponseMatches(400, 'VALIDATION_ERROR');
       api.thenErrorResponseHasDetailOn('difficulty');

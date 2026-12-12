@@ -7,6 +7,7 @@ import {
   LevelDocumentObject,
   LevelValidatorRegistry,
 } from '../../domain';
+import { LevelDocumentChecker } from '../ports/level-document-checker';
 import { GameCatalogReader } from '../ports/game-catalog-reader';
 import { LevelRepository } from '../ports/level-repository';
 import { CreateLevelInput, ICreateLevelUseCase } from '../ports/input/create-level.port';
@@ -16,11 +17,12 @@ export class CreateLevelUseCase implements ICreateLevelUseCase {
     private readonly gameCatalogReader: GameCatalogReader,
     private readonly levelRepository: LevelRepository,
     private readonly validatorRegistry: LevelValidatorRegistry,
+    private readonly documentChecker: LevelDocumentChecker,
     private readonly clock: Clock,
   ) {}
 
   public async execute(input: CreateLevelInput): Promise<LevelDocumentObject> {
-    const document = LevelDocument.create(input.document);
+    const document = LevelDocument.create(this.documentChecker.check(input.document));
 
     const game = await this.gameCatalogReader.findById(document.gameId);
     if (!game) {

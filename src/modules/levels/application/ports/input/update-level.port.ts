@@ -4,7 +4,8 @@ import { LevelDocumentObject } from '../../../domain';
 
 export interface UpdateLevelInput extends AuthenticatedInput {
   readonly levelId: string;
-  readonly document: LevelDocumentObject;
+  /** The body as received; the use case checks it against the level schema. */
+  readonly document: unknown;
 }
 
 /** Input port of the UpdateLevel use case: what controllers and other modules depend on. */

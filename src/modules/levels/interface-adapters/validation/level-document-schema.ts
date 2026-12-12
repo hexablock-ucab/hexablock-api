@@ -3,6 +3,7 @@ import addFormats from 'ajv-formats';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { DomainErrorDetail } from '../../../../shared/domain';
+import { LevelDocumentChecker } from '../../application';
 import { LevelDocumentObject, LevelValidationError } from '../../domain';
 
 const SCHEMA_RELATIVE_PATH = 'docs/schemas/level.schema.json';
@@ -44,7 +45,7 @@ function branchOf(
  * that describes the format (FR-23, ADR-0004), and reports every violation with its field.
  * The rules the schema cannot express (L1, L2, F1–F5, S1, S2) stay in the level validators.
  */
-export class LevelDocumentSchema {
+export class LevelDocumentSchema implements LevelDocumentChecker {
   private readonly validateSchema: ValidateFunction;
 
   constructor(schemaFile: string = locateSchemaFile()) {
@@ -54,7 +55,7 @@ export class LevelDocumentSchema {
   }
 
   /** Throws a `LevelValidationError` that lists every violation. */
-  public validate(body: unknown): LevelDocumentObject {
+  public check(body: unknown): LevelDocumentObject {
     const violations = this.violationsOf(body);
     if (violations.length > 0) {
       throw new LevelValidationError('Invalid level definition', violations);

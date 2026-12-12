@@ -33,7 +33,7 @@ export class LevelDocumentSchemaTestApi {
 
   public whenValidating(): void {
     try {
-      this.accepted = this.schema.validate(this.body);
+      this.accepted = this.schema.check(this.body);
     } catch (error: unknown) {
       this.thrownError = error;
     }
@@ -50,7 +50,7 @@ export class LevelDocumentSchemaTestApi {
     ];
     try {
       for (const file of files) {
-        this.schema.validate(JSON.parse(readFileSync(file, 'utf8')));
+        this.schema.check(JSON.parse(readFileSync(file, 'utf8')));
         this.checkedFiles += 1;
       }
     } catch (error: unknown) {

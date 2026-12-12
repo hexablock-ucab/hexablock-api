@@ -159,7 +159,7 @@ export class LevelDomainTestApi {
 
       try {
         // The schema adapter checks the shape and the domain the rest, as the endpoint does.
-        this.schema.validate(parsed);
+        this.schema.check(parsed);
         const document = LevelDocument.create(parsed as LevelDocumentObject);
         const validator = this.registry.validatorFor(document.gameId);
         LevelDefinition.create(

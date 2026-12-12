@@ -20,7 +20,6 @@ import {
   IUpdateLevelUseCase,
 } from '../../application';
 import { LevelDocumentObject } from '../../domain';
-import { LevelDocumentSchemaPipe } from '../validation/level-document-schema.pipe';
 import { CREATE_LEVEL_USE_CASE, LIST_LEVELS_USE_CASE, UPDATE_LEVEL_USE_CASE } from '../tokens';
 
 @Controller('levels')
@@ -46,7 +45,7 @@ export class LevelsController {
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   public async createLevel(
-    @Body(LevelDocumentSchemaPipe) body: LevelDocumentObject,
+    @Body() body: unknown,
     @Req() request: AuthenticatedRequest,
   ): Promise<LevelDocumentObject> {
     return this.createLevelUseCase.execute({
@@ -60,7 +59,7 @@ export class LevelsController {
   @HttpCode(HttpStatus.OK)
   public async updateLevel(
     @Param('levelId') levelId: string,
-    @Body(LevelDocumentSchemaPipe) body: LevelDocumentObject,
+    @Body() body: unknown,
     @Req() request: AuthenticatedRequest,
   ): Promise<LevelDocumentObject> {
     return this.updateLevelUseCase.execute({
