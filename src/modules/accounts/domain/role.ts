@@ -33,10 +33,6 @@ export class Role {
     return this.rawValue;
   }
 
-  public canChangeLevels(): boolean {
-    return this.rawValue === 'ADMIN';
-  }
-
   public isAdmin(): boolean {
     return this.rawValue === 'ADMIN';
   }
