@@ -17,7 +17,7 @@ The README had a thin layer table, no excerpts tied to real files, no step-by-st
 ## Scope
 
 - In scope: `README.md`, `docs/adr/0007-*`, `docs/adr/0008-*`, `AI_USAGE.md`, `tool/check-readme.mjs` and its test, `lefthook.yml`, the CI workflow, `package.json`, `CONTRIBUTING.md`, internal process wording in `AGENTS.md`, `CLAUDE.md`, `odd/README.md` and tasks 0018 to 0020.
-- Out of scope: `src/`, tests, `docs/openapi.yaml` (the `ErrorDetail.field` description goes on `docs/error-detail-field`, so the OpenAPI hook does not run here), the levels preview image (stays as on `main`, to be regenerated in the Onix style when the UI exists), `docs/diagrams/` (another task cleans it), the per-member reflections in `AI_USAGE.md`.
+- Out of scope: `src/`, tests, `docs/openapi.yaml` (the `ErrorDetail.field` description goes on `docs/error-detail-field`, so the OpenAPI hook does not run here), the game screenshots (the API README carries none), `docs/diagrams/` (another task cleans it), the per-member reflections in `AI_USAGE.md`.
 
 ## Specs
 
@@ -68,7 +68,7 @@ node tool/class-model/generate.mjs --check && node tool/class-model/check-code.m
 
 ## Open questions
 
-- The levels preview image (`levels/hexa-fit-preview.png`) keeps the old visual style of the app. It stays as on `main`, not presented as final, and is regenerated in the Onix style when the UI is implemented.
+- The levels preview image was removed: the API README carries no game screenshots (assignment §6.1 puts _Demo / Screenshots_ in the game repository), and its old visual style is not the one the app is adopting.
 - The verbatim prompts of earlier entries still contain workspace paths and chat references. Keeping them preserves the record; removing them edits quotes. The team decides.
 - Whether to state one number for the share of AI-assisted code. The log gives a measured lower bound and leaves each member's estimate to their own section.
 
@@ -83,3 +83,4 @@ Each member writes their section of _Reflections of each team member_ in `AI_USA
 - 2026-12-11 — Decision: verbatim Spanish prompts are left unchanged.
 - 2026-12-11 — Review of #50 (Eduard, relayed): the README and the log claimed a check that was not in the repository. Decision: add the checker with its test and wire it into the pre-push hook and the CI, next to the other checks.
 - 2026-12-11 — Request relayed from Eduard for #50: the README should be easy to navigate. Done: badges derived from `package.json`, the Node range from `engines`, table of contents, Features table, Quick start, Endpoints table generated from `docs/openapi.yaml`, curl example with the contract's response bodies, Project structure, Troubleshooting limited to problems the team met. No fixed test counts; no game screenshots.
+- 2026-12-11 — Eduard (relayed): no game images in the API README. Removed `levels/hexa-fit-preview.png` and its embed in `levels/README.md`; the README now shows a real Hexa Fit and a real Hexa Sort level file with the meaning of their sections. `tool/check-readme.mjs` compares excerpts ignoring whitespace, so Prettier can format JSON excerpts.

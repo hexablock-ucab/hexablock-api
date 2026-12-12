@@ -3,8 +3,8 @@
  * Quality gate: the README says only what the repository shows.
  *
  *  1. A line that holds only a backticked repository path, followed by a fenced
- *     block, is a code excerpt. The block must appear unchanged, line by line
- *     (blank lines and indentation aside), in that file.
+ *     block, is a code excerpt. The block must appear unchanged in that file,
+ *     whitespace aside.
  *  2. Every relative link and image target exists, and every `#anchor` resolves
  *     to a heading of the README or of the linked Markdown file.
  *  3. Every backticked path under a known top-level folder exists.
@@ -57,9 +57,10 @@ for (let i = 0; i < lines.length; i += 1) {
     failures.push(`README:${i + 1} excerpt file missing: ${caption[1]}`);
     continue;
   }
-  const source = readFileSync(file, 'utf8').split('\n').map(normalize).filter((l) => l !== '');
   const wanted = block.map(normalize).filter((l) => l !== '');
-  const found = source.some((_, s) => wanted.every((line, k) => source[s + k] === line));
+  // Whitespace does not count: Prettier may re-wrap an excerpt, for example a JSON array.
+  const squash = (text) => text.replace(/\s+/g, '');
+  const found = squash(readFileSync(file, 'utf8')).includes(squash(block.join('\n')));
   if (wanted.length === 0 || !found) {
     failures.push(`README:${i + 1} excerpt differs from ${caption[1]}; first line: "${wanted[0] ?? ''}"`);
   }

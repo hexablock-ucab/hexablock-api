@@ -33,6 +33,7 @@
   - [Endpoints](#endpoints)
   - [Example: end to end with curl](#example-end-to-end-with-curl)
 - [Generic Engine](#generic-engine)
+  - [A level file](#a-level-file)
 - [Adding a variant](#adding-a-variant)
   - [A variant without levels (endless, like Hexa Lines)](#a-variant-without-levels-endless-like-hexa-lines)
   - [A variant with levels (like Hexa Fit and Hexa Sort)](#a-variant-with-levels-like-hexa-fit-and-hexa-sort)
@@ -355,6 +356,103 @@ Every use case is generic over `gameId` ([ADR-0004](docs/adr/0004-contract-first
 ```
 
 Two executors read the same data: the comparison of the merge (`VariantStatsConfig.compare`) and the SQL of the leaderboards, built in `src/modules/progress/interface-adapters/repositories/prisma-leaderboard.query.ts` from the same criteria after validating every key and direction (`assertSafeStatKey`, `assertSafeDirection`). The client side of the same idea (the generic engine of the game) is documented in the app's [extensibility guide](https://github.com/hexablock-ucab/hexablock-app/blob/main/docs/EXTENSIBILITY.md).
+
+### A level file
+
+A level is one JSON file that [`docs/schemas/level.schema.json`](docs/schemas/level.schema.json) validates in the CI (`tool/check-levels.mjs`); the API stores it as one `LevelDefinition` and serves it unchanged at `GET /levels`. The sections that every variant shares come first, and the `payload` is the only part that depends on `gameId`. This is the first Hexa Fit level:
+
+`levels/hexa-fit/hexa-fit-001.json`
+
+```json
+{
+  "formatVersion": 1,
+  "gameId": "hexa-fit",
+  "levelId": "hexa-fit-001",
+  "number": 1,
+  "version": 2,
+  "difficulty": 1,
+  "board": {
+    "topology": "hex",
+    "shape": {
+      "kind": "cells",
+      "cells": [
+        [0, 0],
+        [1, 0],
+        [1, -1],
+        [0, -1],
+        [-1, 0],
+        [-1, 1],
+        [0, 1]
+      ]
+    }
+  },
+  "payload": {
+    "pieces": [
+      {
+        "cells": [
+          [0, 0],
+          [1, -1],
+          [0, -1]
+        ]
+      },
+      {
+        "cells": [
+          [0, 0],
+          [0, 1],
+          [1, 1],
+          [2, 0]
+        ]
+      }
+    ],
+    "par": { "moves": 5, "seconds": 30 },
+    "solution": [
+      { "at": [0, 0], "rotation": 1 },
+      { "at": [0, -1], "rotation": 1 }
+    ]
+  }
+}
+```
+
+| Section                               | Meaning                                                                                                                                            |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `formatVersion`, `gameId`, `levelId`  | The format version, the variant that chooses the `payload`, and the stable identifier (`gameId`, a hyphen and the number in three digits)          |
+| `number`, `version`, `difficulty`     | The place in the progression, an edit counter so that sync downloads only changed levels, and the designer's estimate from 1 to 5                  |
+| `board`                               | The grid: `topology` and a `shape`, either `regular` with a `radius` or a list of `cells`                                                          |
+| `payload` for `hexa-fit`              | The `pieces` to place, the `par` for moves and seconds that earn stars, and an optional `solution` that tests use to prove the level can be solved |
+| `payload` for `hexa-sort` (next file) | The `goal`, the seeded `tray` that draws the stacks and the `moveThresholds`                                                                       |
+
+A Hexa Sort level has the same shared sections and another payload:
+
+`levels/hexa-sort/hexa-sort-001.json`
+
+```json
+{
+  "formatVersion": 1,
+  "gameId": "hexa-sort",
+  "levelId": "hexa-sort-001",
+  "number": 1,
+  "version": 3,
+  "difficulty": 1,
+  "board": {
+    "topology": "hex",
+    "shape": {
+      "kind": "regular",
+      "radius": 2
+    }
+  },
+  "payload": {
+    "goal": 1,
+    "tray": {
+      "seed": 1007,
+      "colors": ["red", "cyan", "green"],
+      "stackSize": { "min": 1, "max": 4 }
+    },
+    "moveThresholds": [15, 10]
+  }
+}
+```
+
+Unknown fields are errors, so a typo never passes. The full field list and the rules that JSON Schema cannot check are in [docs/level-format.md](docs/level-format.md); to add a variant with levels see [Adding a variant](#adding-a-variant).
 
 ## Adding a variant
 

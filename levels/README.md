@@ -8,8 +8,6 @@ Difficulty grows from 1 to 5, three levels per step in Hexa Fit and two in Hexa 
 
 ## Hexa Fit
 
-![The 15 Hexa Fit levels: each figure colored by its reference solution, and the pieces as the tray offers them](hexa-fit-preview.png)
-
 | # | Difficulty | Cells | Pieces (cells each) | Solutions | Par moves | Par time |
 |---|---|---|---|---|---|---|
 | 1 | 1 | 7 | 2 (3, 4) | 6 | 5 | 30 s |
