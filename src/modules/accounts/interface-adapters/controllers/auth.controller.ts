@@ -1,4 +1,5 @@
-import { Body, Controller, HttpCode, HttpStatus, Inject, Post } from '@nestjs/common';
+import { Body, Controller, HttpCode, HttpStatus, Inject, Post, UseGuards } from '@nestjs/common';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import { AuthOutput } from '../../application/use-cases/auth-output';
 import { IRegisterUseCase } from '../../application/ports/input/register.port';
 import { ISignInUseCase } from '../../application/ports/input/sign-in.port';
@@ -6,6 +7,7 @@ import { parseLoginRequest, parseRegisterRequest } from '../dto/auth.dto';
 import { REGISTER_USE_CASE, SIGN_IN_USE_CASE } from '../tokens';
 
 @Controller('auth')
+@UseGuards(ThrottlerGuard)
 export class AuthController {
   constructor(
     @Inject(REGISTER_USE_CASE)
