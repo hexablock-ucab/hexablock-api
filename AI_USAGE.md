@@ -635,7 +635,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Prompts (verbatim, Spanish original):**
   > Lee y ejecuta completo, en este orden, estos dos archivos: 1) `prompts/2026-12-11/6-api-readme-y-documentos.md` 2) `prompts/2026-12-11/00-comun-api.md` (bloque común: reglas de TDD, hooks, modelo de clases, PR sin fusionar). Trabaja en tu worktree de hexablock-api, rama nueva desde origin/main. Si no puedes leer esos archivos, párate y dilo; no improvises la tarea.
 - **Result:** README rewritten; `tool/check-readme.mjs` (with its test, in the pre-push hook and the CI) fails when an excerpt differs from the code or a link, image, anchor or cited path does not resolve; ADR-0007 and ADR-0008 carry a history of the decision; this file has no open entry and each member has a section to write.
-- **Team modifications:** to be filled in after the review of the pull request.
+- **Team modifications:** Eduard's review of #50 found that the README claimed a checker the repository did not hold (added as `tool/check-readme.mjs`) and asked for a navigable README: table of contents, badges, features and endpoint tables, a curl example, the project structure and a troubleshooting table. The rest is to be filled in by the member who finishes the review.
 - **Errors and corrections:**
   - The prompt asked for a _Factory Method_ row in the pattern table. The repository's named constructors (`restore`, `empty`) are an idiom, not the GoF pattern, so the README lists them as such and does not claim the pattern.
   - A path written as a label of an external link was read as a repository path by the link checker; the label was reworded.

@@ -82,3 +82,4 @@ Each member writes their section of _Reflections of each team member_ in `AI_USA
 - 2026-12-11 — Decision: the named constructors are listed as an idiom, not as GoF Factory Method, because the audit says not to claim it.
 - 2026-12-11 — Decision: verbatim Spanish prompts are left unchanged.
 - 2026-12-11 — Review of #50 (Eduard, relayed): the README and the log claimed a check that was not in the repository. Decision: add the checker with its test and wire it into the pre-push hook and the CI, next to the other checks.
+- 2026-12-11 — Request relayed from Eduard for #50: the README should be easy to navigate. Done: badges derived from `package.json`, the Node range from `engines`, table of contents, Features table, Quick start, Endpoints table generated from `docs/openapi.yaml`, curl example with the contract's response bodies, Project structure, Troubleshooting limited to problems the team met. No fixed test counts; no game screenshots.

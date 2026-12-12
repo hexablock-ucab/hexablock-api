@@ -1,13 +1,66 @@
 # HexaBlock API — one backend for every variant
 
 [![CI](https://github.com/hexablock-ucab/hexablock-api/actions/workflows/ci.yml/badge.svg)](https://github.com/hexablock-ucab/hexablock-api/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-unit%20%7C%20integration%20%7C%20contract-blue)
+[![Tests: unit, integration, contract](https://img.shields.io/badge/tests-unit%20%7C%20integration%20%7C%20contract-blue)](https://github.com/hexablock-ucab/hexablock-api/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+![Node.js](https://img.shields.io/badge/node-%3E%3D22-5FA04E?logo=nodedotjs&logoColor=white)
+![NestJS](https://img.shields.io/badge/NestJS-11-E0234E?logo=nestjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
+![Prisma](https://img.shields.io/badge/Prisma-6-2D3748?logo=prisma&logoColor=white)
+![OpenAPI](https://img.shields.io/badge/OpenAPI-3.1-6BA539?logo=openapiinitiative&logoColor=white)
 
 > Semester project — _Desarrollo de Software_, Universidad Católica Andrés Bello (UCAB), 2026-2.
 > Team: Valentina Maza · Ali Dahouk · Eduard Velasco — see [Team](#team).
 
-> **Project status:** delivered and deployed at https://hexablock-api-200z.onrender.com/api/v1. The nine business endpoints of the contract and the two health probes work for the four variants (Hexa Lines, Hexa Merge, Hexa Fit, Hexa Sort), and every pull request passes the quality gates of [CONTRIBUTING.md](CONTRIBUTING.md). Production is deployed by the CI itself, only after the checks pass ([ADR-0007](docs/adr/0007-deployment-provider.md), [Deployment](#deployment)). Not implemented, by decision: refresh tokens ([ADR-0008](docs/adr/0008-offline-sync.md)) and a cache for the leaderboards (see [AOP](#aop)). Known limit: the free Render tier sleeps after idle time, so the first request can take about a minute; a keep-alive monitor reduces it.
+> **Project status:** delivered and deployed at https://hexablock-api-200z.onrender.com/api/v1. The nine business endpoints of the contract and the two health probes work for the four variants (Hexa Lines, Hexa Merge, Hexa Fit, Hexa Sort), and every pull request passes the quality gates of [CONTRIBUTING.md](CONTRIBUTING.md). Production is deployed by the CI itself, only after the checks pass ([ADR-0007](docs/adr/0007-deployment-provider.md), [Deployment](#deployment)). Not implemented, by decision: refresh tokens ([ADR-0008](docs/adr/0008-offline-sync.md)) and a cache for the leaderboards (see [AOP](#aop)). Known limit: the free Render tier sleeps after idle time, so the first request can take 30–50 seconds; a keep-alive monitor reduces it.
+
+## Contents
+
+- [Description](#description)
+- [Features](#features)
+- [Quick start](#quick-start)
+- [Architecture](#architecture)
+  - [Clean Architecture layers](#clean-architecture-layers)
+  - [Class diagram](#class-diagram)
+  - [Data model](#data-model)
+- [Getting Started](#getting-started)
+  - [Prerequisites](#prerequisites)
+  - [Setup and run](#setup-and-run)
+- [Running Tests](#running-tests)
+  - [Test-driven development: what the history shows](#test-driven-development-what-the-history-shows)
+- [API Overview](#api-overview)
+  - [Endpoints](#endpoints)
+  - [Example: end to end with curl](#example-end-to-end-with-curl)
+- [Generic Engine](#generic-engine)
+- [Adding a variant](#adding-a-variant)
+  - [A variant without levels (endless, like Hexa Lines)](#a-variant-without-levels-endless-like-hexa-lines)
+  - [A variant with levels (like Hexa Fit and Hexa Sort)](#a-variant-with-levels-like-hexa-fit-and-hexa-sort)
+- [Design Patterns](#design-patterns)
+  - [Decorator](#decorator)
+  - [Strategy (validators by `gameId`)](#strategy-validators-by-gameid)
+  - [Strategy configured as data (`VariantStatsConfig`)](#strategy-configured-as-data-variantstatsconfig)
+  - [Adapter](#adapter)
+  - [Repository and named constructors](#repository-and-named-constructors)
+- [SOLID Principles](#solid-principles)
+  - [Single Responsibility: `LoggingUseCaseDecorator`](#single-responsibility-loggingusecasedecorator)
+  - [Open/Closed: `LevelValidatorRegistry`](#openclosed-levelvalidatorregistry)
+  - [Liskov Substitution: any `IUseCase` can be decorated](#liskov-substitution-any-iusecase-can-be-decorated)
+  - [Interface Segregation: `TokenIssuer` and `TokenVerifier`](#interface-segregation-tokenissuer-and-tokenverifier)
+  - [Dependency Inversion: `SyncProgressUseCase`](#dependency-inversion-syncprogressusecase)
+- [AOP](#aop)
+- [Deployment](#deployment)
+  - [CI-gated deployment (`deploy` job)](#ci-gated-deployment-deploy-job)
+  - [Verified Render configuration](#verified-render-configuration)
+  - [Environment variables](#environment-variables)
+- [Documentation](#documentation)
+- [Project structure](#project-structure)
+- [Troubleshooting](#troubleshooting)
+- [AI Usage Documentation](#ai-usage-documentation)
+- [Contributing](#contributing)
+- [Team](#team)
+- [Credits](#credits)
+- [License](#license)
 
 ## Description
 
@@ -15,19 +68,35 @@ REST API of [HexaBlock Suite](https://github.com/hexablock-ucab/hexablock-app): 
 
 Stack: NestJS, TypeScript, PostgreSQL with Prisma, and Argon2id for passwords ([ADR-0002](docs/adr/0002-nestjs-and-postgresql.md)). The contract is the OpenAPI 3.1 document [docs/openapi.yaml](docs/openapi.yaml), written first and served as Swagger UI at `/api/docs` ([ADR-0004](docs/adr/0004-contract-first-generic-gameid-model.md)).
 
-## Documentation
+## Features
 
-| Document                                     | Holds                                                                                        |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| [docs/requirements.md](docs/requirements.md) | Requirement catalog: constraints, functional and non-functional requirements with stable IDs |
-| [docs/adr/](docs/adr/)                       | Architecture Decision Records                                                                |
-| [docs/openapi.yaml](docs/openapi.yaml)       | The OpenAPI 3.1 API contract (base path `/api/v1`, validated in CI)                          |
-| [docs/domain-model.md](docs/domain-model.md) | The domain model: aggregates, value objects, glossary, tables and queries                    |
-| [docs/level-format.md](docs/level-format.md) | The level file format and the rules JSON Schema cannot check                                 |
-| [docs/diagrams/](docs/diagrams/)             | Class, layers and entity-relationship diagrams, their sources and the UML rules              |
-| [odd/](odd/)                                 | One document per substantial task: specs, verification and log                               |
-| [AGENTS.md](AGENTS.md)                       | Rules every contributor and AI agent follows                                                 |
-| [AI_USAGE.md](AI_USAGE.md)                   | Log of every significant use of AI, with the critical evaluation                             |
+Each feature, the endpoints that serve it and where it lives in `src/` (module and folder). Requirement IDs are in [docs/requirements.md](docs/requirements.md).
+
+| Feature                                          | Endpoints                                                                   | Where it lives                                                                                                                                                                              | Requirements  |
+| ------------------------------------------------ | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| Player accounts (Argon2id password hashes)       | `POST /auth/register`, `POST /auth/login`                                   | module `accounts`: use cases in `src/modules/accounts/application/use-cases/`, controller in `interface-adapters/controllers/auth.controller.ts`                                            | FR-20, NFR-06 |
+| JWT authentication and roles (`PLAYER`, `ADMIN`) | every route marked Bearer in [Endpoints](#endpoints)                        | `JwtAuthGuard` in `src/modules/accounts/interface-adapters/guards/`, exported by `src/modules/accounts/index.ts`; token and hashing adapters in `src/modules/accounts/frameworks/security/` | FR-20, NFR-06 |
+| Progress for every variant and offline sync      | `GET /progress`, `PUT /progress/sync`                                       | module `progress`: `PlayerProgress` aggregate in `src/modules/progress/domain/`, `SyncProgressUseCase` in `application/use-cases/`                                                          | FR-12, FR-21  |
+| Global and per-level leaderboards                | `GET /leaderboards/{gameId}`, `GET /leaderboards/{gameId}/levels/{levelId}` | module `progress`: ranking read models in `src/modules/progress/application/leaderboards/`, `leaderboards.controller.ts`                                                                    | FR-13, FR-22  |
+| Level definitions: public download, ADMIN edits  | `GET /levels`, `POST /levels`, `PUT /levels/{levelId}`                      | module `levels`: `LevelDefinition` and the validator per `gameId` in `src/modules/levels/domain/`, use cases in `application/use-cases/`                                                    | FR-14, FR-23  |
+| Health probes (liveness and readiness)           | `GET /health`, `GET /health/ready`                                          | `src/shared/interface-adapters/controllers/health.controller.ts`, database probe in `src/shared/frameworks/database/`                                                                       | ADR-0007      |
+| Logging, error policy and authorization aspects  | all routes                                                                  | decorators in `src/shared/application/decorators/` (see [AOP](#aop))                                                                                                                        | C-08          |
+| Interactive documentation (Swagger UI)           | `/api/docs`                                                                 | `src/shared/frameworks/openapi/load-openapi-document.ts` serves [docs/openapi.yaml](docs/openapi.yaml)                                                                                      | FR-24         |
+
+## Quick start
+
+Needs Node.js 22 or later and a PostgreSQL 16 database ([Getting Started](#getting-started) has every step and a Docker command for the database).
+
+```bash
+cp .env.example .env       # then set DATABASE_URL, DIRECT_URL, JWT_SECRET and ADMIN_*
+npm ci                     # installs dependencies and git hooks
+npm run db:migrate:deploy  # applies the SQL migrations
+npm run db:seed            # seeds the four variants, their levels and the first ADMIN
+npm run start:dev          # API at http://localhost:3000/api/v1, Swagger UI at /api/docs
+npm test                   # unit tests; no database needed
+```
+
+Or try the deployed API: `curl https://hexablock-api-200z.onrender.com/api/v1/health` ([end-to-end example](#example-end-to-end-with-curl)).
 
 ## Architecture
 
@@ -82,21 +151,174 @@ The PostgreSQL tables, one owner module each. Source: [er-diagram.puml](docs/dia
 
 [![Entity-relationship diagram](docs/diagrams/er-diagram.png)](docs/diagrams/er-diagram.png)
 
+## Getting Started
+
+### Prerequisites
+
+- **Node.js:** `>=22` (verified on `v22.23.2`)
+- **npm:** `10.x` (verified on `10.9.8`)
+- **PostgreSQL 16** reachable from your machine: `start:dev` needs a real database (the tests do not, they run on an in-memory PostgreSQL). For example, with Docker:
+
+```bash
+docker run --name hexablock-db -e POSTGRES_PASSWORD=<choose-a-password> -e POSTGRES_DB=hexablock -p 5432:5432 -d postgres:16-alpine
+```
+
+### Setup and run
+
+```bash
+cp .env.example .env       # configure PORT, DATABASE_URL, DIRECT_URL, JWT_SECRET and ADMIN_* locally
+npm ci                     # installs dependencies, generates Prisma client and sets up git hooks
+npm run db:migrate:deploy  # applies SQL migrations to PostgreSQL
+npm run db:seed            # seeds the 4 game variants, 25 levels and initial ADMIN account
+npm run start:dev          # starts the API in watch mode at http://localhost:3000/api/v1
+```
+
+For the container above, `DATABASE_URL` and `DIRECT_URL` are both `postgresql://postgres:<the-password>@localhost:5432/hexablock`.
+
+Once running:
+
+- Liveness endpoint (no DB query): `GET http://localhost:3000/api/v1/health`
+- Readiness endpoint (`SELECT 1` probe): `GET http://localhost:3000/api/v1/health/ready`
+- Interactive OpenAPI documentation (Swagger UI): `http://localhost:3000/api/docs`
+- Export validated OpenAPI spec to `dist/openapi.yaml`: `npm run openapi:export`
+
+## Running Tests
+
+```bash
+npm test -- --coverage               # unit tests with coverage report (coverage/lcov.info)
+npm run test:e2e                     # integration, endpoint and contract tests on in-memory PostgreSQL
+npm run lint -- --max-warnings=0     # ESLint (zero warnings allowed)
+npm run format:check                 # Prettier formatting check
+npm run build                        # TypeScript / NestJS production build
+npm run check:openapi                # Redocly OpenAPI 3.1 contract validation
+node tool/check-architecture.mjs     # Clean Architecture import & gameId rules
+node tool/check-test-names.mjs       # should_<result>_when_<condition> naming gate
+node tool/check-readme.mjs           # README excerpts match the code; links, images, anchors resolve
+node tool/check-coverage.mjs         # 90% minimum line coverage in domain and application
+node tool/check-levels.mjs           # level JSON Schema and geometric checks
+node tool/class-model/generate.mjs --check && node tool/class-model/check-code.mjs   # diagrams and code agree
+node --test "tool/test/*.test.mjs"   # quality-gate tool tests
+```
+
+Every test is named `should_<expected_result>_when_<condition>` and has Arrange – Act – Assert blocks. Each test reads as a story through a Testing API (a class in `test/support/` that builds the system under test with its fakes), and Object Mothers build the domain objects (Test → Testing API → Object Mother, [AGENTS.md §5](AGENTS.md#5-tests)):
+
+- **Unit:** aggregates through their roots, and use cases with every port replaced by an in-memory fake. Tests check the saved state, not the calls.
+- **Integration:** use cases with the real repositories on PostgreSQL in memory (PGlite), created by the production migrations.
+- **Endpoints:** `supertest` against the running API, including the `gameId` filter, validation errors and authorization.
+- **Contract:** `test/e2e/openapi-contract.e2e-spec.ts` validates every request, every response and every example against `docs/openapi.yaml`.
+
+### Test-driven development: what the history shows
+
+- **Specified first.** Every substantial change starts with Given–When–Then specs (`S1`, `S2`, …) in its task document in [odd/tasks/](odd/tasks/), each linked to requirement IDs, before any code is written.
+- **Tests with the code.** Every rule is covered by a behavior test, and a pull request does not merge if CI fails.
+- **Red first, from 2026-12-09.** The first modules were merged as one commit per pull request, so their history does not show whether the test or the code came first, and this README does not claim it. From the corrections of 2026-12-09 on, each change of behavior starts with a failing `test(...)` commit and then the `fix` or `refactor`, and the failing output is written in the task log: [0018](odd/tasks/0018-class-and-layer-diagrams.md) (checks of the diagram generator), [0019](odd/tasks/0019-input-ports-and-boundaries.md) (input ports and the architecture rules) and [0020](odd/tasks/0020-player-progress-aggregate.md) (the `PlayerProgress` aggregate).
+
 ## API Overview
 
-> Base path: `/api/v1`. Full schemas, ranking rules (`RANK-1`–`RANK-3`), response envelopes (`FR-25`) and examples live in [docs/openapi.yaml](docs/openapi.yaml) (served as Swagger UI at `/api/docs`, `FR-24`). Contract-first rules: [ADR-0004](docs/adr/0004-contract-first-generic-gameid-model.md).
+### Endpoints
 
-| Method | Path                                      | Auth                        | Success                             | Errors                                   | Requirement     |
-| ------ | ----------------------------------------- | --------------------------- | ----------------------------------- | ---------------------------------------- | --------------- |
-| `POST` | `/auth/register`                          | Public                      | `201` (`user` + JWT)                | `400`, `409`, `500`                      | FR-20, NFR-06   |
-| `POST` | `/auth/login`                             | Public                      | `200` (`user` + JWT)                | `400`, `401`, `500`                      | FR-20, NFR-06   |
-| `GET`  | `/progress`                               | Bearer (`PLAYER` / `ADMIN`) | `200` (`progress[]`)                | `400`, `401`, `404`, `500`               | FR-21           |
-| `PUT`  | `/progress/sync`                          | Bearer (`PLAYER` / `ADMIN`) | `200` (merged `GameProgress`)       | `400`, `401`, `404`, `500`               | FR-12, FR-21    |
-| `GET`  | `/leaderboards/{gameId}`                  | Public                      | `200` (paginated `RANK-1`/`RANK-3`) | `400`, `404`, `500`                      | FR-13, FR-22    |
-| `GET`  | `/leaderboards/{gameId}/levels/{levelId}` | Public                      | `200` (paginated `RANK-1`)          | `400`, `404`, `500`                      | FR-13, FR-22    |
-| `GET`  | `/levels`                                 | Public                      | `200` (`syncedAt` + `levels[]`)     | `400`, `404`, `500`                      | FR-14, FR-23    |
-| `POST` | `/levels`                                 | Bearer (`ADMIN`)            | `201` (`LevelDefinition`)           | `400`, `401`, `403`, `409`, `500`        | FR-23, ADR-0006 |
-| `PUT`  | `/levels/{levelId}`                       | Bearer (`ADMIN`)            | `200` (`LevelDefinition`)           | `400`, `401`, `403`, `404`, `409`, `500` | FR-23, ADR-0006 |
+> Production: https://hexablock-api-200z.onrender.com/api/v1. Base path: `/api/v1`. Full schemas, ranking rules (`RANK-1`–`RANK-3`), response envelopes (`FR-25`) and examples live in [docs/openapi.yaml](docs/openapi.yaml) (served as Swagger UI at `/api/docs`, `FR-24`). Contract-first rules: [ADR-0004](docs/adr/0004-contract-first-generic-gameid-model.md).
+
+This table is read from [docs/openapi.yaml](docs/openapi.yaml); the contract tests keep that file and the running API in step. Every error body uses the error envelope of `FR-25`; a Bearer route needs the header `Authorization: Bearer <accessToken>`.
+
+| Method | Path                                      | Auth             | What it does                                                    | Success | Errors                                   | Requirement     |
+| ------ | ----------------------------------------- | ---------------- | --------------------------------------------------------------- | ------- | ---------------------------------------- | --------------- |
+| `GET`  | `/health`                                 | Public           | Check API liveness                                              | `200`   | `500`                                    | ADR-0007        |
+| `GET`  | `/health/ready`                           | Public           | Check API and database readiness                                | `200`   | `503`                                    | ADR-0007        |
+| `POST` | `/auth/register`                          | Public           | Register a new player account                                   | `201`   | `400`, `409`, `500`                      | FR-20, NFR-06   |
+| `POST` | `/auth/login`                             | Public           | Sign in with email and password                                 | `200`   | `400`, `401`, `500`                      | FR-20, NFR-06   |
+| `GET`  | `/progress`                               | Bearer           | Get the signed-in user's progress                               | `200`   | `400`, `401`, `404`, `500`               | FR-21           |
+| `PUT`  | `/progress/sync`                          | Bearer           | Merge and synchronize progress for one variant                  | `200`   | `400`, `401`, `404`, `500`               | FR-12, FR-21    |
+| `GET`  | `/leaderboards/{gameId}`                  | Public           | Get global leaderboard for a variant                            | `200`   | `400`, `404`, `500`                      | FR-13, FR-22    |
+| `GET`  | `/leaderboards/{gameId}/levels/{levelId}` | Public           | Get per-level leaderboard for a level-based variant             | `200`   | `400`, `404`, `500`                      | FR-13, FR-22    |
+| `GET`  | `/levels`                                 | Public           | List level definitions for public download and incremental sync | `200`   | `400`, `404`, `500`                      | FR-14, FR-23    |
+| `POST` | `/levels`                                 | Bearer (`ADMIN`) | Create a new level definition (ADMIN only)                      | `201`   | `400`, `401`, `403`, `409`, `500`        | FR-23, ADR-0006 |
+| `PUT`  | `/levels/{levelId}`                       | Bearer (`ADMIN`) | Update an existing level definition (ADMIN only)                | `200`   | `400`, `401`, `403`, `404`, `409`, `500` | FR-23, ADR-0006 |
+
+### Example: end to end with curl
+
+The deployed API is on the free Render tier: after an idle period the first request can take 30–50 seconds ([Troubleshooting](#troubleshooting)). Replace the placeholders; never paste a real password or token into a shared file. The response bodies below are the examples of the contract.
+
+```bash
+API=https://hexablock-api-200z.onrender.com/api/v1
+
+# 1. Register (201). Keep the accessToken of the response.
+curl -s -X POST "$API/auth/register" -H 'Content-Type: application/json' \
+  -d '{"email": "<your-email>", "username": "<your-username>", "password": "<choose-a-password>"}'
+
+# 2. Sign in later (200): the same body shape, without the username.
+curl -s -X POST "$API/auth/login" -H 'Content-Type: application/json' \
+  -d '{"email": "<your-email>", "password": "<your-password>"}'
+
+TOKEN=<accessToken from the response>
+
+# 3. Sync a result of an endless variant (200): the server keeps the better one.
+curl -s -X PUT "$API/progress/sync" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"gameId": "hexa-lines", "stats": {"score": 4250}, "achievedAt": "2026-11-28T17:40:00.000Z"}'
+
+# 4. Read the global leaderboard (200, public, paginated).
+curl -s "$API/leaderboards/hexa-lines?limit=50&offset=0"
+```
+
+Register and sign in answer with the same envelope (`201` and `200`):
+
+```json
+{
+  "success": true,
+  "data": {
+    "user": {
+      "userId": "550e8400-e29b-41d4-a716-446655440000",
+      "email": "player@example.com",
+      "username": "hexa_master",
+      "role": "PLAYER"
+    },
+    "accessToken": "<JWT>",
+    "tokenType": "Bearer",
+    "expiresIn": 604800
+  },
+  "meta": { "timestamp": "2026-11-28T18:00:00.000Z" }
+}
+```
+
+The sync answers with the merged progress of that variant:
+
+```json
+{
+  "success": true,
+  "data": {
+    "gameId": "hexa-lines",
+    "progressMode": "ENDLESS",
+    "stats": { "score": 5100 },
+    "achievedAt": "2026-11-27T11:15:00.000Z"
+  },
+  "meta": { "timestamp": "2026-11-28T18:00:00.000Z" }
+}
+```
+
+The leaderboard answers with ranked entries and a `pagination` block:
+
+```json
+{
+  "success": true,
+  "data": {
+    "gameId": "hexa-lines",
+    "progressMode": "ENDLESS",
+    "entries": [
+      {
+        "rank": 1,
+        "userId": "550e8400-e29b-41d4-a716-446655440000",
+        "username": "hexa_master",
+        "stats": { "score": 12480 },
+        "achievedAt": "2026-11-26T14:20:00.000Z"
+      }
+    ]
+  },
+  "meta": {
+    "timestamp": "2026-11-28T18:00:00.000Z",
+    "pagination": { "limit": 50, "offset": 0, "total": 2 }
+  }
+}
+```
 
 ## Generic Engine
 
@@ -413,68 +635,6 @@ Cross-cutting concerns are implemented in pure TypeScript as three GoF Decorator
 
 **Why no cache aspect:** a cache for the leaderboards would either be invalidated by another use case (sync changes every ranking) or show stale data to the player who just played, so the requirement does not justify it.
 
-## Getting Started
-
-### Prerequisites
-
-- **Node.js:** `>=22` (verified on `v22.23.2`)
-- **npm:** `10.x` (verified on `10.9.8`)
-- **PostgreSQL 16** reachable from your machine: `start:dev` needs a real database (the tests do not, they run on an in-memory PostgreSQL). For example, with Docker:
-
-```bash
-docker run --name hexablock-db -e POSTGRES_PASSWORD=<choose-a-password> -e POSTGRES_DB=hexablock -p 5432:5432 -d postgres:16-alpine
-```
-
-### Setup and run
-
-```bash
-cp .env.example .env       # configure PORT, DATABASE_URL, DIRECT_URL, JWT_SECRET and ADMIN_* locally
-npm ci                     # installs dependencies, generates Prisma client and sets up git hooks
-npm run db:migrate:deploy  # applies SQL migrations to PostgreSQL
-npm run db:seed            # seeds the 4 game variants, 25 levels and initial ADMIN account
-npm run start:dev          # starts the API in watch mode at http://localhost:3000/api/v1
-```
-
-For the container above, `DATABASE_URL` and `DIRECT_URL` are both `postgresql://postgres:<the-password>@localhost:5432/hexablock`.
-
-Once running:
-
-- Liveness endpoint (no DB query): `GET http://localhost:3000/api/v1/health`
-- Readiness endpoint (`SELECT 1` probe): `GET http://localhost:3000/api/v1/health/ready`
-- Interactive OpenAPI documentation (Swagger UI): `http://localhost:3000/api/docs`
-- Export validated OpenAPI spec to `dist/openapi.yaml`: `npm run openapi:export`
-
-## Running Tests
-
-```bash
-npm test -- --coverage               # unit tests with coverage report (coverage/lcov.info)
-npm run test:e2e                     # integration, endpoint and contract tests on in-memory PostgreSQL
-npm run lint -- --max-warnings=0     # ESLint (zero warnings allowed)
-npm run format:check                 # Prettier formatting check
-npm run build                        # TypeScript / NestJS production build
-npm run check:openapi                # Redocly OpenAPI 3.1 contract validation
-node tool/check-architecture.mjs     # Clean Architecture import & gameId rules
-node tool/check-test-names.mjs       # should_<result>_when_<condition> naming gate
-node tool/check-readme.mjs           # README excerpts match the code; links, images, anchors resolve
-node tool/check-coverage.mjs         # 90% minimum line coverage in domain and application
-node tool/check-levels.mjs           # level JSON Schema and geometric checks
-node tool/class-model/generate.mjs --check && node tool/class-model/check-code.mjs   # diagrams and code agree
-node --test "tool/test/*.test.mjs"   # quality-gate tool tests
-```
-
-Every test is named `should_<expected_result>_when_<condition>` and has Arrange – Act – Assert blocks. Each test reads as a story through a Testing API (a class in `test/support/` that builds the system under test with its fakes), and Object Mothers build the domain objects (Test → Testing API → Object Mother, [AGENTS.md §5](AGENTS.md#5-tests)):
-
-- **Unit:** aggregates through their roots, and use cases with every port replaced by an in-memory fake. Tests check the saved state, not the calls.
-- **Integration:** use cases with the real repositories on PostgreSQL in memory (PGlite), created by the production migrations.
-- **Endpoints:** `supertest` against the running API, including the `gameId` filter, validation errors and authorization.
-- **Contract:** `test/e2e/openapi-contract.e2e-spec.ts` validates every request, every response and every example against `docs/openapi.yaml`.
-
-### Test-driven development: what the history shows
-
-- **Specified first.** Every substantial change starts with Given–When–Then specs (`S1`, `S2`, …) in its task document in [odd/tasks/](odd/tasks/), each linked to requirement IDs, before any code is written.
-- **Tests with the code.** Every rule is covered by a behavior test, and a pull request does not merge if CI fails.
-- **Red first, from 2026-12-09.** The first modules were merged as one commit per pull request, so their history does not show whether the test or the code came first, and this README does not claim it. From the corrections of 2026-12-09 on, each change of behavior starts with a failing `test(...)` commit and then the `fix` or `refactor`, and the failing output is written in the task log: [0018](odd/tasks/0018-class-and-layer-diagrams.md) (checks of the diagram generator), [0019](odd/tasks/0019-input-ports-and-boundaries.md) (input ports and the architecture rules) and [0020](odd/tasks/0020-player-progress-aggregate.md) (the `PlayerProgress` aggregate).
-
 ## Deployment
 
 The API runs as a single modular NestJS web service on **Render (Free Web Service, HTTPS enforced automatically)** connected to a decoupled **Neon (Free tier) managed PostgreSQL** database ([ADR-0007](docs/adr/0007-deployment-provider.md), C-28, C-29, C-31, NFR-06f).
@@ -536,6 +696,55 @@ Configure the runtime variables below in Render's **Environment** dashboard (nev
 | `ADMIN_EMAIL`    | Email for the initial seeded `ADMIN` account (ADR-0006)                                | Yes (seed) | `admin@example.com`                                             |
 | `ADMIN_USERNAME` | Public display username (`^[A-Za-z0-9_]{3,30}$`) for the initial `ADMIN` account       | Yes (seed) | `hexablock_admin`                                               |
 | `ADMIN_PASSWORD` | Password for the initial `ADMIN` account (12–128 characters, NFR-06b)                  | Yes (seed) | `<generated-passphrase-12-to-128-chars>`                        |
+
+## Documentation
+
+| Document                                     | Holds                                                                                        |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| [docs/requirements.md](docs/requirements.md) | Requirement catalog: constraints, functional and non-functional requirements with stable IDs |
+| [docs/adr/](docs/adr/)                       | Architecture Decision Records                                                                |
+| [docs/openapi.yaml](docs/openapi.yaml)       | The OpenAPI 3.1 API contract (base path `/api/v1`, validated in CI)                          |
+| [docs/domain-model.md](docs/domain-model.md) | The domain model: aggregates, value objects, glossary, tables and queries                    |
+| [docs/level-format.md](docs/level-format.md) | The level file format and the rules JSON Schema cannot check                                 |
+| [docs/diagrams/](docs/diagrams/)             | Class, layers and entity-relationship diagrams, their sources and the UML rules              |
+| [odd/](odd/)                                 | One document per substantial task: specs, verification and log                               |
+| [AGENTS.md](AGENTS.md)                       | Rules every contributor and AI agent follows                                                 |
+| [AI_USAGE.md](AI_USAGE.md)                   | Log of every significant use of AI, with the critical evaluation                             |
+
+## Project structure
+
+The layout of `src/` follows [ADR-0003](docs/adr/0003-clean-architecture-in-nestjs.md): modules first, then the four layers of [Architecture](#architecture) inside each module and in `shared/`. Every path below is checked by `node tool/check-readme.mjs`.
+
+| Path                                       | Contains                                                                                                                                                |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/main.ts`, `src/app.module.ts`         | The composition root: starts Nest and imports the module of each feature                                                                                |
+| `src/shared/domain/`                       | Value objects shared by every module (`GameId`, `UserId`, `LevelId`, `Timestamp`), `VariantStatsConfig`, domain errors                                  |
+| `src/shared/application/`                  | `IUseCase`, paging, shared ports and the aspects in `decorators/` (logging, resilience, authorization)                                                  |
+| `src/shared/interface-adapters/`           | The health controller, the clock adapter, the logger adapter and HTTP helpers                                                                           |
+| `src/shared/frameworks/`                   | Configuration, Prisma client and database probe, HTTP setup, the OpenAPI loader and `shared.module.ts`                                                  |
+| `src/modules/accounts/`                    | Module `accounts`: `UserAccount` aggregate, register and sign-in use cases, `JwtAuthGuard`; the JWT and Argon2id adapters are in `frameworks/security/` |
+| `src/modules/progress/`                    | Module `progress`: `PlayerProgress` aggregate, sync and read use cases, leaderboards, Prisma repository                                                 |
+| `src/modules/levels/`                      | Module `levels`: `LevelDefinition` aggregate, validators per `gameId`, level use cases and repository                                                   |
+| `src/modules/<module>/index.ts`            | The only door into a module: input ports, their types and guards (checked by `tool/check-architecture.mjs`)                                             |
+| `prisma/`                                  | `schema.prisma`, the SQL migrations in `migrations/` and `seed.ts`                                                                                      |
+| `levels/`                                  | The level files of the level-based variants, checked by `tool/check-levels.mjs`                                                                         |
+| `test/unit/`, `test/e2e/`, `test/support/` | Unit tests, endpoint and contract tests, and the Testing APIs, fakes and Object Mothers                                                                 |
+| `tool/`                                    | The quality gates run by the pre-push hook and the CI, and their tests in `tool/test/`                                                                  |
+| `docs/`                                    | Requirements, ADRs, the OpenAPI contract, the level schema, the domain model and the diagrams                                                           |
+| `odd/`                                     | One document per substantial task                                                                                                                       |
+| `.github/`                                 | The CI workflow, including the gated production deploy                                                                                                  |
+
+## Troubleshooting
+
+Only problems the team met.
+
+| Problem                                                                                     | Cause                                                                                                                                                                         | What to do                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run test:e2e` fails on Windows with `spawn EINVAL` before any test runs                | The test database helper starts `node_modules/.bin/prisma.cmd` without a shell, and Node on Windows refuses to spawn a `.cmd` file that way                                   | Run the suite in WSL or on Linux; the CI runs it on Linux. The unit tests (`npm test`) are not affected                                                        |
+| `git push` fails in the `openapi` pre-push hook on Windows with `schema ... already exists` | Redocly reports the `level.schema.json` examples of `docs/openapi.yaml` twice on that platform, also on a clean `main`; the hook only runs when the push touches the contract | Check the contract with `npx redocly lint docs/openapi.yaml`; the CI validates it on Linux. Ask the team before skipping any hook, and never use `--no-verify` |
+| The first request to the deployed API takes 30–50 seconds or times out                      | The Render free tier spins an idle service down ([ADR-0007](docs/adr/0007-deployment-provider.md)); the UptimeRobot monitor on `GET /health` reduces it                       | Retry once; give the client a timeout above one minute. A paused monitor brings the delay back                                                                 |
+| The pre-push `class-model` check fails after you change a class in `src/`                   | The diagrams and `docs/diagrams/class-model.json` must describe the code                                                                                                      | Update the model, run `node tool/class-model/generate.mjs`, and check with `node tool/class-model/check-code.mjs`                                              |
+| `node tool/check-readme.mjs` fails after you change a file the README quotes                | A code excerpt, a link or a cited path no longer matches the repository                                                                                                       | Update the excerpt or the path in the README; the message names the README line                                                                                |
 
 ## AI Usage Documentation
 
