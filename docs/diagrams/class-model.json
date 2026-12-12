@@ -12410,13 +12410,24 @@
       "file": "src/modules/accounts/domain/user-account.ts"
     },
     {
+      "name": "AuthRateLimitConfig",
+      "layer": "frameworks",
+      "package": "accounts",
+      "folder": "frameworks/config",
+      "scope": "accounts",
+      "typeParameters": [],
+      "fields": "{ windowMs: number; ipLimit: number; emailLimit: number }",
+      "summary": "",
+      "file": "src/modules/accounts/frameworks/config/auth-rate-limit.config.ts"
+    },
+    {
       "name": "JwtConfig",
       "layer": "frameworks",
       "package": "accounts",
       "folder": "frameworks/config",
       "scope": "accounts",
       "typeParameters": [],
-      "fields": "{ secret: string | undefined; expiresInSeconds: number }",
+      "fields": "{ secret: string; expiresInSeconds: number }",
       "summary": "",
       "file": "src/modules/accounts/frameworks/config/jwt.config.ts"
     },

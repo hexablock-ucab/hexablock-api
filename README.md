@@ -220,8 +220,11 @@ Configure the runtime variables below in Render's **Environment** dashboard (nev
 | `PORT`           | HTTP port the server listens on (injected automatically by Render; local default 3000) | Yes (prod)  | `10000` (local default: `3000`)                                            |
 | `DATABASE_URL`   | Pooled PostgreSQL TLS connection string for Prisma runtime queries                   | Yes           | `postgresql://<user>:<pass>@<pooler-host>/<db>?sslmode=require`            |
 | `DIRECT_URL`     | Direct (non-pooled) PostgreSQL TLS connection string for `prisma migrate deploy`     | Yes           | `postgresql://<user>:<pass>@<direct-host>/<db>?sslmode=require`            |
-| `JWT_SECRET`     | High-entropy HMAC secret signing Bearer JWTs (min. 32 random bytes)                  | Yes           | `<generated-256-bit-random-secret>`                                        |
+| `JWT_SECRET`     | High-entropy HMAC secret signing Bearer JWTs (min. 32 bytes; the API refuses to start without it) | Yes | `<generated-256-bit-random-secret>`                                        |
 | `JWT_EXPIRES_IN` | Bearer JWT lifetime in seconds (default: `604800` = 7 days)                          | Yes (prod)    | `604800`                                                                   |
+| `AUTH_RATE_LIMIT_WINDOW_SECONDS` | Window of the attempt limits of `/auth/login` and `/auth/register` (default: `600`) | No | `600` |
+| `AUTH_RATE_LIMIT_IP_LIMIT` | Attempts per client IP in one window (default: `30`) | No | `30` |
+| `AUTH_RATE_LIMIT_EMAIL_LIMIT` | Attempts per email in one window (default: `10`) | No | `10` |
 | `ADMIN_EMAIL`    | Email for the initial seeded `ADMIN` account (ADR-0006)                              | Yes (seed)    | `admin@example.com`                                                        |
 | `ADMIN_USERNAME` | Public display username (`^[A-Za-z0-9_]{3,30}$`) for the initial `ADMIN` account     | Yes (seed)    | `hexablock_admin`                                                          |
 | `ADMIN_PASSWORD` | Password for the initial `ADMIN` account (12–128 characters, NFR-06b)                | Yes (seed)    | `<generated-passphrase-12-to-128-chars>`                                   |

@@ -16,7 +16,7 @@ import { FixedClock } from '../fixed-clock';
 import { UserAccountMother } from './user-account.mother';
 
 export class JwtAuthGuardTestApi {
-  private secret: string | undefined = randomBytes(32).toString('hex');
+  private secret = randomBytes(32).toString('hex');
   private expiresInSeconds = 3600;
   private issueTimeIso = '2026-12-01T12:00:00.000Z';
   private verifyTimeIso = '2026-12-01T12:10:00.000Z';
@@ -28,11 +28,6 @@ export class JwtAuthGuardTestApi {
 
   public static create(): JwtAuthGuardTestApi {
     return new JwtAuthGuardTestApi();
-  }
-
-  public givenMissingSecret(): this {
-    this.secret = undefined;
-    return this;
   }
 
   public givenTokenExpiresInSeconds(seconds: number): this {
@@ -78,7 +73,7 @@ export class JwtAuthGuardTestApi {
   }
 
   public givenTokenWithCustomClaims(claims: Record<string, unknown>): this {
-    const token = sign(claims, this.secret ?? randomBytes(32).toString('hex'), {
+    const token = sign(claims, this.secret, {
       algorithm: 'HS256',
     });
     this.authorizationHeader = `Bearer ${token}`;
@@ -138,7 +133,7 @@ export class JwtAuthGuardTestApi {
   }
 
   public thenConfigHas(
-    expectedSecret: string | undefined,
+    expectedSecret: string,
     expectedExpiresIn = DEFAULT_JWT_EXPIRES_IN_SECONDS,
   ): void {
     expect(this.thrownError).toBeUndefined();

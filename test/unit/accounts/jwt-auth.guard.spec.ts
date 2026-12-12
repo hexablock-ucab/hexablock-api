@@ -78,16 +78,6 @@ describe('JwtAuthGuard and JwtTokenIssuer', () => {
     api.thenUnauthorizedErrorWasThrown();
   });
 
-  it('should_fail_explicitly_when_jwt_secret_is_not_configured', async () => {
-    const api = JwtAuthGuardTestApi.create()
-      .givenMissingSecret()
-      .givenAuthorizationHeader('Bearer header.payload.signature');
-
-    await api.whenGuardEvaluatesRequest();
-
-    api.thenConfigurationErrorWasThrown('JWT_SECRET');
-  });
-
   it('should_use_default_seven_day_ttl_when_jwt_expires_in_is_omitted', () => {
     const api = JwtAuthGuardTestApi.create();
 
