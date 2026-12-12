@@ -324,6 +324,53 @@ export class DatabasePrismaTestApi {
     expect(this.storedLevelVersion).toBe(expectedVersion);
   }
 
+  public async whenSeedRunsAgainWithPassword(
+    password: string,
+    credentials: AdminSeedTestCredentials,
+  ): Promise<void> {
+    this.secondSeedSummary = await seedDatabase(this.database.prisma, {
+      env: {
+        ADMIN_EMAIL: credentials.email,
+        ADMIN_USERNAME: credentials.username,
+        ADMIN_PASSWORD: password,
+      },
+      now: new Date('2026-12-03T15:00:00.000Z'),
+    });
+  }
+
+  public async whenSeedRunsWithAdmin(credentials: AdminSeedTestCredentials): Promise<void> {
+    this.seedError = undefined;
+    try {
+      await seedDatabase(this.database.prisma, {
+        env: {
+          ADMIN_EMAIL: credentials.email,
+          ADMIN_USERNAME: credentials.username,
+          ADMIN_PASSWORD: credentials.password,
+        },
+        now: new Date('2026-12-03T12:00:00.000Z'),
+      });
+    } catch (error: unknown) {
+      this.seedError = error;
+    }
+  }
+
+  public async thenAdminPasswordHashIsUnchanged(
+    credentials: AdminSeedTestCredentials,
+  ): Promise<void> {
+    expect(this.secondSeedSummary?.adminCreated).toBe(false);
+    const users = await this.database.prisma.user.findMany();
+    expect(users).toHaveLength(1);
+    expect(await argon2.verify(users[0].passwordHash, credentials.password)).toBe(true);
+  }
+
+  public thenSeedFailedMentioning(variables: readonly string[]): Promise<void> {
+    expect(this.seedError).toBeInstanceOf(Error);
+    for (const variable of variables) {
+      expect((this.seedError as Error).message).toContain(variable);
+    }
+    return Promise.resolve();
+  }
+
   public thenMissingAdminEnvErrorWasThrown(): void {
     expect(this.seedError).toBeInstanceOf(Error);
     const message = (this.seedError as Error).message;
