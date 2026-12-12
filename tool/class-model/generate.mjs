@@ -22,7 +22,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { renderDiagram } from './uml.mjs';
 import { layoutDiagram, linesThroughBoxes, linesThroughDecorations, linesAlongBorders, labelCollisions, linesThroughTitles, shortEnds, sharedEnds, labelsFarFromEnd } from './layout.mjs';
-import { layersFigure, renderFigureSvg, overlappingChips, chipsOutsideRing, linesThroughChips, titlesOnRing } from './figures.mjs';
+import { layersFigure, renderFigureSvg, overlappingChips, chipsOutsideRing, linesThroughChips, titlesOnRing, floatingChips } from './figures.mjs';
 import { drawioFile, classDiagramPage, figurePage } from './drawio.mjs';
 import { umlViolations, classify } from './rules.mjs';
 
@@ -114,6 +114,7 @@ export async function generate(model, { elk } = {}) {
   for (const o of overlappingChips(fig)) errors.push(`[layers-overlap] two boxes of the layers diagram overlap: ${o}`);
   for (const o of chipsOutsideRing(fig)) errors.push(`[layers-ring] a box of the layers diagram leaves its ring: ${o}`);
   for (const o of linesThroughChips(fig)) errors.push(`[layers-line-through-box] ${o}`);
+  for (const o of floatingChips(fig)) errors.push(`[layers-floating-box] the box ${o} of the layers diagram has no line`);
   for (const o of titlesOnRing(fig)) errors.push(`[layers-title-on-ring] the outer ring crosses the sector title ${o}`);
   const layersSvg = renderFigureSvg(fig);
   svgs.set(DIAGRAMS.layers.base, layersSvg);
