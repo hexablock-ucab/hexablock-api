@@ -1,12 +1,10 @@
 import { Module } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { decorateUseCase } from '../../../shared/application/decorators';
 import { Clock } from '../../../shared/application/ports/clock';
-import { ServiceUnavailableError } from '../../../shared/application/ports/database-health-check';
 import { UseCaseLogger } from '../../../shared/application/ports/use-case-logger';
-import { DomainError } from '../../../shared/domain';
 import { PrismaService } from '../../../shared/frameworks/database/prisma.service';
 import { SharedModule } from '../../../shared/frameworks/shared.module';
+import { PrismaErrorPolicy } from '../../../shared/interface-adapters/database/prisma-error-policy';
 import { CLOCK, USE_CASE_LOGGER } from '../../../shared/interface-adapters/tokens';
 import { AccountsModule } from '../../accounts/frameworks';
 import {
@@ -41,25 +39,6 @@ import {
   UPDATE_LEVEL_USE_CASE,
 } from '../interface-adapters/tokens';
 
-const TRANSIENT_PRISMA_CODES = new Set(['P1001', 'P1002', 'P1008', 'P1017', 'P2034']);
-
-function isTransientDatabaseError(error: unknown): boolean {
-  if (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    TRANSIENT_PRISMA_CODES.has(error.code)
-  ) {
-    return true;
-  }
-  return error instanceof Prisma.PrismaClientInitializationError;
-}
-
-function translateDatabaseError(error: unknown): DomainError | null {
-  if (isTransientDatabaseError(error)) {
-    return new ServiceUnavailableError();
-  }
-  return null;
-}
-
 @Module({
   imports: [SharedModule, AccountsModule],
   controllers: [LevelsController],
@@ -93,8 +72,8 @@ function translateDatabaseError(error: unknown): DomainError | null {
           clock,
           resilience: {
             maxAttempts: 2,
-            isRetryable: isTransientDatabaseError,
-            translateError: translateDatabaseError,
+            isRetryable: PrismaErrorPolicy.isTransient,
+            translateError: PrismaErrorPolicy.translate,
           },
           extractMetadata: (input) => ({
             gameId: input.gameId,
@@ -121,7 +100,7 @@ function translateDatabaseError(error: unknown): DomainError | null {
             authorization: { allowedRoles: ['ADMIN'] },
             resilience: {
               maxAttempts: 1,
-              translateError: translateDatabaseError,
+              translateError: PrismaErrorPolicy.translate,
             },
             extractMetadata: (input) => ({
               // Logging runs before authorization, so the actor may still be missing.
@@ -153,7 +132,7 @@ function translateDatabaseError(error: unknown): DomainError | null {
           authorization: { allowedRoles: ['ADMIN'] },
           resilience: {
             maxAttempts: 1,
-            translateError: translateDatabaseError,
+            translateError: PrismaErrorPolicy.translate,
           },
           extractMetadata: (input) => ({
             levelId: input.levelId,
@@ -177,8 +156,8 @@ function translateDatabaseError(error: unknown): DomainError | null {
           clock,
           resilience: {
             maxAttempts: 2,
-            isRetryable: isTransientDatabaseError,
-            translateError: translateDatabaseError,
+            isRetryable: PrismaErrorPolicy.isTransient,
+            translateError: PrismaErrorPolicy.translate,
           },
           extractMetadata: (input) => ({
             gameId: input.gameId.value,
@@ -200,8 +179,8 @@ function translateDatabaseError(error: unknown): DomainError | null {
           clock,
           resilience: {
             maxAttempts: 2,
-            isRetryable: isTransientDatabaseError,
-            translateError: translateDatabaseError,
+            isRetryable: PrismaErrorPolicy.isTransient,
+            translateError: PrismaErrorPolicy.translate,
           },
           extractMetadata: (input) => ({
             gameId: input.gameId.value,
@@ -222,8 +201,8 @@ function translateDatabaseError(error: unknown): DomainError | null {
           clock,
           resilience: {
             maxAttempts: 2,
-            isRetryable: isTransientDatabaseError,
-            translateError: translateDatabaseError,
+            isRetryable: PrismaErrorPolicy.isTransient,
+            translateError: PrismaErrorPolicy.translate,
           },
         }),
       inject: [LEVEL_REPOSITORY, CLOCK, USE_CASE_LOGGER],
