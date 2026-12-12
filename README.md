@@ -112,7 +112,7 @@ Clean Architecture (Martin, 2017) inside NestJS, organized by module first and b
 
 ### Clean Architecture layers
 
-The four concentric layers with the real classes of each module in its sector, the ports on the border between the use cases and the adapters, the adapters that realize them, the aspects and the tests as the outer ring. Every dependency points to the center.
+The four concentric layers with the real classes of each module in its sector, the ports on the border between the use cases and the adapters, the adapters that realize them, the aspects and the tests as the outer ring. Every box has a line (realization, composition, association, the technology it uses, the module that wires it) and every dependency points to the center.
 
 [![Clean Architecture layers](docs/diagrams/clean-architecture.png)](docs/diagrams/clean-architecture.png)
 

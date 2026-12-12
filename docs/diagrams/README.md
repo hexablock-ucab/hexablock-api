@@ -4,7 +4,7 @@ Mandatory diagrams (assignment §4, requirement C-11). Each one is kept as an **
 
 | Diagram | Must show | Source | Export | Status |
 |---|---|---|---|---|
-| Class diagram | The main classes (entities, use cases, repositories, services, presenters); generic types in UML template notation and how each variant instantiates them; inheritance, implementation, association, aggregation and composition; the Clean layer of each class (color or stereotype); the design patterns. No low-level UI widgets. | [`class-model.json`](class-model.json) → [`class-diagram.drawio`](class-diagram.drawio) | [`class-diagram.png`](class-diagram.png), [`class-diagram.svg`](class-diagram.svg), [explorer](class-explorer.html) | Available, generated |
+| Class diagram | The main classes (entities, use cases, repositories, services, presenters); generic types in UML template notation and how each variant instantiates them; inheritance, implementation, association, aggregation and composition; the Clean layer of each class (color or stereotype); the design patterns. No low-level UI widgets. | [`class-model.json`](class-model.json) → [`class-diagram.drawio`](class-diagram.drawio) | [`class-diagram.png`](class-diagram.png), [`class-diagram.svg`](class-diagram.svg) | Available, generated |
 | Clean Architecture layers | The four concentric layers with their main components, dependency arrows pointing to the center, a color legend, and the ports and adapters between layers. | [`class-model.json`](class-model.json) → [`clean-architecture.drawio`](clean-architecture.drawio) | [`clean-architecture.png`](clean-architecture.png), [`clean-architecture.svg`](clean-architecture.svg) | Available, generated |
 | Entity-relationship (supporting, not required by C-11) | The PostgreSQL tables with columns, types, primary, foreign and unique keys, the module that owns each table and the cardinality of each relationship, as fixed in `docs/domain-model.md` §4 (D4). | [`er-diagram.puml`](er-diagram.puml) | [`er-diagram.png`](er-diagram.png) | Available |
 
@@ -35,13 +35,13 @@ The Clean layers diagram keeps the four rings the assignment requires (§3.4); t
 - **Generics:** a generic class shows the names of its type parameters in the dashed box that crosses its top-right corner (the bounds are in `docs/domain-model.md`). Every use with concrete arguments is a `«bind»`: a dashed line with an open arrowhead to the template (UML 2.5, 9.3.4), labelled at its start `«bind» <TInput = SyncProgressInput, TOutput = GameProgressOutput>`, with `=`. Each input port `I<Name>UseCase` binds `IUseCase`, and its use case only realizes the port; `PaginatedResponse<T>` gets one `«bind»` per concrete use. A binding is never drawn as a realization.
 - **Errors:** no line goes to an error class; an operation that raises one shows it as `{exception ValidationError}` after its return type (Larman 7.6). The error classes are drawn once, with their generalization.
 - **Relations:** generalization (solid line, hollow triangle), realization of an interface (dashed line, hollow triangle), association (solid line, open arrowhead, with the role name and multiplicity at the target), aggregation and composition (hollow or filled diamond on the whole side only, no arrowhead, and only the multiplicity at the part). Do not draw `«use»` dependency arrows. Every line meets its box at a right angle.
-- **Completeness:** every class and interface of `src/` appears in one class diagram, the Nest modules excepted: they are the composition root, framework wiring with no behaviour of their own. A note in the frameworks band names them and says where the aspects are applied (`decorateUseCase()`: Logging → Resilient → Authorizing → use case), and the layers diagram draws them as chips. The README embeds that single diagram; the explorer filters it by module, layer or pattern.
+- **Completeness:** every class and interface of `src/` appears in one class diagram, the Nest modules excepted: they are the composition root, framework wiring with no behaviour of their own. A note in the frameworks band names them and says where the aspects are applied (`decorateUseCase()`: Logging → Resilient → Authorizing → use case), and the layers diagram draws them as chips. The README embeds that single diagram.
 - **Layout:** one band per layer; inside it `src/shared` comes first and the modules follow, packed into rows so the whole diagram stays close to square and readable at README size. A module that another module of the same layer uses sits in an earlier row, so every line still points up.
 
 ## How the diagrams are made
 
 - **One source:** [`class-model.json`](class-model.json) lists every class, interface and enumeration of `src/` (`classes`), every data-only interface and type alias (`records`, used as types in the signatures and not drawn as boxes), the classes left out with their reason (`exclusions`: the Nest modules, drawn in the layers diagram as the composition root) and the rules the code breaks today (`knownContradictions`).
-- **One engine:** `node tool/class-model/generate.mjs` lays out the class diagram with ELK Layered and orthogonal routing (one band per layer, one container per module) and draws the class diagram, the layers diagram and the explorer from the same model. It writes the SVG, a high-resolution PNG and an editable draw.io file of each diagram. The renderer is the one of hexablock-app PR #31.
+- **One engine:** `node tool/class-model/generate.mjs` lays out the class diagram with ELK Layered and orthogonal routing (one band per layer, one container per module) and draws the class diagram and the layers diagram from the same model. It writes the SVG, a high-resolution PNG and an editable draw.io file of each diagram. The renderer is the one of hexablock-app PR #31.
 - **Checked by programs, not by eye** (CI and the `pre-push` hook):
   - `generate.mjs --check` fails when a generated file is out of date, or when the drawing or the model breaks a rule. Each kind of defect has its check:
 
@@ -55,7 +55,8 @@ The Clean layers diagram keeps the four rings the assignment requires (§3.4); t
     | A line crosses the title of a band or of a module's container | `linesThroughTitles` |
     | A label touches a box, a note, a line end or another label, or floats away from its line | `labelCollisions` (a label that hides a line under its opaque ground, when no free place exists beside its own line, is a warning) |
     | A role or «bind» label lies far from the end it names | `labelsFarFromEnd` |
-    | Two boxes of the layers diagram overlap; a box leaves its ring; an arrow crosses a box; the outer ring crosses a sector title | `overlappingChips`, `chipsOutsideRing`, `linesThroughChips`, `titlesOnRing` |
+    | Two boxes of the layers diagram overlap; a box leaves its ring; an arrow crosses a box; the outer ring crosses a sector title | `overlappingChips`, `chipsOutsideRing`, `linesThroughChips` (every bend of a route), `titlesOnRing` |
+    | A box of the layers diagram has no line | `floatingChips` |
     | A public attribute (static ones included), `{readOnly}`, `?` or `[0..1]`, an interface with attributes | `rules.mjs`: `public-attribute`, `attribute-notation`, `interface-attribute` |
     | TypeScript syntax in a drawn type (`readonly`, `Readonly<…>`, `| null`, `| undefined`, `=>`, `{…}`) | `rules.mjs`: `typescript-syntax` |
     | A binding drawn as a realization; a generic used with concrete arguments without its `«bind»` | `rules.mjs`: `bind-as-realization`, `generic-without-bind` |
@@ -64,5 +65,16 @@ The Clean layers diagram keeps the four rings the assignment requires (§3.4); t
 
   - `check-code.mjs` reads `src/` with the TypeScript compiler API and compares it with the model in both directions: classes and their module, layer and folder, type parameters and bounds, generalizations and realizations, attributes with type and visibility, constructors, public operations with parameters and return type, and the field, heritage clause or use that backs each relation. Every difference names its file and line.
 - A known contradiction is drawn as the code is, reported as a warning and listed in the pull request: the diagram never hides what the code does. Each entry names its class, rule and member, so it excuses that one violation and no other, and it becomes an error once the code no longer breaks the rule.
-- Export: the PNG of the class diagram at 1.5x and the layers diagram at 0.8x of the SVG size; the SVG keeps every detail at any zoom.
+- Export: the PNG of the class diagram at 1.15x (about 5 MB) and the layers diagram at 0.8x of the SVG size; the SVG keeps every detail at any zoom.
 - A pull request that changes a class, a layer boundary or a port updates the model and regenerates the diagrams in the same pull request.
+
+## Files in this folder
+
+| File | What it is | How it is made |
+|---|---|---|
+| `class-model.json` | The class model: source of the two generated diagrams and of the check against `src/` | By hand; `node tool/class-model/check-code.mjs` compares it with the code |
+| `class-diagram.png`, `.svg`, `.drawio` | The class diagram: the image of the README, the vector image and the editable source | `node tool/class-model/generate.mjs` |
+| `clean-architecture.png`, `.svg`, `.drawio` | The Clean Architecture layers diagram, in the same three formats | `node tool/class-model/generate.mjs` |
+| `er-diagram.puml`, `.png` | The entity-relationship diagram (supporting) | PlantUML, from the `.puml` |
+
+Regenerate the diagrams with `npm run diagrams` and check them with `npm run check:class-model`.
