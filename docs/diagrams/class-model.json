@@ -1355,15 +1355,6 @@
           "kind": "query"
         },
         {
-          "name": "canChangeLevels",
-          "parameters": [],
-          "returns": "boolean",
-          "visibility": "public",
-          "static": false,
-          "abstract": false,
-          "kind": "query"
-        },
-        {
           "name": "isAdmin",
           "parameters": [],
           "returns": "boolean",
@@ -1405,7 +1396,7 @@
         "ADR-0006"
       ],
       "invariant": null,
-      "summary": "PLAYER or ADMIN. canChangeLevels() is true only for ADMIN; the authorization aspect (C-08) asks it.",
+      "summary": "PLAYER or ADMIN. Which roles may run a use case is the list of its authorization aspect (ADR-0006), not a question to the role.",
       "file": "src/modules/accounts/domain/role.ts"
     },
     {
@@ -3998,6 +3989,12 @@
           "static": false
         },
         {
+          "name": "uniquePayloadKeyValue",
+          "type": "string",
+          "visibility": "private",
+          "static": false
+        },
+        {
           "name": "updatedAtValue",
           "type": "Timestamp",
           "visibility": "private",
@@ -4095,6 +4092,15 @@
           "name": "document",
           "parameters": [],
           "returns": "LevelDocument",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "uniquePayloadKey",
+          "parameters": [],
+          "returns": "string",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -4306,7 +4312,7 @@
           "parameters": [
             {
               "name": "raw",
-              "type": "unknown"
+              "type": "LevelDocumentObject"
             }
           ],
           "returns": "LevelDocument",
@@ -4323,7 +4329,7 @@
           "parameters": [
             {
               "name": "raw",
-              "type": "unknown"
+              "type": "LevelDocumentObject"
             }
           ],
           "returns": "LevelDocument",
@@ -5366,7 +5372,7 @@
           "parameters": [
             {
               "name": "body",
-              "type": "unknown"
+              "type": "LevelDocumentObject"
             },
             {
               "name": "request",
@@ -5388,7 +5394,7 @@
             },
             {
               "name": "body",
-              "type": "unknown"
+              "type": "LevelDocumentObject"
             },
             {
               "name": "request",
@@ -5440,6 +5446,16 @@
           "multiplicity": "1",
           "role": "updateLevelUseCase",
           "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "LevelDocumentSchemaPipe",
+          "targetType": "LevelDocumentSchemaPipe",
+          "label": null,
+          "multiplicity": "1",
+          "role": null,
+          "bindings": null,
+          "backedBy": "use"
         }
       ],
       "patterns": [],
@@ -5447,6 +5463,138 @@
       "invariant": null,
       "summary": "GET /levels, POST /levels and PUT /levels/:levelId: parses the request and calls the use cases.",
       "file": "src/modules/levels/interface-adapters/controllers/levels.controller.ts"
+    },
+    {
+      "kind": "class",
+      "typeParameters": [],
+      "literals": [],
+      "patterns": [],
+      "traces": [],
+      "invariant": null,
+      "port": null,
+      "name": "LevelDocumentSchema",
+      "stereotypes": [
+        "Adapter"
+      ],
+      "layer": "adapters",
+      "package": "levels",
+      "folder": "interface-adapters/validation",
+      "scope": "levels",
+      "attributes": [
+        {
+          "name": "validateSchema",
+          "type": "ValidateFunction",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "LevelDocumentSchema",
+          "parameters": [
+            {
+              "name": "schemaFile",
+              "type": "string"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "validate",
+          "parameters": [
+            {
+              "name": "body",
+              "type": "unknown"
+            }
+          ],
+          "returns": "LevelDocumentObject",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query",
+          "exceptions": [
+            "LevelValidationError"
+          ]
+        },
+        {
+          "name": "violationsOf",
+          "parameters": [
+            {
+              "name": "body",
+              "type": "unknown"
+            }
+          ],
+          "returns": "DomainErrorDetail[]",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "relations": [],
+      "summary": "Checks the shape of a level document against docs/schemas/level.schema.json, the one place that describes the format (FR-23), and lists every violation with its field.",
+      "file": "src/modules/levels/interface-adapters/validation/level-document-schema.ts"
+    },
+    {
+      "kind": "class",
+      "typeParameters": [],
+      "literals": [],
+      "patterns": [],
+      "traces": [],
+      "invariant": null,
+      "port": null,
+      "name": "LevelDocumentSchemaPipe",
+      "stereotypes": [
+        "Adapter"
+      ],
+      "layer": "adapters",
+      "package": "levels",
+      "folder": "interface-adapters/validation",
+      "scope": "levels",
+      "attributes": [
+        {
+          "name": "schema",
+          "type": "LevelDocumentSchema",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "transform",
+          "parameters": [
+            {
+              "name": "body",
+              "type": "unknown"
+            }
+          ],
+          "returns": "LevelDocumentObject",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query",
+          "exceptions": [
+            "LevelValidationError"
+          ]
+        }
+      ],
+      "relations": [
+        {
+          "type": "association",
+          "target": "LevelDocumentSchema",
+          "targetType": "LevelDocumentSchema",
+          "label": null,
+          "multiplicity": "1",
+          "role": "schema",
+          "bindings": null
+        }
+      ],
+      "summary": "Nest pipe of POST /levels and PUT /levels/:levelId: rejects a body that does not follow the level schema before the use case runs.",
+      "file": "src/modules/levels/interface-adapters/validation/level-document-schema.pipe.ts"
     },
     {
       "name": "LevelPersistenceMapper",
@@ -5711,7 +5859,10 @@
           "visibility": "public",
           "static": false,
           "abstract": false,
-          "kind": "command"
+          "kind": "command",
+          "exceptions": [
+            "LevelValidationError"
+          ]
         },
         {
           "name": "update",
@@ -5728,7 +5879,8 @@
           "kind": "command",
           "exceptions": [
             "LevelNotFoundError",
-            "LevelVersionNotGreaterError"
+            "LevelVersionNotGreaterError",
+            "LevelValidationError"
           ]
         }
       ],

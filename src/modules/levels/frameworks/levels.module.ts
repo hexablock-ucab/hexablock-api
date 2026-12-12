@@ -4,7 +4,10 @@ import { Clock } from '../../../shared/application/ports/clock';
 import { UseCaseLogger } from '../../../shared/application/ports/use-case-logger';
 import { PrismaService } from '../../../shared/frameworks/database/prisma.service';
 import { SharedModule } from '../../../shared/frameworks/shared.module';
-import { PrismaErrorPolicy } from '../../../shared/interface-adapters/database/prisma-error-policy';
+import {
+  isTransientDatabaseError,
+  translateDatabaseError,
+} from '../../../shared/interface-adapters/database/prisma-error-policy';
 import { CLOCK, USE_CASE_LOGGER } from '../../../shared/interface-adapters/tokens';
 import { AccountsModule } from '../../accounts/frameworks';
 import {
@@ -72,8 +75,8 @@ import {
           clock,
           resilience: {
             maxAttempts: 2,
-            isRetryable: PrismaErrorPolicy.isTransient,
-            translateError: PrismaErrorPolicy.translate,
+            isRetryable: isTransientDatabaseError,
+            translateError: translateDatabaseError,
           },
           extractMetadata: (input) => ({
             gameId: input.gameId,
@@ -100,7 +103,7 @@ import {
             authorization: { allowedRoles: ['ADMIN'] },
             resilience: {
               maxAttempts: 1,
-              translateError: PrismaErrorPolicy.translate,
+              translateError: translateDatabaseError,
             },
             extractMetadata: (input) => ({
               // Logging runs before authorization, so the actor may still be missing.
@@ -132,7 +135,7 @@ import {
           authorization: { allowedRoles: ['ADMIN'] },
           resilience: {
             maxAttempts: 1,
-            translateError: PrismaErrorPolicy.translate,
+            translateError: translateDatabaseError,
           },
           extractMetadata: (input) => ({
             levelId: input.levelId,
@@ -156,8 +159,8 @@ import {
           clock,
           resilience: {
             maxAttempts: 2,
-            isRetryable: PrismaErrorPolicy.isTransient,
-            translateError: PrismaErrorPolicy.translate,
+            isRetryable: isTransientDatabaseError,
+            translateError: translateDatabaseError,
           },
           extractMetadata: (input) => ({
             gameId: input.gameId.value,
@@ -179,8 +182,8 @@ import {
           clock,
           resilience: {
             maxAttempts: 2,
-            isRetryable: PrismaErrorPolicy.isTransient,
-            translateError: PrismaErrorPolicy.translate,
+            isRetryable: isTransientDatabaseError,
+            translateError: translateDatabaseError,
           },
           extractMetadata: (input) => ({
             gameId: input.gameId.value,
@@ -201,8 +204,8 @@ import {
           clock,
           resilience: {
             maxAttempts: 2,
-            isRetryable: PrismaErrorPolicy.isTransient,
-            translateError: PrismaErrorPolicy.translate,
+            isRetryable: isTransientDatabaseError,
+            translateError: translateDatabaseError,
           },
         }),
       inject: [LEVEL_REPOSITORY, CLOCK, USE_CASE_LOGGER],

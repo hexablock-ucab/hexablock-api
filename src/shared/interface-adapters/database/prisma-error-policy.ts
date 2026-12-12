@@ -12,21 +12,19 @@ const TRANSIENT_PRISMA_CODES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * What the use-case aspects need to know about a database failure (resilience, C-08): which
- * ones are worth a retry, and which domain error the client receives. One policy for every module.
+ * The error policy of the database for every module (resilience aspect, C-08): which failures
+ * deserve a retry, and which domain error the client receives.
  */
-export class PrismaErrorPolicy {
-  public static isTransient(this: void, error: unknown): boolean {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      TRANSIENT_PRISMA_CODES.has(error.code)
-    ) {
-      return true;
-    }
-    return error instanceof Prisma.PrismaClientInitializationError;
+export function isTransientDatabaseError(error: unknown): boolean {
+  if (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    TRANSIENT_PRISMA_CODES.has(error.code)
+  ) {
+    return true;
   }
+  return error instanceof Prisma.PrismaClientInitializationError;
+}
 
-  public static translate(this: void, error: unknown): DomainError | null {
-    return PrismaErrorPolicy.isTransient(error) ? new ServiceUnavailableError() : null;
-  }
+export function translateDatabaseError(error: unknown): DomainError | null {
+  return isTransientDatabaseError(error) ? new ServiceUnavailableError() : null;
 }

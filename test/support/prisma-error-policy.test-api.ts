@@ -1,6 +1,9 @@
 import { Prisma } from '@prisma/client';
 import { DomainError } from '../../src/shared/domain';
-import { PrismaErrorPolicy } from '../../src/shared/interface-adapters/database/prisma-error-policy';
+import {
+  isTransientDatabaseError,
+  translateDatabaseError,
+} from '../../src/shared/interface-adapters/database/prisma-error-policy';
 
 export class PrismaErrorPolicyTestApi {
   private failure: unknown;
@@ -30,8 +33,8 @@ export class PrismaErrorPolicyTestApi {
   }
 
   public whenClassifying(): void {
-    this.transient = PrismaErrorPolicy.isTransient(this.failure);
-    this.translated = PrismaErrorPolicy.translate(this.failure);
+    this.transient = isTransientDatabaseError(this.failure);
+    this.translated = translateDatabaseError(this.failure);
   }
 
   public thenItIsTransientAndBecomesServiceUnavailable(): void {
