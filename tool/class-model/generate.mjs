@@ -30,7 +30,7 @@ const require = createRequire(import.meta.url);
 
 /** The two diagrams: base path, title and the zoom of their PNG (1 = one SVG unit per pixel). */
 export const DIAGRAMS = {
-  class: { base: 'docs/diagrams/class-diagram', title: 'HexaBlock API — class diagram (UML 2.5)', png: 1.5 },
+  class: { base: 'docs/diagrams/class-diagram', title: 'HexaBlock API — class diagram (UML 2.5)', png: 1.15 },
   layers: { base: 'docs/diagrams/clean-architecture', title: 'HexaBlock API — Clean Architecture layers', png: 0.8 },
 };
 

@@ -609,6 +609,24 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `npm run lint -- --max-warnings=0`, `npm run format:check`, `npm run build`, `npm test` (31 suites, 300 tests), `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/class-model/generate.mjs --check`, `node tool/class-model/check-code.mjs`; both changed images opened and looked at by zones.
 - **Lessons:** A passing model check does not cover the text of the records or the images: compare the records with the code, and look at the figures.
 
+### 2026-12-11 — Class explorer removed and every box of the layers diagram connected
+
+- **Author:** Eduard (prompt, relayed by the Claude Code session he was working with)
+- **Tool / model:** Claude Code (desktop app), model Claude Sonnet 5.5 (`claude-sonnet-5-5`), in a side session.
+- **Task:** Keep only what the assignment requires of the diagrams (§4: one image and one editable source each): remove the interactive explorer, give the layers diagram a line for every box, and check the class diagram image at README size.
+- **Prompt (verbatim in substance; the session received it in Spanish and the English below is its translation):**
+  > 1. Remove the interactive explorer: `docs/diagrams/class-explorer.html`, `tool/class-model/explorer-template.html`, the generator code that produces it, its tests, and every mention in README.md, docs/diagrams/README.md, AGENTS.md, package.json, hooks and CI. `class-model.json` stays. In `docs/diagrams/` only class-diagram (.png, .svg, .drawio), clean-architecture (.png, .svg, .drawio), class-model.json, er-diagram (.png, .puml) and the README must remain.
+  > 2. Layers diagram with nothing floating. Open `clean-architecture.png` by zones and list what floats without a relation: the technology chips (Prisma, PostgreSQL, Render, Argon2, JWT…) and the domain entities or value objects without any line. Fix it in the generator, not by hand: each technology chip joined by a line to the adapter that uses it, each adapter or controller to its port, each use case to the ports it implements or consumes, and in the domain the real relations between aggregates and value objects (arrows point to the center). If an element cannot be related to anything, decide whether it should appear. Do not weaken the generator's checks (`layers-overlap`, etc.); add one that fails when a node has no line, with its test.
+  > 3. Readability of the class diagram in the README. Do NOT create new views or more files. Check that the README embeds the whole PNG and links to the whole file; if the PNG weighs more than about 5 MB, reduce the weight without losing legibility, checking by zones. Check again that there are no anemic classes, no interfaces with attributes, no `{readOnly}`, no `[0..1]`, no attributes that are not private.
+  > 4. Update docs/diagrams/README.md and the README so they list exactly the files that remain and how to regenerate them. Record the work in AI_USAGE.md.
+- **Result:** `class-explorer.html`, its template and its generator code are gone (ELK stays: the layout uses it). The layers diagram draws every relation of the model between two drawn classes as a line routed around the other boxes (realization, generalization, composition with the diamond on the whole, association), each technology linked to its user, each Nest module to what it wires, and a new check `floatingChips` (`[layers-floating-box]`) with tests; `linesThroughChips` now checks every bend of a route. The kinds of tests moved from six floating chips to the legend. The class diagram PNG is rendered at 1.15x (5.0 MB instead of 6.8 MB).
+- **Team modifications:** Pending review in the pull request.
+- **Errors and corrections:**
+  - The first version drew every association: a hairball. Associations to plain classes (attributes, already in the class diagram) are now drawn only where a box would otherwise have no line, and the boxes are ordered by the angle of the boxes they join.
+  - Sorting the boxes by angle broke the row packing in the progress sector; fixed by measuring the depth of a row over ten boxes, not six.
+- **Verification:** `node tool/class-model/generate.mjs --check`, `node tool/class-model/check-code.mjs`, `node --test "tool/class-model/*.test.mjs"`, lint, format, build, tests; both PNG files opened by zones. The class model has 124 classes with no anemic class, no interface with attributes and no attribute that is not private; the SVG has no `{readOnly}`, `[0..1]` or non-private attribute.
+- **Lessons:** A check that no box floats is cheaper than looking for floating boxes; and a figure with 150 straight lines needs a router and a layout that puts related boxes close.
+
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** TODO (closed jointly by all three team members at the end of the project).

@@ -55,7 +55,8 @@ The Clean layers diagram keeps the four rings the assignment requires (§3.4); t
     | A line crosses the title of a band or of a module's container | `linesThroughTitles` |
     | A label touches a box, a note, a line end or another label, or floats away from its line | `labelCollisions` (a label that hides a line under its opaque ground, when no free place exists beside its own line, is a warning) |
     | A role or «bind» label lies far from the end it names | `labelsFarFromEnd` |
-    | Two boxes of the layers diagram overlap; a box leaves its ring; an arrow crosses a box; the outer ring crosses a sector title | `overlappingChips`, `chipsOutsideRing`, `linesThroughChips`, `titlesOnRing` |
+    | Two boxes of the layers diagram overlap; a box leaves its ring; an arrow crosses a box; the outer ring crosses a sector title | `overlappingChips`, `chipsOutsideRing`, `linesThroughChips` (every bend of a route), `titlesOnRing` |
+    | A box of the layers diagram has no line | `floatingChips` |
     | A public attribute (static ones included), `{readOnly}`, `?` or `[0..1]`, an interface with attributes | `rules.mjs`: `public-attribute`, `attribute-notation`, `interface-attribute` |
     | TypeScript syntax in a drawn type (`readonly`, `Readonly<…>`, `| null`, `| undefined`, `=>`, `{…}`) | `rules.mjs`: `typescript-syntax` |
     | A binding drawn as a realization; a generic used with concrete arguments without its `«bind»` | `rules.mjs`: `bind-as-realization`, `generic-without-bind` |
@@ -64,5 +65,16 @@ The Clean layers diagram keeps the four rings the assignment requires (§3.4); t
 
   - `check-code.mjs` reads `src/` with the TypeScript compiler API and compares it with the model in both directions: classes and their module, layer and folder, type parameters and bounds, generalizations and realizations, attributes with type and visibility, constructors, public operations with parameters and return type, and the field, heritage clause or use that backs each relation. Every difference names its file and line.
 - A known contradiction is drawn as the code is, reported as a warning and listed in the pull request: the diagram never hides what the code does. Each entry names its class, rule and member, so it excuses that one violation and no other, and it becomes an error once the code no longer breaks the rule.
-- Export: the PNG of the class diagram at 1.5x and the layers diagram at 0.8x of the SVG size; the SVG keeps every detail at any zoom.
+- Export: the PNG of the class diagram at 1.15x (about 5 MB) and the layers diagram at 0.8x of the SVG size; the SVG keeps every detail at any zoom.
 - A pull request that changes a class, a layer boundary or a port updates the model and regenerates the diagrams in the same pull request.
+
+## Files in this folder
+
+| File | What it is | How it is made |
+|---|---|---|
+| `class-model.json` | The class model: source of the two generated diagrams and of the check against `src/` | By hand; `node tool/class-model/check-code.mjs` compares it with the code |
+| `class-diagram.png`, `.svg`, `.drawio` | The class diagram: the image of the README, the vector image and the editable source | `node tool/class-model/generate.mjs` |
+| `clean-architecture.png`, `.svg`, `.drawio` | The Clean Architecture layers diagram, in the same three formats | `node tool/class-model/generate.mjs` |
+| `er-diagram.puml`, `.png` | The entity-relationship diagram (supporting) | PlantUML, from the `.puml` |
+
+Regenerate the diagrams with `npm run diagrams` and check them with `npm run check:class-model`.
