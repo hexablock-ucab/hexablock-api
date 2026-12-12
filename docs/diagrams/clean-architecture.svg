@@ -223,58 +223,57 @@
 <rect x="3384.06" y="3790.13" width="138" height="54" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
 <text x="3453.06" y="3808.13" font-size="14" text-anchor="middle" fill="#5C4500">«interface»</text>
 <text x="3453.06" y="3832.13" font-size="17" font-weight="bold" text-anchor="middle" fill="#5C4500">GridTopology</text>
-<rect x="4351.7" y="4724.51" width="215" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
-<text x="4459.2" y="4747.63" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► GameCatalogReader</text>
-<rect x="4110" y="4854.11" width="221" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
-<text x="4220.5" y="4877.23" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ ICreateLevelUseCase</text>
-<rect x="3859.69" y="4942.54" width="208" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
-<text x="3963.69" y="4965.66" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ IFindGameUseCase</text>
-<rect x="3548.31" y="4987.37" width="295" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
-<text x="3695.81" y="5010.49" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ IFindLevelIdsOfGameUseCase</text>
-<rect x="3320.19" y="4987.37" width="208" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
-<text x="3424.19" y="5010.49" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ IListLevelsUseCase</text>
-<rect x="3043.31" y="4942.54" width="226" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
-<text x="3156.31" y="4965.66" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ IUpdateLevelUseCase</text>
-<rect x="2755" y="4854.11" width="289" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
-<text x="2899.5" y="4877.23" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ IFindGamesOfLevelsUseCase</text>
-<rect x="2570.8" y="4724.51" width="180" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
-<text x="2660.8" y="4747.63" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► LevelRepository</text>
-<rect x="4039.4" y="4643.15" width="195" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
-<text x="4136.9" y="4661.15" font-size="14" text-anchor="middle" fill="#3E2370">«UseCase»</text>
-<text x="4136.9" y="4685.15" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">CreateLevelUseCase</text>
-<rect x="3860.53" y="4710.59" width="181" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
-<text x="3951.03" y="4728.59" font-size="14" text-anchor="middle" fill="#3E2370">«UseCase»</text>
-<text x="3951.03" y="4752.59" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">FindGameUseCase</text>
-<rect x="3582.12" y="4756.81" width="268" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
-<text x="3716.12" y="4774.81" font-size="14" text-anchor="middle" fill="#3E2370">«UseCase»</text>
-<text x="3716.12" y="4798.81" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">FindLevelIdsOfGameUseCase</text>
-<rect x="3301.26" y="4759.7" width="263" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
-<text x="3432.76" y="4777.7" font-size="14" text-anchor="middle" fill="#3E2370">«UseCase»</text>
-<text x="3432.76" y="4801.7" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">FindGamesOfLevelsUseCase</text>
-<rect x="3102.25" y="4717.17" width="181" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
-<text x="3192.75" y="4735.17" font-size="14" text-anchor="middle" fill="#3E2370">«UseCase»</text>
-<text x="3192.75" y="4759.17" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">ListLevelsUseCase</text>
-<rect x="2893.86" y="4647.66" width="199" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
-<text x="2993.36" y="4665.66" font-size="14" text-anchor="middle" fill="#3E2370">«UseCase»</text>
-<text x="2993.36" y="4689.66" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">UpdateLevelUseCase</text>
-<rect x="4731.81" y="5316.09" width="250" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
-<text x="4856.81" y="5334.09" font-size="14" text-anchor="middle" fill="#163D6B">«Adapter»</text>
-<text x="4856.81" y="5358.09" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">PrismaGameCatalogReader</text>
-<rect x="2156.56" y="5316.67" width="215" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
-<text x="2264.06" y="5334.67" font-size="14" text-anchor="middle" fill="#163D6B">«Adapter»</text>
-<text x="2264.06" y="5358.67" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">PrismaLevelRepository</text>
-<rect x="2017.07" y="5196.67" width="161" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
-<text x="2097.57" y="5214.67" font-size="14" text-anchor="middle" fill="#163D6B">«Controller»</text>
-<text x="2097.57" y="5238.67" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">LevelsController</text>
-<rect x="4831.4" y="4959" width="218" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
-<text x="4940.4" y="4977" font-size="14" text-anchor="middle" fill="#163D6B">«Adapter»</text>
-<text x="4940.4" y="5001" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">LevelDocumentSchema</text>
-<rect x="4477.08" y="5194.18" width="254" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
-<text x="4604.08" y="5212.18" font-size="14" text-anchor="middle" fill="#163D6B">«Adapter»</text>
-<text x="4604.08" y="5236.18" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">LevelDocumentSchemaPipe</text>
-<rect x="4264.11" y="5304.96" width="226" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
-<text x="4377.11" y="5322.96" font-size="14" text-anchor="middle" fill="#163D6B">«Mapper»</text>
-<text x="4377.11" y="5346.96" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">LevelPersistenceMapper</text>
+<rect x="4364.3" y="4716.17" width="215" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="4471.8" y="4739.29" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► GameCatalogReader</text>
+<rect x="4140.73" y="4835.29" width="242" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="4261.73" y="4858.41" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► LevelDocumentChecker</text>
+<rect x="3925.95" y="4922.27" width="221" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="4036.45" y="4945.39" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ ICreateLevelUseCase</text>
+<rect x="3696.83" y="4975.22" width="208" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="3800.83" y="4998.34" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ IFindGameUseCase</text>
+<rect x="3456" y="4993" width="208" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="3560" y="5016.12" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ IListLevelsUseCase</text>
+<rect x="3206.17" y="4975.22" width="226" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="3319.17" y="4998.34" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ IUpdateLevelUseCase</text>
+<rect x="2939.05" y="4922.27" width="289" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="3083.55" y="4945.39" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ IFindGamesOfLevelsUseCase</text>
+<rect x="2768.27" y="4835.29" width="180" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="2858.27" y="4858.41" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► LevelRepository</text>
+<rect x="2500.7" y="4716.17" width="295" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="2648.2" y="4739.29" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ IFindLevelIdsOfGameUseCase</text>
+<rect x="4039.17" y="4618.74" width="195" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="4136.67" y="4636.74" font-size="14" text-anchor="middle" fill="#3E2370">«UseCase»</text>
+<text x="4136.67" y="4660.74" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">CreateLevelUseCase</text>
+<rect x="3860.59" y="4687.29" width="181" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="3951.09" y="4705.29" font-size="14" text-anchor="middle" fill="#3E2370">«UseCase»</text>
+<text x="3951.09" y="4729.29" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">FindGameUseCase</text>
+<rect x="3582.06" y="4734.29" width="268" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="3716.06" y="4752.29" font-size="14" text-anchor="middle" fill="#3E2370">«UseCase»</text>
+<text x="3716.06" y="4776.29" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">FindLevelIdsOfGameUseCase</text>
+<rect x="3300.96" y="4737.2" width="263" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="3432.46" y="4755.2" font-size="14" text-anchor="middle" fill="#3E2370">«UseCase»</text>
+<text x="3432.46" y="4779.2" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">FindGamesOfLevelsUseCase</text>
+<rect x="3102.27" y="4694" width="181" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="3192.77" y="4712" font-size="14" text-anchor="middle" fill="#3E2370">«UseCase»</text>
+<text x="3192.77" y="4736" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">ListLevelsUseCase</text>
+<rect x="2894.27" y="4623.41" width="199" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="2993.77" y="4641.41" font-size="14" text-anchor="middle" fill="#3E2370">«UseCase»</text>
+<text x="2993.77" y="4665.41" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">UpdateLevelUseCase</text>
+<rect x="4750.76" y="5305.21" width="250" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="4875.76" y="5323.21" font-size="14" text-anchor="middle" fill="#163D6B">«Adapter»</text>
+<text x="4875.76" y="5347.21" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">PrismaGameCatalogReader</text>
+<rect x="4463.02" y="5477.79" width="218" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="4572.02" y="5495.79" font-size="14" text-anchor="middle" fill="#163D6B">«Adapter»</text>
+<text x="4572.02" y="5519.79" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">LevelDocumentSchema</text>
+<rect x="2440.77" y="5477.92" width="215" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="2548.27" y="5495.92" font-size="14" text-anchor="middle" fill="#163D6B">«Adapter»</text>
+<text x="2548.27" y="5519.92" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">PrismaLevelRepository</text>
+<rect x="2281.08" y="5379" width="161" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="2361.58" y="5397" font-size="14" text-anchor="middle" fill="#163D6B">«Controller»</text>
+<text x="2361.58" y="5421" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">LevelsController</text>
+<rect x="2071.47" y="5263.79" width="226" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="2184.47" y="5281.79" font-size="14" text-anchor="middle" fill="#163D6B">«Mapper»</text>
+<text x="2184.47" y="5305.79" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">LevelPersistenceMapper</text>
 <rect x="3485.5" y="6131.23" width="149" height="54" rx="6" fill="#FFFFFF" stroke="#1F4F8F" stroke-width="1.2"/>
 <text x="3560" y="6149.23" font-size="14" text-anchor="middle" fill="#102F57">«CompositionRoot»</text>
 <text x="3560" y="6173.23" font-size="17" font-weight="bold" text-anchor="middle" fill="#102F57">LevelsModule</text>
@@ -364,10 +363,12 @@
 <path d="M5078.73,4088.73 L5089.84,4102.74 L5096.61,4088.24 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
 <path d="M5440.37,4620.51 L4949.13,4298.8" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
 <path d="M4949.13,4298.8 L4958.13,4314.25 L4966.89,4300.87 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
-<path d="M4838.97,5316.09 L4470.44,4758.51" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
-<path d="M4470.44,4758.51 L4472.59,4776.27 L4485.93,4767.45 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
-<path d="M2281.85,5316.67 L2649.6,4758.51" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
-<path d="M2649.6,4758.51 L2634.12,4767.47 L2647.48,4776.27 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
+<path d="M4857.55,5305.21 L4483.26,4750.17" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
+<path d="M4483.26,4750.17 L4485.57,4767.91 L4498.84,4758.96 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
+<path d="M4559.18,5477.79 L4269.81,4869.29" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
+<path d="M4269.81,4869.29 L4269.46,4887.17 L4283.91,4880.3 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
+<path d="M2561.09,5477.92 L2850.2,4869.29" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
+<path d="M2850.2,4869.29 L2836.1,4880.31 L2850.56,4887.17 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
 <path d="M1622.18,2102.64 L2162.34,2453.8" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
 <path d="M2162.34,2453.8 L2153.29,2438.37 L2144.57,2451.79 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
 <path d="M1302.4,4848.52 L2162.49,4286.2" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>

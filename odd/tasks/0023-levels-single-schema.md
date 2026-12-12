@@ -75,12 +75,13 @@ node tool/class-model/generate.mjs --check && node tool/class-model/check-code.m
 
 Decisions of this task (mine, to be confirmed by Eduard in the PR):
 
-- A body that breaks the schema now answers `400` before the authorization aspect runs, because the Nest pipe runs before the use case. A `PLAYER` sending a broken body gets `400`, not `403`.
-- The schema fixes `gameId` to `hexa-fit` or `hexa-sort`, so a new level-based variant needs one word in the schema as well as its validator; making `gameId` an open pattern would change a document shared with the client, so it is left for Eduard.
+- Order of the checks (decided by Eduard, 2026-12-11): authentication `401`, then authorization `403`, then the schema `400`. A PLAYER who sends a broken body gets `403` and sees no validation detail. First attempt: a Nest pipe, which runs before the authorization aspect (red tests `PLAYER` + broken body). Chosen form: the use cases call the output port `LevelDocumentChecker` (implemented by `LevelDocumentSchema`, layer 3) as their first step, so the check runs inside the flow after the aspect, the authorization stays in the aspect and nothing is evaluated twice. A role guard on the controller was rejected: it would repeat the `ADMIN` rule that the module wiring already gives the aspect. The cost is one more constructor parameter in two use cases, faked in unit tests.
+- `gameId` stays closed in `level.schema.json` (Eduard's decision, 2026-12-11): the assignment asks for one schema with a section per `gameId`, so a new level-based variant adds its branch to the schema and its validator, and nothing else. Recorded in `docs/level-format.md`.
 - `Role.canChangeLevels()` is deleted rather than used: the authorization aspect (task 4's surface) works from `allowedRoles` per use case.
 - `prisma/migrations/.../down.sql` is the documented revert; Prisma has no down migrations.
 
 ## Log
 
 - 2026-12-11 — Eduard Velasco (prompt, via the coordinating session): "Lee y ejecuta completo, en este orden, estos dos archivos: 1) prompts/2026-12-11/3-api-niveles-un-esquema-una-regla.md 2) prompts/2026-12-11/00-comun-api.md" (task 3 of the audit plan, §8).
+- 2026-12-11 — Eduard (via the coordinating session): authorization before the schema check (401, 403, 400); `gameId` stays closed in the schema; `canChangeLevels` deletion agreed; my `pglite-database.ts` fix is the one that stays. Red commit `test(levels): authorization runs before the schema check (red)` (2 of 5 failed: PLAYER + broken body answered 400), then `fix(levels): authorize before checking the schema, through an output port`.
 - 2026-12-11 — Claude Code (Sonnet 5.5): four points done in order with a red and a green commit each; pull request opened, not merged.
