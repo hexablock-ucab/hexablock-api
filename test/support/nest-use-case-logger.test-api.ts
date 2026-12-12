@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import {
   UseCaseFailureLog,
+  UseCaseStartLog,
   UseCaseSuccessLog,
 } from '../../src/shared/application/ports/use-case-logger';
 import { NestUseCaseLogger } from '../../src/shared/interface-adapters/logging/nest-use-case-logger';
@@ -28,6 +29,10 @@ export class NestUseCaseLoggerTestApi {
 
   public static create(): NestUseCaseLoggerTestApi {
     return new NestUseCaseLoggerTestApi();
+  }
+
+  public whenStartIsLogged(entry: UseCaseStartLog): void {
+    this.adapter.logStart(entry);
   }
 
   public whenSuccessIsLogged(entry: UseCaseSuccessLog): void {

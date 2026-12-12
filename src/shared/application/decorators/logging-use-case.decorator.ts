@@ -36,6 +36,11 @@ export class LoggingUseCaseDecorator<TInput, TOutput> implements IUseCase<TInput
     const rawMetadata = this.extractMetadata ? this.extractMetadata(input) : input;
     const metadata = redactRecordForLog(rawMetadata);
 
+    this.logger.logStart({
+      useCase: this.useCaseName,
+      ...(metadata !== undefined ? { metadata } : {}),
+    });
+
     try {
       const result = await this.inner.execute(input);
       const durationMs = Math.max(0, this.clock.now().getTime() - startedAtMs);

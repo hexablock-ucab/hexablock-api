@@ -26,6 +26,21 @@ import { configureApp } from '../../../src/shared/frameworks/http/configure-app'
 import { CLOCK, DATABASE_HEALTH_CHECK } from '../../../src/shared/interface-adapters/tokens';
 import { PGliteTestDatabase } from '../pglite-database';
 
+function setAuthRateLimitEnvironment(
+  limits: { ipLimit: number; emailLimit: number; windowSeconds: number } | undefined,
+): () => void {
+  if (limits === undefined) {
+    return () => undefined;
+  }
+  const previous = { ...process.env };
+  process.env.AUTH_RATE_LIMIT_IP_LIMIT = String(limits.ipLimit);
+  process.env.AUTH_RATE_LIMIT_EMAIL_LIMIT = String(limits.emailLimit);
+  process.env.AUTH_RATE_LIMIT_WINDOW_SECONDS = String(limits.windowSeconds);
+  return () => {
+    process.env = previous;
+  };
+}
+
 class MutableClock implements Clock {
   private instant: Date;
 
@@ -99,7 +114,11 @@ export class AccountsEndpointTestApi {
 
   public static async start(
     database: PGliteTestDatabase,
-    options: { initialTimestamp?: string; jwtExpiresInSeconds?: number } = {},
+    options: {
+      initialTimestamp?: string;
+      jwtExpiresInSeconds?: number;
+      authRateLimit?: { ipLimit: number; emailLimit: number; windowSeconds: number };
+    } = {},
   ): Promise<AccountsEndpointTestApi> {
     const api = new AccountsEndpointTestApi(
       database,
@@ -107,6 +126,7 @@ export class AccountsEndpointTestApi {
       options.jwtExpiresInSeconds ?? 604_800,
     );
 
+    const restoreEnvironment = setAuthRateLimitEnvironment(options.authRateLimit);
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule, AccountsModule],
       controllers: [ProtectedProbeController],
@@ -122,7 +142,8 @@ export class AccountsEndpointTestApi {
       .useValue(database.prisma)
       .overrideProvider(DATABASE_HEALTH_CHECK)
       .useValue(new PrismaDatabaseHealthCheck(database.prisma))
-      .compile();
+      .compile()
+      .finally(restoreEnvironment);
 
     api.app = moduleRef.createNestApplication();
     configureApp(api.app);
@@ -177,6 +198,14 @@ export class AccountsEndpointTestApi {
     if (this.response.status === 200 && parsed.data) {
       this.lastIssuedToken = parsed.data.accessToken;
     }
+  }
+
+  public async whenRawJsonIsPosted(path: string, rawBody: string): Promise<void> {
+    const server = this.requireApp().getHttpServer() as App;
+    this.response = await request(server)
+      .post(path)
+      .set('Content-Type', 'application/json')
+      .send(rawBody);
   }
 
   public async whenProtectedRouteIsRequested(authorizationHeader?: string): Promise<void> {
@@ -295,6 +324,11 @@ export class AccountsEndpointTestApi {
     for (const field of expectedFields) {
       expect(body.error?.details.some((detail) => detail.field === field)).toBe(true);
     }
+  }
+
+  public thenErrorMessageIs(expectedMessage: string): void {
+    const body = this.response?.body as AuthResponseBody;
+    expect(body.error?.message).toBe(expectedMessage);
   }
 
   public thenRepositoryThrewDomainError(expectedCode: string): void {

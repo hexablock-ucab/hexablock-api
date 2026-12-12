@@ -244,4 +244,19 @@ describe('Accounts endpoints, PrismaUserRepository, and JwtAuthGuard (e2e + PGli
       [secondId, 'PuzzlePro'],
     ]);
   });
+
+  it('should_return_400_with_a_fixed_message_when_the_json_body_is_malformed', async () => {
+    await api.whenRawJsonIsPosted('/api/v1/auth/login', '{bad json');
+
+    api.thenErrorEnvelopeWasReturned(400, 'VALIDATION_ERROR');
+    api.thenErrorMessageIs('Malformed JSON body');
+  });
+
+  it('should_return_413_payload_too_large_when_the_body_exceeds_the_limit', async () => {
+    const oversized = JSON.stringify({ email: 'player@example.com', padding: 'x'.repeat(200_000) });
+
+    await api.whenRawJsonIsPosted('/api/v1/auth/login', oversized);
+
+    api.thenErrorEnvelopeWasReturned(413, 'PAYLOAD_TOO_LARGE');
+  });
 });

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { decorateUseCase } from '../../../shared/application/decorators/decorate-use-case';
 import { Clock } from '../../../shared/application/ports/clock';
 import { UseCaseLogger } from '../../../shared/application/ports/use-case-logger';
@@ -29,13 +30,20 @@ import {
   TOKEN_VERIFIER,
   USER_REPOSITORY,
 } from '../interface-adapters/tokens';
+import { buildAuthThrottlerOptions } from './config/auth-throttler.options';
+import { loadAuthRateLimitConfig } from './config/auth-rate-limit.config';
 import { JwtConfig, loadJwtConfig } from './config/jwt.config';
 import { Argon2PasswordHasher } from './security/argon2-password-hasher';
 import { JwtTokenIssuer } from './security/jwt-token-issuer';
 import { UuidIdGenerator } from './security/uuid-id-generator';
 
 @Module({
-  imports: [SharedModule],
+  imports: [
+    SharedModule,
+    ThrottlerModule.forRootAsync({
+      useFactory: () => buildAuthThrottlerOptions(loadAuthRateLimitConfig()),
+    }),
+  ],
   controllers: [AuthController],
   providers: [
     {

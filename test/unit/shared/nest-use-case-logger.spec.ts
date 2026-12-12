@@ -9,6 +9,19 @@ describe('NestUseCaseLogger', () => {
     }
   });
 
+  it('should_log_structured_start_entry_when_use_case_is_called', () => {
+    const api = NestUseCaseLoggerTestApi.create();
+    activeApis.push(api);
+
+    api.whenStartIsLogged({ useCase: 'SyncProgressUseCase', metadata: { gameId: 'sample-game' } });
+
+    api.thenLoggedInfoPayload({
+      event: 'use_case.started',
+      useCase: 'SyncProgressUseCase',
+      metadata: { gameId: 'sample-game' },
+    });
+  });
+
   it('should_log_structured_success_entry_when_use_case_succeeds', () => {
     const api = NestUseCaseLoggerTestApi.create();
     activeApis.push(api);

@@ -27,6 +27,7 @@ export class SignInUseCase implements ISignInUseCase {
 
     const account = await this.users.findByEmail(email);
     if (!account) {
+      await this.passwordHasher.verifyAgainstDecoy(plainPassword);
       throw new InvalidCredentialsError();
     }
 

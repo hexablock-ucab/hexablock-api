@@ -72,6 +72,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-10               | [Production deployment gated behind CI and ADR-0007 alignment](#2026-12-10--production-deployment-gated-behind-ci-and-adr-0007-alignment-oddtasks0022-deploy-after-cimd)                                                                               |
 | 2026-12-11               | [Levels: one schema, one rule (API-08, API-11, API-12, API-13)](#2026-12-11--levels-one-schema-one-rule-api-08-api-11-api-12-api-13-oddtasks0023-levels-single-schemamd)                                                                               |
 | 2026-12-11               | [README and documents completed](#2026-12-11--readme-and-documents-completed-oddtasks0026-readme-and-documentsmd)                                                                                                                                      |
+| 2026-12-11               | [Aspects and security hardening of authentication](#2026-12-11--aspects-and-security-hardening-of-authentication-oddtasks0024-aspects-and-securitymd)                                                                                                  |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
 
@@ -680,6 +681,24 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   - A path written as a label of an external link was read as a repository path by the link checker; the label was reworded.
 - **Verification:** `node tool/check-readme.mjs` and `node --test tool/test/check-readme.test.mjs`, `prettier --check`, and the repository checks listed in the task document.
 - **Lessons:** An excerpt copied by hand drifts; a check in the hook and the CI that compares it with the file keeps the README true after later changes. A claim about a checker is only true once the checker is in the repository (Eduard's review of #50).
+
+### 2026-12-11 — Aspects and security hardening of authentication ([odd/tasks/0024-aspects-and-security.md](odd/tasks/0024-aspects-and-security.md))
+
+- **Author:** Eduard Velasco
+- **Pull request:** `feat/aspects-and-security` (targets `main`)
+- **Tool / model:** Claude Code (desktop app), model Claude Sonnet 5.5, with Context7 for the `@nestjs/throttler` and OWASP documentation.
+- **Task:** Close audit findings API-09 and API-27 to API-32: the logging aspect records the input, the authentication endpoints limit attempts and sign-in takes the same time for an unknown email, the error filter returns only contract codes, the JWT secret is mandatory, and the Argon2id parameters are explicit (C-08, FR-25a, NFR-06).
+- **Prompts (verbatim in Spanish in the task prompt file; English translation here):**
+  - "Task 4 of the api: aspects and security (API-09, 27 to 32). One red commit and one green commit per point." followed by six points: `logStart` in the logging aspect; attempt limit and equal time on `/auth/*`; contract codes `413` and `429` and a fixed message for malformed JSON; mandatory `JWT_SECRET` of at least 32 bytes; explicit Argon2id parameters from OWASP; the role in the token documented in ADR-0006 or read from the repository.
+- **Result:** `UseCaseLogger.logStart` and the event `use_case.started`; a decoy-hash verification in `PasswordHasher`; `@nestjs/throttler` with one counter per IP and one per email on `/auth/*`; filter and contract with `PAYLOAD_TOO_LARGE` and `TOO_MANY_REQUESTS`; start-up failure without a 32-byte secret; Argon2id `m=19456, t=2, p=1`; ADR-0002 and ADR-0006 amended; `TRUST_PROXY_HOPS` so the limit per IP sees the client behind the host's proxy.
+- **Team modifications:** Pending review in the pull request.
+- **Errors and corrections:**
+  - A first decoy attribute typed `Promise<string> | undefined` broke the UML rule of the class model; it became a `Promise<string>` created with the adapter.
+  - The scripts that edited files on Windows wrote CRLF and failed the format check; they now keep LF.
+  - The first end-to-end run failed with `spawn EINVAL`: Node 24 does not start `prisma.cmd` without a shell. The test harness now sets `shell` on Windows.
+  - Nest turns the Express parse error into a `BadRequestException` and loses its type, so the filter recognizes malformed JSON by the word `JSON` in the library message and keeps only a fixed text.
+- **Verification:** `npm run lint`, `npm run format:check`, `npm run build`, `npm test`, `npm run test:e2e`, `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/class-model/generate.mjs --check`, `node tool/class-model/check-code.mjs`.
+- **Lessons:** A decoy hash equalizes time only if it uses the same parameters as the stored hashes; changing parameters needs a rehash on sign-in to keep that true for old accounts.
 
 ## Critical evaluation
 

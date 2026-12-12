@@ -233,6 +233,20 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "verifyAgainstDecoy",
+          "parameters": [
+            {
+              "name": "plainPassword",
+              "type": "PlainPassword"
+            }
+          ],
+          "returns": "Promise<void>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
         }
       ],
       "literals": [],
@@ -1761,7 +1775,14 @@
       "folder": "frameworks/security",
       "scope": "accounts",
       "typeParameters": [],
-      "attributes": [],
+      "attributes": [
+        {
+          "name": "decoyHash",
+          "type": "Promise<string>",
+          "visibility": "private",
+          "static": false
+        }
+      ],
       "operations": [
         {
           "name": "hash",
@@ -1794,6 +1815,20 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "verifyAgainstDecoy",
+          "parameters": [
+            {
+              "name": "plainPassword",
+              "type": "PlainPassword"
+            }
+          ],
+          "returns": "Promise<void>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
         }
       ],
       "literals": [],
@@ -10524,6 +10559,20 @@
       "attributes": [],
       "operations": [
         {
+          "name": "logStart",
+          "parameters": [
+            {
+              "name": "entry",
+              "type": "UseCaseStartLog"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
           "name": "logSuccess",
           "parameters": [
             {
@@ -12343,6 +12392,20 @@
       ],
       "operations": [
         {
+          "name": "logStart",
+          "parameters": [
+            {
+              "name": "entry",
+              "type": "UseCaseStartLog"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
           "name": "logSuccess",
           "parameters": [
             {
@@ -12518,13 +12581,24 @@
       "file": "src/modules/accounts/domain/user-account.ts"
     },
     {
+      "name": "AuthRateLimitConfig",
+      "layer": "frameworks",
+      "package": "accounts",
+      "folder": "frameworks/config",
+      "scope": "accounts",
+      "typeParameters": [],
+      "fields": "{ windowMs: number; ipLimit: number; emailLimit: number }",
+      "summary": "",
+      "file": "src/modules/accounts/frameworks/config/auth-rate-limit.config.ts"
+    },
+    {
       "name": "JwtConfig",
       "layer": "frameworks",
       "package": "accounts",
       "folder": "frameworks/config",
       "scope": "accounts",
       "typeParameters": [],
-      "fields": "{ secret: string | undefined; expiresInSeconds: number }",
+      "fields": "{ secret: string; expiresInSeconds: number }",
       "summary": "",
       "file": "src/modules/accounts/frameworks/config/jwt.config.ts"
     },
@@ -13329,6 +13403,17 @@
       "file": "src/shared/application/page-request.ts"
     },
     {
+      "name": "UseCaseStartLog",
+      "layer": "application",
+      "package": "shared",
+      "folder": "application/ports",
+      "scope": "shared",
+      "typeParameters": [],
+      "fields": "{ useCase: string; metadata?: Readonly<Record<string, unknown>> }",
+      "summary": "",
+      "file": "src/shared/application/ports/use-case-logger.ts"
+    },
+    {
       "name": "UseCaseSuccessLog",
       "layer": "application",
       "package": "shared",
@@ -13445,7 +13530,7 @@
       "folder": "frameworks/config",
       "scope": "shared",
       "typeParameters": [],
-      "fields": "{ port: number; nodeEnv: string }",
+      "fields": "{ port: number; nodeEnv: string; trustProxyHops: number }",
       "summary": "",
       "file": "src/shared/frameworks/config/app-config.ts"
     },

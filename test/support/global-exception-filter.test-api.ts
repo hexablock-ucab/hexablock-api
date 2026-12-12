@@ -1,4 +1,16 @@
-import { ArgumentsHost, Logger } from '@nestjs/common';
+import {
+  ArgumentsHost,
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  HttpException,
+  Logger,
+  NotFoundException,
+  PayloadTooLargeException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { ThrottlerException } from '@nestjs/throttler';
+import { loadOpenApiDocument } from '../../src/shared/frameworks/openapi/load-openapi-document';
 import { DomainError, DomainErrorDetail } from '../../src/shared/domain/domain-error';
 import {
   ErrorEnvelope,
@@ -17,6 +29,7 @@ export class GlobalExceptionFilterTestApi {
   private loggerErrorSpy: jest.SpyInstance | undefined;
   private capturedStatus: number | undefined;
   private capturedBody: ErrorEnvelope | undefined;
+  private readonly returnedCodes: string[] = [];
 
   private constructor(fixedTimestamp: string) {
     this.filter = new GlobalExceptionFilter(new FixedClock(fixedTimestamp));
@@ -58,6 +71,34 @@ export class GlobalExceptionFilterTestApi {
     } as unknown as ArgumentsHost;
 
     this.filter.catch(exception, host);
+  }
+
+  public whenEveryMappedFailureIsCaught(): void {
+    const failures: unknown[] = [
+      this.domainError('SOMETHING_NEW', 'A rule nobody mapped'),
+      new Error('boom'),
+      new BadRequestException('bad'),
+      new UnauthorizedException(),
+      new ForbiddenException(),
+      new NotFoundException(),
+      new ConflictException(),
+      new PayloadTooLargeException(),
+      new ThrottlerException(),
+      new HttpException('teapot', 418),
+    ];
+    for (const failure of failures) {
+      this.whenExceptionIsCaught(failure);
+      this.returnedCodes.push(this.capturedBody?.error.code ?? 'NO_BODY');
+    }
+  }
+
+  public thenEveryReturnedCodeBelongsToTheContract(): void {
+    const schemas = loadOpenApiDocument().components?.schemas ?? {};
+    const errorCode = schemas['ErrorCode'] as { enum: string[] };
+    expect(this.returnedCodes).toHaveLength(10);
+    for (const code of this.returnedCodes) {
+      expect(errorCode.enum).toContain(code);
+    }
   }
 
   public thenResponseIs(

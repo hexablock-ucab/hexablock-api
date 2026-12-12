@@ -40,13 +40,56 @@ const DOMAIN_ERROR_STATUS: Readonly<Record<string, number>> = {
   INTERNAL_ERROR: HttpStatus.INTERNAL_SERVER_ERROR,
 };
 
+// The message of these statuses is fixed: the one of the library may carry internal details.
+const FIXED_HTTP_MESSAGE: Readonly<Record<number, string>> = {
+  [HttpStatus.PAYLOAD_TOO_LARGE]: 'Request body is too large',
+  [HttpStatus.TOO_MANY_REQUESTS]: 'Too many requests, try again later',
+};
+
+const MALFORMED_JSON_MESSAGE = 'Malformed JSON body';
+const MALFORMED_REQUEST_MESSAGE = 'Malformed request';
+
+// Nest turns the SyntaxError and the URIError of Express into a BadRequestException that keeps
+// the library message, which names positions and tokens of the client input. Only the kind is kept.
+function safeBadRequest(libraryMessage: string): string {
+  return libraryMessage.includes('JSON') ? MALFORMED_JSON_MESSAGE : MALFORMED_REQUEST_MESSAGE;
+}
+
+interface BodyParserError {
+  readonly type: string;
+  readonly status: number;
+}
+
+function isBodyParserError(exception: unknown): exception is BodyParserError {
+  return (
+    typeof exception === 'object' &&
+    exception !== null &&
+    'type' in exception &&
+    typeof exception.type === 'string' &&
+    exception.type.startsWith('entity.') &&
+    'status' in exception &&
+    typeof exception.status === 'number'
+  );
+}
+
 const HTTP_STATUS_CODE: Readonly<Record<number, string>> = {
   [HttpStatus.BAD_REQUEST]: 'VALIDATION_ERROR',
   [HttpStatus.UNAUTHORIZED]: 'UNAUTHORIZED',
   [HttpStatus.FORBIDDEN]: 'FORBIDDEN',
   [HttpStatus.NOT_FOUND]: 'NOT_FOUND',
   [HttpStatus.CONFLICT]: 'CONFLICT',
+  [HttpStatus.PAYLOAD_TOO_LARGE]: 'PAYLOAD_TOO_LARGE',
+  [HttpStatus.TOO_MANY_REQUESTS]: 'TOO_MANY_REQUESTS',
+  [HttpStatus.SERVICE_UNAVAILABLE]: 'SERVICE_UNAVAILABLE',
+  [HttpStatus.INTERNAL_SERVER_ERROR]: 'INTERNAL_ERROR',
 };
+
+interface ClassifiedError {
+  readonly status: number;
+  readonly code: string;
+  readonly message: string;
+  readonly details: readonly DomainErrorDetail[];
+}
 
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {
@@ -69,19 +112,26 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     response.status(status).json(body);
   }
 
-  private classify(exception: unknown): {
-    status: number;
-    code: string;
-    message: string;
-    details: readonly DomainErrorDetail[];
-  } {
+  private classify(exception: unknown): ClassifiedError {
     if (exception instanceof DomainError) {
+      const status = DOMAIN_ERROR_STATUS[exception.code()];
+      if (status === undefined) {
+        this.logger.error(
+          `Domain error with a code that has no HTTP status: ${exception.code()}`,
+          exception.stack,
+        );
+        return this.unexpected();
+      }
       return {
-        status: DOMAIN_ERROR_STATUS[exception.code()] ?? HttpStatus.BAD_REQUEST,
+        status,
         code: exception.code(),
         message: exception.message,
         details: exception.details(),
       };
+    }
+
+    if (isBodyParserError(exception)) {
+      return this.fromStatus(exception.status, 'Request body was rejected');
     }
 
     if (exception instanceof HttpException) {
@@ -96,12 +146,10 @@ export class GlobalExceptionFilter implements ExceptionFilter {
               : String(payload.message)
             : exception.message;
 
-      return {
+      return this.fromStatus(
         status,
-        code: HTTP_STATUS_CODE[status] ?? 'INTERNAL_ERROR',
-        message,
-        details: [],
-      };
+        status === (HttpStatus.BAD_REQUEST as number) ? safeBadRequest(message) : message,
+      );
     }
 
     this.logger.error(
@@ -109,6 +157,19 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       exception instanceof Error ? exception.stack : String(exception),
     );
 
+    return this.unexpected();
+  }
+
+  private fromStatus(status: number, message: string): ClassifiedError {
+    const code = HTTP_STATUS_CODE[status];
+    if (code === undefined) {
+      this.logger.error(`HTTP exception with a status outside the contract: ${status}`);
+      return this.unexpected();
+    }
+    return { status, code, message: FIXED_HTTP_MESSAGE[status] ?? message, details: [] };
+  }
+
+  private unexpected(): ClassifiedError {
     return {
       status: HttpStatus.INTERNAL_SERVER_ERROR,
       code: 'INTERNAL_ERROR',

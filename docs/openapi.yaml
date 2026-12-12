@@ -230,6 +230,8 @@ paths:
                           issue: Username is already registered
                     meta:
                       timestamp: '2026-11-28T18:00:00.000Z'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/InternalErrorResponse'
 
@@ -297,6 +299,8 @@ paths:
                       details: []
                     meta:
                       timestamp: '2026-11-28T18:00:00.000Z'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/InternalErrorResponse'
 
@@ -1308,6 +1312,25 @@ components:
                   details: []
                 meta:
                   timestamp: '2026-11-28T18:00:00.000Z'
+    TooManyRequestsResponse:
+      description: >-
+        Too many attempts from this address or for this email in the current window. Try again later.
+        The API limits `POST /auth/register` and `POST /auth/login` (NFR-06).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponseEnvelope'
+          examples:
+            tooManyRequests:
+              summary: Attempt limit reached
+              value:
+                success: false
+                error:
+                  code: TOO_MANY_REQUESTS
+                  message: Too many requests, try again later
+                  details: []
+                meta:
+                  timestamp: '2026-11-28T18:00:00.000Z'
     ForbiddenResponse:
       description: Authenticated user lacks the required `ADMIN` role (ADR-0006).
       content:
@@ -1531,6 +1554,8 @@ components:
         - USERNAME_TAKEN
         - LEVEL_ALREADY_EXISTS
         - LEVEL_VERSION_NOT_GREATER
+        - PAYLOAD_TOO_LARGE
+        - TOO_MANY_REQUESTS
         - SERVICE_UNAVAILABLE
         - INTERNAL_ERROR
       description: Stable machine-readable error code mapped from domain, application, and HTTP errors.

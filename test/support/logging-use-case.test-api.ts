@@ -118,8 +118,20 @@ export class LoggingUseCaseTestApi<TInput = unknown> {
     expect(this.logger.failureLogs[0]?.errorCode).toBe(expectedErrorCode);
   }
 
+  public thenStartLogged(
+    expectedUseCase: string,
+    expectedMetadata?: Record<string, unknown>,
+  ): void {
+    expect(this.logger.startLogs).toHaveLength(1);
+    expect(this.logger.startLogs[0]).toEqual({
+      useCase: expectedUseCase,
+      ...(expectedMetadata !== undefined ? { metadata: expectedMetadata } : {}),
+    });
+  }
+
   public thenLoggedOutputContainsNoSensitiveValues(forbiddenValues: readonly string[]): void {
     const serialized = JSON.stringify({
+      startLogs: this.logger.startLogs,
       successLogs: this.logger.successLogs,
       failureLogs: this.logger.failureLogs,
     });
