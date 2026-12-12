@@ -167,7 +167,7 @@ export function figurePage(fig, { id, name }) {
       cells.push(textCell(key, it));
     } else if (it.type === 'arrow') {
       const end = it.head === 'triangle' ? 'block;endFill=0;endSize=14' : it.head === 'filled' ? 'block;endFill=1;endSize=12' : it.head === 'open' ? 'open;endFill=0;endSize=10' : 'none';
-      cells.push(edge(key, `edgeStyle=none;html=1;rounded=0;strokeColor=${it.color};strokeWidth=${it.width || 1.4};endArrow=${end};startArrow=none;${it.dashed ? 'dashed=1;dashPattern=7 5;' : ''}`, it.points));
+      cells.push(edge(key, `edgeStyle=none;html=1;rounded=0;strokeColor=${it.color};strokeWidth=${it.width || 1.4};endArrow=${end};startArrow=${it.tail === 'diamond' ? 'diamondThin;startFill=1;startSize=14' : 'none'};${it.dashed ? 'dashed=1;dashPattern=7 5;' : ''}`, it.points));
       if (it.label) cells.push(textCell(`${key}:label`, it.label));
     }
   });
