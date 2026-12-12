@@ -26,6 +26,21 @@ import { configureApp } from '../../../src/shared/frameworks/http/configure-app'
 import { CLOCK, DATABASE_HEALTH_CHECK } from '../../../src/shared/interface-adapters/tokens';
 import { PGliteTestDatabase } from '../pglite-database';
 
+function setAuthRateLimitEnvironment(
+  limits: { ipLimit: number; emailLimit: number; windowSeconds: number } | undefined,
+): () => void {
+  if (limits === undefined) {
+    return () => undefined;
+  }
+  const previous = { ...process.env };
+  process.env.AUTH_RATE_LIMIT_IP_LIMIT = String(limits.ipLimit);
+  process.env.AUTH_RATE_LIMIT_EMAIL_LIMIT = String(limits.emailLimit);
+  process.env.AUTH_RATE_LIMIT_WINDOW_SECONDS = String(limits.windowSeconds);
+  return () => {
+    process.env = previous;
+  };
+}
+
 class MutableClock implements Clock {
   private instant: Date;
 
@@ -99,7 +114,11 @@ export class AccountsEndpointTestApi {
 
   public static async start(
     database: PGliteTestDatabase,
-    options: { initialTimestamp?: string; jwtExpiresInSeconds?: number } = {},
+    options: {
+      initialTimestamp?: string;
+      jwtExpiresInSeconds?: number;
+      authRateLimit?: { ipLimit: number; emailLimit: number; windowSeconds: number };
+    } = {},
   ): Promise<AccountsEndpointTestApi> {
     const api = new AccountsEndpointTestApi(
       database,
@@ -107,6 +126,7 @@ export class AccountsEndpointTestApi {
       options.jwtExpiresInSeconds ?? 604_800,
     );
 
+    const restoreEnvironment = setAuthRateLimitEnvironment(options.authRateLimit);
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule, AccountsModule],
       controllers: [ProtectedProbeController],
@@ -122,7 +142,8 @@ export class AccountsEndpointTestApi {
       .useValue(database.prisma)
       .overrideProvider(DATABASE_HEALTH_CHECK)
       .useValue(new PrismaDatabaseHealthCheck(database.prisma))
-      .compile();
+      .compile()
+      .finally(restoreEnvironment);
 
     api.app = moduleRef.createNestApplication();
     configureApp(api.app);
