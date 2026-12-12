@@ -148,7 +148,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 
       return this.fromStatus(
         status,
-        status === HttpStatus.BAD_REQUEST ? safeBadRequest(message) : message,
+        status === (HttpStatus.BAD_REQUEST as number) ? safeBadRequest(message) : message,
       );
     }
 
