@@ -168,22 +168,51 @@ The full rules are in [AGENTS.md §5](AGENTS.md#5-tests).
 
 The API runs as a single modular NestJS web service on **Render (Free Web Service, HTTPS enforced automatically)** connected to a decoupled **Neon (Free tier) managed PostgreSQL** database ([ADR-0007](docs/adr/0007-deployment-provider.md), C-28, C-29, C-31, NFR-06f).
 
+- **Production base URL:** `https://hexablock-api-200z.onrender.com/api/v1`
+- **Interactive Swagger UI:** `https://hexablock-api-200z.onrender.com/api/docs`
+- **Liveness probe (no SQL):** `GET https://hexablock-api-200z.onrender.com/api/v1/health`
+- **Readiness probe (`SELECT 1`):** `GET https://hexablock-api-200z.onrender.com/api/v1/health/ready`
+
+### CI-gated deployment (`deploy` job)
+
+Production releases run behind CI in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) via the `deploy` job (`needs: [quality, commits, pr-title]`, concurrency group `deploy-production` with `cancel-in-progress: false`, GitHub environment `production`). It executes only on pushes to `main` (`push` to `refs/heads/main`) after `quality` passes (the PR-only `commits` and `pr-title` jobs are skipped on `push`):
+
+1. Checks out `main`, sets up Node.js 22 with npm caching, and runs `npm ci` (triggering `postinstall` -> `prisma generate`).
+2. Runs `npx prisma migrate deploy` against Neon using `DATABASE_URL` and `DIRECT_URL`.
+3. Runs the idempotent seed (`npm run db:seed`) using `DATABASE_URL`, `ADMIN_EMAIL`, `ADMIN_USERNAME`, and `ADMIN_PASSWORD`.
+4. Triggers Render via `POST` to `RENDER_DEPLOY_HOOK_URL`.
+5. Waits 60 seconds for the Render rollout to start, then polls `GET https://hexablock-api-200z.onrender.com/api/v1/health/ready` every 15 seconds for up to 10 minutes, failing the job if HTTP `200` is not returned.
+
+#### GitHub Actions `production` environment secrets
+
+Configure these secrets in GitHub Settings -> Environments -> `production` (never commit real values to Git, NFR-06e):
+
+| Secret                   | Used by step                          | Purpose                                                               |
+| ------------------------ | ------------------------------------- | --------------------------------------------------------------------- |
+| `DATABASE_URL`           | `prisma migrate deploy`, `db:seed`    | Pooled Neon PostgreSQL TLS URL                                        |
+| `DIRECT_URL`             | `prisma migrate deploy`               | Direct (non-pooled) Neon PostgreSQL TLS URL for migration locks       |
+| `ADMIN_EMAIL`            | `npm run db:seed`                     | Email for the initial seeded `ADMIN` account (ADR-0006)               |
+| `ADMIN_USERNAME`         | `npm run db:seed`                     | Public username for the initial seeded `ADMIN` account                |
+| `ADMIN_PASSWORD`         | `npm run db:seed`                     | Password for the initial seeded `ADMIN` account (12–128 chars)        |
+| `RENDER_DEPLOY_HOOK_URL` | Trigger Render deploy                 | Private Render deploy hook URL invoked after migrations and seed pass |
+
 ### Verified Render configuration
 
-| Setting             | Value                                                                      | Notes                                                                                                       |
-| ------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Runtime             | Node.js `>=22`                                                             | Native Node runtime (supports `argon2` native bindings)                                                     |
-| Branch              | `main`                                                                     | Direct Render auto-deploy on `main` (CI deploy gate follows in the deployment task)                         |
-| **Build Command**   | `npm ci --include=dev && npm run build`                                    | Installs dev dependencies for `nest build` and runs `postinstall` (`prisma generate`)                       |
-| **Start Command**   | `npx prisma migrate deploy && npm run db:seed && npm run start:prod`       | Applies SQL migrations, runs the idempotent seed (games, levels, initial `ADMIN`), and starts `dist/main`   |
-| **Health Check Path** | `/api/v1/health/ready`                                                   | Verifies HTTP startup and PostgreSQL connectivity (`SELECT 1`) on deploy                                    |
+| Setting               | Value                                    | Notes                                                                                                       |
+| --------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Runtime               | Node.js `>=22`                           | Native Node runtime (supports `argon2` native bindings)                                                     |
+| Branch                | `main`                                   | Matches the protected release branch                                                                        |
+| **Auto-Deploy**       | `Off`                                    | Deploys are triggered exclusively by the CI `deploy` job via `RENDER_DEPLOY_HOOK_URL`                       |
+| **Build Command**     | `npm ci --include=dev && npm run build`  | Installs dev dependencies for `nest build` and runs `postinstall` (`prisma generate`)                       |
+| **Start Command**     | `npm run start:prod`                     | Starts only `node dist/main` (migrations and seeding run earlier in CI so cold starts stay lean)            |
+| **Health Check Path** | `/api/v1/health`                         | Lightweight liveness probe with no SQL query (post-deploy DB readiness is verified in CI via `/health/ready`) |
 
-- **Idempotent deploys:** `prisma migrate deploy` applies only pending SQL migrations without schema drift, and `npm run db:seed` upserts the 4 game variants, updates bundled levels only when a file carries a strictly greater `version` (never overwriting higher-version `ADMIN` updates), and creates the initial `ADMIN` account only if absent.
-- **Keep-alive vs. readiness (ADR-0007):** Render uses `/api/v1/health/ready` during rollout to verify database connectivity. External uptime/keep-alive monitors should ping `GET /api/v1/health` (no SQL query) so the Render instance stays warm without consuming Neon database compute hours.
+- **Idempotent deploys:** `npx prisma migrate deploy` applies only pending SQL migrations without schema drift, and `npm run db:seed` upserts the 4 game variants, updates bundled levels only when a file carries a strictly greater `version` (never overwriting higher-version `ADMIN` updates), and creates the initial `ADMIN` account only if absent.
+- **Keep-alive monitor (ADR-0007):** **UptimeRobot** pings `GET https://hexablock-api-200z.onrender.com/api/v1/health` every **5 minutes** (no SQL query) to prevent Render free-tier spin-down without waking Neon or consuming Neon compute hours.
 
 ### Environment variables
 
-Configure every variable below in Render's **Environment** dashboard (never commit real secrets to Git, NFR-06e). For local development, copy `.env.example` to `.env` and fill in local values.
+Configure the runtime variables below in Render's **Environment** dashboard (never commit real secrets to Git, NFR-06e). `ADMIN_*` are consumed by `npm run db:seed` in the GitHub Actions `production` environment (and locally). For local development, copy `.env.example` to `.env` and fill in local values.
 
 | Variable         | Purpose                                                                              | Required      | Example / format (no real secrets)                                         |
 | ---------------- | ------------------------------------------------------------------------------------ | ------------- | -------------------------------------------------------------------------- |
