@@ -112,6 +112,44 @@ describe('Levels module integration and HTTP endpoints (e2e on PGlite)', () => {
       api.thenErrorResponseMatches(403, 'FORBIDDEN');
     });
 
+    it('should_return_403_without_validation_details_when_player_posts_a_broken_document', async () => {
+      await api.givenCleanCatalog();
+      api.givenAuthenticatedAsPlayer();
+
+      await api.whenPostLevel({
+        ...LevelMother.validHexaSortRaw(),
+        difficulty: 9,
+      });
+
+      api.thenErrorResponseMatches(403, 'FORBIDDEN');
+      api.thenErrorResponseHasNoDetailOn('difficulty');
+    });
+
+    it('should_return_401_when_an_anonymous_caller_posts_a_broken_document', async () => {
+      await api.givenCleanCatalog();
+      api.givenUnauthenticated();
+
+      await api.whenPostLevel({
+        ...LevelMother.validHexaSortRaw(),
+        difficulty: 9,
+      });
+
+      api.thenErrorResponseMatches(401, 'UNAUTHORIZED');
+    });
+
+    it('should_return_400_with_the_field_when_admin_posts_a_broken_document', async () => {
+      await api.givenCleanCatalog();
+      api.givenAuthenticatedAsAdmin();
+
+      await api.whenPostLevel({
+        ...LevelMother.validHexaSortRaw(),
+        difficulty: 9,
+      });
+
+      api.thenErrorResponseMatches(400, 'VALIDATION_ERROR');
+      api.thenErrorResponseHasDetailOn('difficulty');
+    });
+
     it('should_create_level_and_persist_it_when_admin_posts_valid_document', async () => {
       await api.givenCleanCatalog();
       api.givenAuthenticatedAsAdmin();
@@ -199,6 +237,36 @@ describe('Levels module integration and HTTP endpoints (e2e on PGlite)', () => {
       );
 
       api.thenErrorResponseMatches(403, 'FORBIDDEN');
+    });
+
+    it('should_return_403_without_validation_details_when_player_puts_a_broken_document', async () => {
+      await api.givenCleanCatalog();
+      await api.givenPersistedLevels(LevelMother.hexaSortDefinition({ number: 1, version: 1 }));
+      api.givenAuthenticatedAsPlayer();
+
+      await api.whenPutLevel('hexa-sort-001', {
+        ...LevelMother.validHexaSortRaw(),
+        version: 2,
+        difficulty: 9,
+      });
+
+      api.thenErrorResponseMatches(403, 'FORBIDDEN');
+      api.thenErrorResponseHasNoDetailOn('difficulty');
+    });
+
+    it('should_return_400_with_the_field_when_admin_puts_a_broken_document', async () => {
+      await api.givenCleanCatalog();
+      await api.givenPersistedLevels(LevelMother.hexaSortDefinition({ number: 1, version: 1 }));
+      api.givenAuthenticatedAsAdmin();
+
+      await api.whenPutLevel('hexa-sort-001', {
+        ...LevelMother.validHexaSortRaw(),
+        version: 2,
+        difficulty: 9,
+      });
+
+      api.thenErrorResponseMatches(400, 'VALIDATION_ERROR');
+      api.thenErrorResponseHasDetailOn('difficulty');
     });
 
     it('should_update_level_when_admin_sends_strictly_greater_version', async () => {

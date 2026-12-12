@@ -1,198 +1,52 @@
 import { GameId } from '../../../../shared/domain';
 import { LevelValidationError } from '../errors';
-import { BoardCoordinate, LevelDocument } from '../level-document';
+import { BoardCoordinate, CellListBoardShape, LevelDocument } from '../level-document';
 import { LevelSchemaValidator, validateCommonLevelRules } from './level-schema-validator';
 import { coordinateKey, GridTopology, hasHole, isConnected, normalizeShape } from './topology';
 
-interface ParsedPiece {
+interface Piece {
   readonly cells: readonly BoardCoordinate[];
 }
 
-interface ParsedPar {
-  readonly moves: number;
-  readonly seconds: number;
-}
-
-interface ParsedSolutionPlacement {
+interface Placement {
   readonly at: BoardCoordinate;
   readonly rotation: number;
 }
 
-const ALLOWED_PAYLOAD_KEYS = new Set(['pieces', 'par', 'solution']);
-const ALLOWED_PIECE_KEYS = new Set(['cells']);
-const ALLOWED_PAR_KEYS = new Set(['moves', 'seconds']);
-const ALLOWED_SOLUTION_KEYS = new Set(['at', 'rotation']);
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+/** The part of a Hexa Fit payload these rules read; `level.schema.json` guarantees its shape. */
+interface HexaFitPayload {
+  readonly pieces: readonly Piece[];
+  readonly par: { readonly moves: number };
+  readonly solution?: readonly Placement[];
 }
 
-function assertOnlyAllowedKeys(
-  record: Record<string, unknown>,
-  allowed: ReadonlySet<string>,
-  prefix: string,
-): void {
-  for (const key of Object.keys(record)) {
-    if (!allowed.has(key)) {
-      throw new LevelValidationError('Invalid level definition', [
-        { field: `${prefix}.${key}`, issue: `Unknown property "${key}" is not allowed` },
-      ]);
-    }
-  }
-}
-
-function parseCoordinates(
-  raw: unknown,
-  field: string,
-  topology: GridTopology,
-): readonly BoardCoordinate[] {
-  if (!Array.isArray(raw) || raw.length === 0) {
-    throw new LevelValidationError('Invalid level definition', [
-      { field, issue: 'Must be a non-empty array of unique coordinates' },
-    ]);
-  }
-
-  const seen = new Set<string>();
-  const coords: BoardCoordinate[] = [];
-  for (let index = 0; index < raw.length; index += 1) {
-    const candidate: unknown = raw[index];
-    if (
-      !Array.isArray(candidate) ||
-      candidate.some((v) => typeof v !== 'number' || !Number.isInteger(v))
-    ) {
-      throw new LevelValidationError('Invalid level definition', [
-        { field: `${field}[${index}]`, issue: 'Coordinate must be an array of integers' },
-      ]);
-    }
-
-    const tuple = candidate as number[];
-    if (!topology.validCoordinate(tuple)) {
+/** L2 for the coordinates of the pieces and the solution (the board is checked in the common rules). */
+function assertPieceCoordinates(payload: HexaFitPayload, topology: GridTopology): void {
+  payload.pieces.forEach((piece, pieceIndex) => {
+    piece.cells.forEach((cell, cellIndex) => {
+      if (!topology.validCoordinate(cell)) {
+        throw new LevelValidationError('Invalid level definition', [
+          {
+            field: `payload.pieces[${pieceIndex}].cells[${cellIndex}]`,
+            issue: `L2: coordinate is not valid in topology "${topology.name()}"`,
+          },
+        ]);
+      }
+    });
+  });
+  (payload.solution ?? []).forEach((placement, index) => {
+    if (!topology.validCoordinate(placement.at)) {
       throw new LevelValidationError('Invalid level definition', [
         {
-          field: `${field}[${index}]`,
-          issue: `L2: coordinate is not valid in topology "${topology.name()}"`,
-        },
-      ]);
-    }
-
-    const key = coordinateKey(tuple);
-    if (seen.has(key)) {
-      throw new LevelValidationError('Invalid level definition', [
-        { field: `${field}[${index}]`, issue: `Duplicate coordinate [${key}]` },
-      ]);
-    }
-
-    seen.add(key);
-    coords.push(tuple);
-  }
-
-  return coords;
-}
-
-function parsePieces(raw: unknown, topology: GridTopology): readonly ParsedPiece[] {
-  if (!Array.isArray(raw) || raw.length === 0) {
-    throw new LevelValidationError('Invalid level definition', [
-      { field: 'payload.pieces', issue: 'Must be a non-empty array of pieces' },
-    ]);
-  }
-
-  const pieces: ParsedPiece[] = [];
-  for (let index = 0; index < raw.length; index += 1) {
-    const item: unknown = raw[index];
-    const field = `payload.pieces[${index}]`;
-    if (!isPlainObject(item)) {
-      throw new LevelValidationError('Invalid level definition', [
-        { field, issue: 'Piece must be an object with cells' },
-      ]);
-    }
-
-    assertOnlyAllowedKeys(item, ALLOWED_PIECE_KEYS, field);
-    const cells = parseCoordinates(item.cells, `${field}.cells`, topology);
-    pieces.push({ cells });
-  }
-
-  return pieces;
-}
-
-function parsePar(raw: unknown): ParsedPar {
-  if (!isPlainObject(raw)) {
-    throw new LevelValidationError('Invalid level definition', [
-      { field: 'payload.par', issue: 'Must be an object with moves and seconds' },
-    ]);
-  }
-
-  assertOnlyAllowedKeys(raw, ALLOWED_PAR_KEYS, 'payload.par');
-
-  const moves = raw.moves;
-  if (typeof moves !== 'number' || !Number.isInteger(moves) || moves < 1) {
-    throw new LevelValidationError('Invalid level definition', [
-      { field: 'payload.par.moves', issue: 'Must be an integer greater than or equal to 1' },
-    ]);
-  }
-
-  const seconds = raw.seconds;
-  if (typeof seconds !== 'number' || !Number.isInteger(seconds) || seconds < 1) {
-    throw new LevelValidationError('Invalid level definition', [
-      { field: 'payload.par.seconds', issue: 'Must be an integer greater than or equal to 1' },
-    ]);
-  }
-
-  return { moves, seconds };
-}
-
-function parseSolution(
-  raw: unknown,
-  topology: GridTopology,
-): readonly ParsedSolutionPlacement[] | undefined {
-  if (raw === undefined) {
-    return undefined;
-  }
-
-  if (!Array.isArray(raw) || raw.length === 0) {
-    throw new LevelValidationError('Invalid level definition', [
-      { field: 'payload.solution', issue: 'Must be a non-empty array when provided' },
-    ]);
-  }
-
-  const placements: ParsedSolutionPlacement[] = [];
-  for (let index = 0; index < raw.length; index += 1) {
-    const item: unknown = raw[index];
-    const field = `payload.solution[${index}]`;
-    if (!isPlainObject(item)) {
-      throw new LevelValidationError('Invalid level definition', [
-        { field, issue: 'Placement must be an object with at and rotation' },
-      ]);
-    }
-
-    assertOnlyAllowedKeys(item, ALLOWED_SOLUTION_KEYS, field);
-
-    const at = item.at;
-    if (
-      !Array.isArray(at) ||
-      at.some((v) => typeof v !== 'number' || !Number.isInteger(v)) ||
-      !topology.validCoordinate(at as number[])
-    ) {
-      throw new LevelValidationError('Invalid level definition', [
-        {
-          field: `${field}.at`,
+          field: `payload.solution[${index}].at`,
           issue: `L2: placement coordinate is not valid in topology "${topology.name()}"`,
         },
       ]);
     }
-
-    const rotation = item.rotation;
-    if (typeof rotation !== 'number' || !Number.isInteger(rotation) || rotation < 0) {
-      throw new LevelValidationError('Invalid level definition', [
-        { field: `${field}.rotation`, issue: 'Must be an integer greater than or equal to 0' },
-      ]);
-    }
-
-    placements.push({ at: at as number[], rotation });
-  }
-
-  return placements;
+  });
 }
 
+/** The rules of Hexa Fit the JSON Schema cannot express: L2 for pieces, F1 to F5 and FIT-2. */
 export class HexaFitLevelValidator implements LevelSchemaValidator {
   private readonly id = GameId.create('hexa-fit');
 
@@ -203,22 +57,10 @@ export class HexaFitLevelValidator implements LevelSchemaValidator {
   public validate(document: LevelDocument): void {
     const topology = validateCommonLevelRules(document, this.id);
 
-    if (document.board.shape.kind !== 'cells') {
-      throw new LevelValidationError('Invalid level definition', [
-        {
-          field: 'board.shape.kind',
-          issue: 'Hexa Fit levels require board.shape.kind to be "cells"',
-        },
-      ]);
-    }
-
-    const figure = document.board.shape.cells;
-    const payload = document.payload as Record<string, unknown>;
-    assertOnlyAllowedKeys(payload, ALLOWED_PAYLOAD_KEYS, 'payload');
-
-    const pieces = parsePieces(payload.pieces, topology);
-    const par = parsePar(payload.par);
-    const solution = parseSolution(payload.solution, topology);
+    // The schema makes a Hexa Fit board a list of cells, so the shape is trusted here.
+    const figure = (document.board.shape as CellListBoardShape).cells;
+    const { pieces, par, solution } = document.payload as unknown as HexaFitPayload;
+    assertPieceCoordinates({ pieces, par, solution }, topology);
 
     if (!isConnected(topology, figure)) {
       throw new LevelValidationError('Invalid level definition', [
@@ -274,8 +116,8 @@ export class HexaFitLevelValidator implements LevelSchemaValidator {
   private validateSolution(
     topology: GridTopology,
     figure: readonly BoardCoordinate[],
-    pieces: readonly ParsedPiece[],
-    solution: readonly ParsedSolutionPlacement[],
+    pieces: readonly Piece[],
+    solution: readonly Placement[],
   ): void {
     if (solution.length !== pieces.length) {
       throw new LevelValidationError('Invalid level definition', [

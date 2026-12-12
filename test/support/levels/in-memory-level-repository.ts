@@ -7,6 +7,7 @@ import {
 import {
   LevelAlreadyExistsError,
   LevelDefinition,
+  LevelValidationError,
   LevelVersionNotGreaterError,
 } from '../../../src/modules/levels/domain';
 
@@ -78,6 +79,11 @@ export class InMemoryLevelRepository implements LevelRepository {
       }
     }
 
+    const clash = this.levelHoldingKeyOf(level);
+    if (clash) {
+      return Promise.reject(InMemoryLevelRepository.duplicateKey(level, clash));
+    }
+
     this.levelsById.set(level.levelId.value, level);
     return Promise.resolve();
   }
@@ -94,7 +100,37 @@ export class InMemoryLevelRepository implements LevelRepository {
       );
     }
 
+    const clash = this.levelHoldingKeyOf(level);
+    if (clash) {
+      return Promise.reject(InMemoryLevelRepository.duplicateKey(level, clash));
+    }
+
     this.levelsById.set(level.levelId.value, level);
     return Promise.resolve();
+  }
+
+  /** Acts like the partial unique index of the database: one holder per key and variant. */
+  private levelHoldingKeyOf(level: LevelDefinition): LevelDefinition | undefined {
+    if (level.uniquePayloadKey === null) {
+      return undefined;
+    }
+    return Array.from(this.levelsById.values()).find(
+      (stored) =>
+        stored.gameId.equals(level.gameId) &&
+        !stored.levelId.equals(level.levelId) &&
+        stored.uniquePayloadKey === level.uniquePayloadKey,
+    );
+  }
+
+  private static duplicateKey(
+    level: LevelDefinition,
+    holder: LevelDefinition,
+  ): LevelValidationError {
+    return new LevelValidationError('Invalid level definition', [
+      {
+        field: 'payload',
+        issue: `Duplicate unique payload key (${level.uniquePayloadKey ?? ''}) already used by level ${holder.levelId.value}`,
+      },
+    ]);
   }
 }

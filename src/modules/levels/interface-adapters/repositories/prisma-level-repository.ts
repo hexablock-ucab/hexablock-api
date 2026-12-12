@@ -4,20 +4,28 @@ import { GameOfLevel, LevelRepository, ListLevelsFilter } from '../../applicatio
 import {
   LevelAlreadyExistsError,
   LevelDefinition,
+  LevelValidationError,
   LevelVersionNotGreaterError,
 } from '../../domain';
 import { LevelPersistenceMapper } from '../mappers/level-persistence.mapper';
 
-function extractUniqueConstraintTarget(error: unknown): string | null {
-  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-    const target = error.meta?.target;
-    if (Array.isArray(target)) {
-      return target.map(String).join(',');
+/**
+ * The text that names the violated unique constraint, or null when the error is something else.
+ * `create` goes through the Prisma client (P2002); `update` is a raw query (P2010 with code 23505).
+ */
+function uniqueViolationOf(error: unknown): string | null {
+  if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    if (error.code === 'P2002') {
+      const target = error.meta?.target;
+      if (Array.isArray(target)) {
+        return target.map(String).join(',');
+      }
+      return typeof target === 'string' ? target : '';
     }
-    if (typeof target === 'string') {
-      return target;
+    if (error.code === 'P2010' && error.meta?.code === '23505') {
+      return typeof error.meta.message === 'string' ? error.meta.message : '';
     }
-    return '';
+    return null;
   }
 
   if (typeof error === 'object' && error !== null) {
@@ -88,12 +96,16 @@ export class PrismaLevelRepository implements LevelRepository {
           number: level.number.value,
           version: level.version.value,
           definition: level.document.toPlainObject() as unknown as Prisma.InputJsonValue,
+          uniquePayloadKey: level.uniquePayloadKey,
           updatedAt: level.updatedAt.toDate(),
         },
       });
     } catch (error: unknown) {
-      const target = extractUniqueConstraintTarget(error);
+      const target = uniqueViolationOf(error);
       if (target !== null) {
+        if (target.includes('unique_payload_key')) {
+          throw await this.duplicatePayloadKey(level);
+        }
         if (target.includes('number')) {
           throw LevelAlreadyExistsError.forGameAndNumber(level.gameId.value, level.number.value);
         }
@@ -105,14 +117,23 @@ export class PrismaLevelRepository implements LevelRepository {
 
   public async update(level: LevelDefinition): Promise<void> {
     // Atomic version guard prevents concurrent ADMIN updates from regressing or overwriting (docs/domain-model.md §4.2).
-    const affected = await this.prisma.$executeRaw`
-      UPDATE "levels"
-      SET "version" = ${level.version.value},
-          "definition" = ${JSON.stringify(level.document.toPlainObject())}::jsonb,
-          "updated_at" = ${level.updatedAt.toDate()}
-      WHERE "level_id" = ${level.levelId.value}
-        AND "version" < ${level.version.value}
-    `;
+    let affected: number;
+    try {
+      affected = await this.prisma.$executeRaw`
+        UPDATE "levels"
+        SET "version" = ${level.version.value},
+            "definition" = ${JSON.stringify(level.document.toPlainObject())}::jsonb,
+            "unique_payload_key" = ${level.uniquePayloadKey},
+            "updated_at" = ${level.updatedAt.toDate()}
+        WHERE "level_id" = ${level.levelId.value}
+          AND "version" < ${level.version.value}
+      `;
+    } catch (error: unknown) {
+      if (uniqueViolationOf(error)?.includes('unique_payload_key')) {
+        throw await this.duplicatePayloadKey(level);
+      }
+      throw error;
+    }
 
     if (Number(affected) === 0) {
       const current = await this.prisma.level.findUnique({
@@ -126,5 +147,26 @@ export class PrismaLevelRepository implements LevelRepository {
 
       throw new LevelVersionNotGreaterError(current.version, level.version.value);
     }
+  }
+
+  /** The unique index decides; this only names the level that already holds the key. */
+  private async duplicatePayloadKey(level: LevelDefinition): Promise<LevelValidationError> {
+    const holder = await this.prisma.level.findFirst({
+      where: {
+        gameId: level.gameId.value,
+        uniquePayloadKey: level.uniquePayloadKey,
+        levelId: { not: level.levelId.value },
+      },
+      select: { levelId: true },
+    });
+    const owner = holder
+      ? ` already used by level ${holder.levelId}`
+      : ' already used by another level';
+    return new LevelValidationError('Invalid level definition', [
+      {
+        field: 'payload',
+        issue: `Duplicate unique payload key (${level.uniquePayloadKey ?? ''})${owner}`,
+      },
+    ]);
   }
 }

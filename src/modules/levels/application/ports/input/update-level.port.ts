@@ -4,6 +4,7 @@ import { LevelDocumentObject } from '../../../domain';
 
 export interface UpdateLevelInput extends AuthenticatedInput {
   readonly levelId: string;
+  /** The body as received; the use case checks it against the level schema. */
   readonly document: unknown;
 }
 

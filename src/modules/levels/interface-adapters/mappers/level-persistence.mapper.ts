@@ -11,6 +11,7 @@ import {
   GameName,
   LevelDefinition,
   LevelDocument,
+  LevelDocumentObject,
   LevelNumber,
   LevelVersion,
 } from '../../domain';
@@ -31,7 +32,8 @@ export class LevelPersistenceMapper {
       gameId: GameId.restore(row.gameId),
       number: LevelNumber.restore(row.number),
       version: LevelVersion.restore(row.version),
-      document: LevelDocument.restore(row.definition),
+      document: LevelDocument.restore(row.definition as unknown as LevelDocumentObject),
+      uniquePayloadKey: row.uniquePayloadKey,
       updatedAt: Timestamp.fromDate(row.updatedAt),
     });
   }

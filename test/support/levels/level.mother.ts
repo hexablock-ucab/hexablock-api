@@ -214,6 +214,7 @@ export class LevelMother {
       number: LevelNumber.restore(raw.number),
       version: LevelVersion.restore(raw.version),
       document,
+      uniquePayloadKey: null,
       updatedAt: Timestamp.fromIsoString(updatedAtIso),
     });
   }
@@ -223,6 +224,7 @@ export class LevelMother {
     updatedAtIso = LevelMother.DEFAULT_NOW,
   ): LevelDefinition {
     const raw = LevelMother.validHexaSortRaw(overrides);
+    const seed = overrides.seed ?? 1001;
     const document = LevelDocument.restore(raw);
     return LevelDefinition.restore({
       levelId: LevelId.restore(raw.levelId),
@@ -230,6 +232,7 @@ export class LevelMother {
       number: LevelNumber.restore(raw.number),
       version: LevelVersion.restore(raw.version),
       document,
+      uniquePayloadKey: `seed:${seed}`,
       updatedAt: Timestamp.fromIsoString(updatedAtIso),
     });
   }

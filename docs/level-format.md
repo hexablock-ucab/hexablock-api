@@ -97,6 +97,10 @@ Test vector, checked by `tool/test/simulate-sort.test.mjs` and by a test of the 
 
 `node tool/simulate-sort.mjs` plays every level with this tray and suggests its `moveThresholds` ([`levels/README.md`](../levels/README.md#hexa-sort)).
 
+## A new variant with levels
+
+The schema is one generic schema with one section per `gameId` (assignment: one schema, a specific section per variant). A new level-based variant adds exactly two things: its branch in `level.schema.json` (its `gameId`, its `levelId` pattern and its payload) and its `LevelSchemaValidator` registered for that `gameId`. Nothing else changes: no controller, table, use case or checker.
+
 ## Rules JSON Schema cannot check
 
 These rules need geometry or compare two fields. The level builder of the client (ADR-0006) and the API's validator for each `gameId` (ADR-0004) check them, and an invalid level fails with a domain error before anyone plays it. Until that code exists, `tool/check-levels.mjs` checks them in CI on every file of `levels/` and `docs/schemas/examples/`, and proves each rule still works by rejecting the files in `tool/fixtures/invalid-levels/`.

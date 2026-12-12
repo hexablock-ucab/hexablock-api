@@ -3,6 +3,7 @@ import { IUseCase } from '../../../../../shared/application/ports/use-case';
 import { LevelDocumentObject } from '../../../domain';
 
 export interface CreateLevelInput extends AuthenticatedInput {
+  /** The body as received; the use case checks it against the level schema. */
   readonly document: unknown;
 }
 

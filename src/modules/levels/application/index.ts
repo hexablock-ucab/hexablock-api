@@ -16,6 +16,7 @@ export {
   ListLevelsOutput,
 } from './ports/input/list-levels.port';
 export { IUpdateLevelUseCase, UpdateLevelInput } from './ports/input/update-level.port';
+export { LevelDocumentChecker } from './ports/level-document-checker';
 export { LevelRepository, ListLevelsFilter } from './ports/level-repository';
 export { CreateLevelUseCase } from './use-cases/create-level.use-case';
 export { FindGameUseCase } from './use-cases/find-game.use-case';

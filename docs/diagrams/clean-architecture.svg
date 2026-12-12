@@ -223,52 +223,57 @@
 <rect x="3491" y="3600.89" width="138" height="54" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
 <text x="3560" y="3618.89" font-size="14" text-anchor="middle" fill="#5C4500">«interface»</text>
 <text x="3560" y="3642.89" font-size="17" font-weight="bold" text-anchor="middle" fill="#5C4500">GridTopology</text>
-<rect x="4351.7" y="4724.51" width="215" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
-<text x="4459.2" y="4747.63" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► GameCatalogReader</text>
-<rect x="4110" y="4854.11" width="221" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
-<text x="4220.5" y="4877.23" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ ICreateLevelUseCase</text>
-<rect x="3859.69" y="4942.54" width="208" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
-<text x="3963.69" y="4965.66" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ IFindGameUseCase</text>
-<rect x="3548.31" y="4987.37" width="295" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
-<text x="3695.81" y="5010.49" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ IFindLevelIdsOfGameUseCase</text>
-<rect x="3320.19" y="4987.37" width="208" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
-<text x="3424.19" y="5010.49" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ IListLevelsUseCase</text>
-<rect x="3043.31" y="4942.54" width="226" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
-<text x="3156.31" y="4965.66" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ IUpdateLevelUseCase</text>
-<rect x="2755" y="4854.11" width="289" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
-<text x="2899.5" y="4877.23" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ IFindGamesOfLevelsUseCase</text>
-<rect x="2570.8" y="4724.51" width="180" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
-<text x="2660.8" y="4747.63" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► LevelRepository</text>
-<rect x="4052.83" y="4640.28" width="181" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
-<text x="4143.33" y="4658.28" font-size="14" text-anchor="middle" fill="#3E2370">«UseCase»</text>
-<text x="4143.33" y="4682.28" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">FindGameUseCase</text>
-<rect x="3859.95" y="4708.74" width="195" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
-<text x="3957.45" y="4726.74" font-size="14" text-anchor="middle" fill="#3E2370">«UseCase»</text>
-<text x="3957.45" y="4750.74" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">CreateLevelUseCase</text>
-<rect x="3583.24" y="4756.68" width="268" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
-<text x="3717.24" y="4774.68" font-size="14" text-anchor="middle" fill="#3E2370">«UseCase»</text>
-<text x="3717.24" y="4798.68" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">FindLevelIdsOfGameUseCase</text>
-<rect x="3382.81" y="4762.75" width="181" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
-<text x="3473.31" y="4780.75" font-size="14" text-anchor="middle" fill="#3E2370">«UseCase»</text>
-<text x="3473.31" y="4804.75" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">ListLevelsUseCase</text>
-<rect x="3161.55" y="4733.63" width="199" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
-<text x="3261.05" y="4751.63" font-size="14" text-anchor="middle" fill="#3E2370">«UseCase»</text>
-<text x="3261.05" y="4775.63" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">UpdateLevelUseCase</text>
-<rect x="2888.78" y="4659.02" width="263" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
-<text x="3020.28" y="4677.02" font-size="14" text-anchor="middle" fill="#3E2370">«UseCase»</text>
-<text x="3020.28" y="4701.02" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">FindGamesOfLevelsUseCase</text>
-<rect x="4732.59" y="5317.28" width="250" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
-<text x="4857.59" y="5335.28" font-size="14" text-anchor="middle" fill="#163D6B">«Adapter»</text>
-<text x="4857.59" y="5359.28" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">PrismaGameCatalogReader</text>
-<rect x="2155.79" y="5317.85" width="215" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
-<text x="2263.29" y="5335.85" font-size="14" text-anchor="middle" fill="#163D6B">«Adapter»</text>
-<text x="2263.29" y="5359.85" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">PrismaLevelRepository</text>
-<rect x="2016.29" y="5197.86" width="161" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
-<text x="2096.79" y="5215.86" font-size="14" text-anchor="middle" fill="#163D6B">«Controller»</text>
-<text x="2096.79" y="5239.86" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">LevelsController</text>
-<rect x="4834.22" y="4969.91" width="226" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
-<text x="4947.22" y="4987.91" font-size="14" text-anchor="middle" fill="#163D6B">«Mapper»</text>
-<text x="4947.22" y="5011.91" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">LevelPersistenceMapper</text>
+<rect x="4364.3" y="4716.17" width="215" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="4471.8" y="4739.29" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► GameCatalogReader</text>
+<rect x="4140.73" y="4835.29" width="242" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="4261.73" y="4858.41" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► LevelDocumentChecker</text>
+<rect x="3925.95" y="4922.27" width="221" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="4036.45" y="4945.39" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ ICreateLevelUseCase</text>
+<rect x="3696.83" y="4975.22" width="208" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="3800.83" y="4998.34" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ IFindGameUseCase</text>
+<rect x="3456" y="4993" width="208" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="3560" y="5016.12" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ IListLevelsUseCase</text>
+<rect x="3206.17" y="4975.22" width="226" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="3319.17" y="4998.34" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ IUpdateLevelUseCase</text>
+<rect x="2939.05" y="4922.27" width="289" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="3083.55" y="4945.39" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ IFindGamesOfLevelsUseCase</text>
+<rect x="2768.27" y="4835.29" width="180" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="2858.27" y="4858.41" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► LevelRepository</text>
+<rect x="2500.7" y="4716.17" width="295" height="34" rx="6" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="2648.2" y="4739.29" font-size="17" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ IFindLevelIdsOfGameUseCase</text>
+<rect x="4056.61" y="4613.97" width="181" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="4147.11" y="4631.97" font-size="14" text-anchor="middle" fill="#3E2370">«UseCase»</text>
+<text x="4147.11" y="4655.97" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">FindGameUseCase</text>
+<rect x="3864.24" y="4684.14" width="195" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="3961.74" y="4702.14" font-size="14" text-anchor="middle" fill="#3E2370">«UseCase»</text>
+<text x="3961.74" y="4726.14" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">CreateLevelUseCase</text>
+<rect x="3669.75" y="4728.62" width="181" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="3760.25" y="4746.62" font-size="14" text-anchor="middle" fill="#3E2370">«UseCase»</text>
+<text x="3760.25" y="4770.62" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">ListLevelsUseCase</text>
+<rect x="3447.37" y="4742.96" width="199" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="3546.87" y="4760.96" font-size="14" text-anchor="middle" fill="#3E2370">«UseCase»</text>
+<text x="3546.87" y="4784.96" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">UpdateLevelUseCase</text>
+<rect x="3157.02" y="4716.94" width="268" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="3291.02" y="4734.94" font-size="14" text-anchor="middle" fill="#3E2370">«UseCase»</text>
+<text x="3291.02" y="4758.94" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">FindLevelIdsOfGameUseCase</text>
+<rect x="2885.16" y="4633.29" width="263" height="54" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="3016.66" y="4651.29" font-size="14" text-anchor="middle" fill="#3E2370">«UseCase»</text>
+<text x="3016.66" y="4675.29" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E2370">FindGamesOfLevelsUseCase</text>
+<rect x="4750.76" y="5305.21" width="250" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="4875.76" y="5323.21" font-size="14" text-anchor="middle" fill="#163D6B">«Adapter»</text>
+<text x="4875.76" y="5347.21" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">PrismaGameCatalogReader</text>
+<rect x="4463.02" y="5477.79" width="218" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="4572.02" y="5495.79" font-size="14" text-anchor="middle" fill="#163D6B">«Adapter»</text>
+<text x="4572.02" y="5519.79" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">LevelDocumentSchema</text>
+<rect x="2440.77" y="5477.92" width="215" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="2548.27" y="5495.92" font-size="14" text-anchor="middle" fill="#163D6B">«Adapter»</text>
+<text x="2548.27" y="5519.92" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">PrismaLevelRepository</text>
+<rect x="2281.08" y="5379" width="161" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="2361.58" y="5397" font-size="14" text-anchor="middle" fill="#163D6B">«Controller»</text>
+<text x="2361.58" y="5421" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">LevelsController</text>
+<rect x="2071.47" y="5263.79" width="226" height="54" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="2184.47" y="5281.79" font-size="14" text-anchor="middle" fill="#163D6B">«Mapper»</text>
+<text x="2184.47" y="5305.79" font-size="17" font-weight="bold" text-anchor="middle" fill="#163D6B">LevelPersistenceMapper</text>
 <rect x="3485.5" y="6131.23" width="149" height="54" rx="6" fill="#FFFFFF" stroke="#1F4F8F" stroke-width="1.2"/>
 <text x="3560" y="6149.23" font-size="14" text-anchor="middle" fill="#102F57">«CompositionRoot»</text>
 <text x="3560" y="6173.23" font-size="17" font-weight="bold" text-anchor="middle" fill="#102F57">LevelsModule</text>
@@ -380,36 +385,40 @@
 <path d="M2055.43,2677 L2053.22,2692.5 L2042.15,2681.43" fill="none" stroke="#555555" stroke-width="1.2"/>
 <path d="M1622.18,2102.64 L2162.34,2453.8" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
 <path d="M2162.34,2453.8 L2153.29,2438.37 L2144.57,2451.79 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
-<path d="M4009.91,4762.74 L4187.47,4854.11" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
-<path d="M4187.47,4854.11 L4176.9,4839.68 L4169.58,4853.9 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
-<path d="M4054.95,4736.86 L4351.7,4740.27" fill="none" stroke="#555555" stroke-width="1.2"/>
-<path d="M4337.78,4733.11 L4351.7,4740.27 L4337.62,4747.11" fill="none" stroke="#555555" stroke-width="1.2"/>
-<path d="M3859.95,4724.84 L3163.78,4647.02 L2876.78,4647.02 L2699.66,4724.51" fill="none" stroke="#555555" stroke-width="1.2"/>
-<path d="M2715.29,4725.31 L2699.66,4724.51 L2709.68,4712.48" fill="none" stroke="#555555" stroke-width="1.2"/>
-<path d="M4126.73,4694.28 L3974.14,4942.54" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
-<path d="M3974.14,4942.54 L3989.33,4933.1 L3975.7,4924.72 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
-<path d="M4233.83,4688.55 L4386.86,4724.51" fill="none" stroke="#555555" stroke-width="1.2"/>
-<path d="M4374.83,4714.49 L4386.86,4724.51 L4371.63,4728.12" fill="none" stroke="#555555" stroke-width="1.2"/>
-<path d="M3714.62,4810.68 L3697.46,4987.37" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
-<path d="M3697.46,4987.37 L3706.97,4972.22 L3691.04,4970.67 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
-<path d="M3851.24,4780.26 L4066.95,4774.74 L4351.7,4750.62" fill="none" stroke="#555555" stroke-width="1.2"/>
-<path d="M4337.16,4744.82 L4351.7,4750.62 L4338.34,4758.77" fill="none" stroke="#555555" stroke-width="1.2"/>
-<path d="M3632.52,4810.68 L3575.81,4828.75 L3370.81,4828.75 L2750.8,4752.57" fill="none" stroke="#555555" stroke-width="1.2"/>
-<path d="M2763.84,4761.22 L2750.8,4752.57 L2765.55,4747.33" fill="none" stroke="#555555" stroke-width="1.2"/>
-<path d="M3002.66,4713.02 L2910.59,4854.11" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
-<path d="M2910.59,4854.11 L2926.03,4845.08 L2912.63,4836.34 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
-<path d="M2888.78,4706.32 L2750.8,4727.62" fill="none" stroke="#555555" stroke-width="1.2"/>
-<path d="M2765.7,4732.4 L2750.8,4727.62 L2763.57,4718.56" fill="none" stroke="#555555" stroke-width="1.2"/>
-<path d="M3467.13,4816.75 L3428.08,4987.37" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
-<path d="M3428.08,4987.37 L3439.45,4973.56 L3423.86,4969.99 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
-<path d="M3553.62,4816.75 L3571.24,4822.68 L3863.24,4822.68 L4351.7,4756.15" fill="none" stroke="#555555" stroke-width="1.2"/>
-<path d="M4336.88,4751.1 L4351.7,4756.15 L4338.77,4764.98" fill="none" stroke="#555555" stroke-width="1.2"/>
-<path d="M3382.81,4798.62 L3372.55,4799.63 L3149.55,4799.63 L2750.8,4752.21" fill="none" stroke="#555555" stroke-width="1.2"/>
-<path d="M2763.87,4760.82 L2750.8,4752.21 L2765.53,4746.91" fill="none" stroke="#555555" stroke-width="1.2"/>
-<path d="M3246.83,4787.63 L3165.26,4942.54" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
-<path d="M3165.26,4942.54 L3179.79,4932.11 L3165.64,4924.65 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
-<path d="M3161.55,4757.46 L2750.8,4744.38" fill="none" stroke="#555555" stroke-width="1.2"/>
-<path d="M2764.57,4751.82 L2750.8,4744.38 L2765.01,4737.83" fill="none" stroke="#555555" stroke-width="1.2"/>
+<path d="M3970.58,4738.14 L4030.88,4922.27" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
+<path d="M4030.88,4922.27 L4033.5,4904.57 L4018.3,4909.55 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
+<path d="M4059.24,4715.35 L4364.3,4728.53" fill="none" stroke="#555555" stroke-width="1.2"/>
+<path d="M4350.61,4720.93 L4364.3,4728.53 L4350.01,4734.92" fill="none" stroke="#555555" stroke-width="1.2"/>
+<path d="M3929.72,4738.14 L3862.75,4794.62 L3658.37,4808.96 L2948.27,4847.41" fill="none" stroke="#555555" stroke-width="1.2"/>
+<path d="M2962.63,4853.65 L2948.27,4847.41 L2961.87,4839.67" fill="none" stroke="#555555" stroke-width="1.2"/>
+<path d="M4019.12,4738.14 L4225.6,4835.29" fill="none" stroke="#555555" stroke-width="1.2"/>
+<path d="M4215.91,4822.99 L4225.6,4835.29 L4209.95,4835.66" fill="none" stroke="#555555" stroke-width="1.2"/>
+<path d="M4128.34,4667.97 L4071.24,4750.14 L3819.82,4975.22" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
+<path d="M3819.82,4975.22 L3837.08,4970.51 L3826.41,4958.59 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
+<path d="M4237.61,4666.67 L4411.93,4716.17" fill="none" stroke="#555555" stroke-width="1.2"/>
+<path d="M4400.37,4705.61 L4411.93,4716.17 L4396.55,4719.08" fill="none" stroke="#555555" stroke-width="1.2"/>
+<path d="M3157.02,4741.69 L2795.7,4735.64" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
+<path d="M2795.7,4735.64 L2811.57,4743.91 L2811.84,4727.91 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
+<path d="M3350.96,4770.94 L3435.37,4808.96 L3658.37,4808.96 L3862.75,4794.62 L4364.3,4744.02" fill="none" stroke="#555555" stroke-width="1.2"/>
+<path d="M4349.66,4738.46 L4364.3,4744.02 L4351.07,4752.39" fill="none" stroke="#555555" stroke-width="1.2"/>
+<path d="M3183.18,4770.94 L2926.17,4835.29" fill="none" stroke="#555555" stroke-width="1.2"/>
+<path d="M2941.45,4838.68 L2926.17,4835.29 L2938.05,4825.1" fill="none" stroke="#555555" stroke-width="1.2"/>
+<path d="M3023.14,4687.29 L3079.48,4922.27" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
+<path d="M3079.48,4922.27 L3083.53,4904.84 L3067.97,4908.57 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
+<path d="M2994.39,4687.29 L2872.29,4835.29" fill="none" stroke="#555555" stroke-width="1.2"/>
+<path d="M2886.6,4828.94 L2872.29,4835.29 L2875.8,4820.03" fill="none" stroke="#555555" stroke-width="1.2"/>
+<path d="M3738.99,4782.62 L3573.38,4993" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
+<path d="M3573.38,4993 L3589.57,4985.38 L3576.99,4975.48 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
+<path d="M3850.75,4754.03 L4071.24,4750.14 L4364.3,4737.72" fill="none" stroke="#555555" stroke-width="1.2"/>
+<path d="M4350.01,4731.32 L4364.3,4737.72 L4350.61,4745.31" fill="none" stroke="#555555" stroke-width="1.2"/>
+<path d="M3708.67,4782.62 L3658.37,4808.96 L2948.27,4847.41" fill="none" stroke="#555555" stroke-width="1.2"/>
+<path d="M2962.63,4853.65 L2948.27,4847.41 L2961.87,4839.67" fill="none" stroke="#555555" stroke-width="1.2"/>
+<path d="M3519.2,4796.96 L3336.58,4975.22" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
+<path d="M3336.58,4975.22 L3353.62,4969.77 L3342.44,4958.32 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
+<path d="M3447.37,4781.85 L2948.27,4841.53" fill="none" stroke="#555555" stroke-width="1.2"/>
+<path d="M2963,4846.82 L2948.27,4841.53 L2961.34,4832.91" fill="none" stroke="#555555" stroke-width="1.2"/>
+<path d="M3646.37,4792.09 L3657.75,4794.62 L4140.73,4840.74" fill="none" stroke="#555555" stroke-width="1.2"/>
+<path d="M4127.46,4832.44 L4140.73,4840.74 L4126.13,4846.37" fill="none" stroke="#555555" stroke-width="1.2"/>
 <path d="M3760.21,4149.03 L3790.46,4088.64 L3981.79,4053.6" fill="none" stroke="#555555" stroke-width="1.4"/>
 <path d="M3760.21,4149.03 L3770.05,4142.78 L3769.16,4131.15 L3759.32,4137.4 z" fill="#555555" stroke="#555555"/>
 <path d="M3292.75,3956.91 L3422.8,4161.61" fill="none" stroke="#555555" stroke-width="1.4"/>
@@ -424,16 +433,18 @@
 <path d="M3125.3,4039.63 L3138.99,4028.12 L3124.31,4021.77 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
 <path d="M3850.49,3905.54 L3776.18,3747.33 L3608.87,3654.89" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
 <path d="M3608.87,3654.89 L3619,3669.63 L3626.74,3655.62 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
-<path d="M2177.29,5211.49 L3321.85,5021.37" fill="none" stroke="#555555" stroke-width="1.2"/>
-<path d="M3306.89,5016.76 L3321.85,5021.37 L3309.19,5030.57" fill="none" stroke="#555555" stroke-width="1.2"/>
-<path d="M2177.29,5208.8 L3281.31,4988.54 L3308.19,4975.37 L4110,4883.74" fill="none" stroke="#555555" stroke-width="1.2"/>
-<path d="M4095.3,4878.37 L4110,4883.74 L4096.89,4892.28" fill="none" stroke="#555555" stroke-width="1.2"/>
-<path d="M2177.29,5204.7 L3088.42,4976.54" fill="none" stroke="#555555" stroke-width="1.2"/>
-<path d="M3073.14,4973.15 L3088.42,4976.54 L3076.54,4986.73" fill="none" stroke="#555555" stroke-width="1.2"/>
-<path d="M4839.74,5317.28 L4470.44,4758.51" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
-<path d="M4470.44,4758.51 L4472.58,4776.27 L4485.93,4767.45 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
-<path d="M2281.07,5317.85 L2649.6,4758.51" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
-<path d="M2649.6,4758.51 L2634.12,4767.47 L2647.48,4776.27 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
+<path d="M2442.08,5379.4 L3508.55,5027" fill="none" stroke="#555555" stroke-width="1.2"/>
+<path d="M3493.06,5024.75 L3508.55,5027 L3497.46,5038.04" fill="none" stroke="#555555" stroke-width="1.2"/>
+<path d="M2442.08,5386.08 L3916.83,5021.22 L4011.64,4956.27" fill="none" stroke="#555555" stroke-width="1.2"/>
+<path d="M3996.13,4958.41 L4011.64,4956.27 L4004.04,4969.95" fill="none" stroke="#555555" stroke-width="1.2"/>
+<path d="M2424.06,5379 L3279.82,5009.22" fill="none" stroke="#555555" stroke-width="1.2"/>
+<path d="M3264.19,5008.35 L3279.82,5009.22 L3269.75,5021.2" fill="none" stroke="#555555" stroke-width="1.2"/>
+<path d="M4559.18,5477.79 L4269.81,4869.29" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
+<path d="M4269.81,4869.29 L4269.46,4887.17 L4283.91,4880.3 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
+<path d="M4857.55,5305.21 L4483.26,4750.17" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
+<path d="M4483.26,4750.17 L4485.57,4767.91 L4498.84,4758.96 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
+<path d="M2561.09,5477.92 L2850.2,4869.29" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
+<path d="M2850.2,4869.29 L2836.1,4880.31 L2850.56,4887.17 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
 <path d="M4835.22,2928.37 L5028.75,2685.27" fill="none" stroke="#1E6B3A" stroke-width="1.4" stroke-dasharray="7 5"/>
 <path d="M5028.75,2685.27 L5012.53,2692.81 L5025.05,2702.77 z" fill="#FFFFFF" stroke="#1E6B3A" stroke-width="1.4"/>
 <path d="M4819.03,2928.37 L4875.79,2639.27 L4918.72,2475.2" fill="none" stroke="#555555" stroke-width="1.2"/>
@@ -542,8 +553,8 @@
 <path d="M1595.15,1971.36 L1610.79,1972.16 L1600.77,1984.19" fill="none" stroke="#2F6DB5" stroke-width="1.2"/>
 <path d="M986.9,2460.26 L1587.4,1906.16 L1702.64,1856.62" fill="none" stroke="#2F6DB5" stroke-width="1.2" stroke-dasharray="7 5"/>
 <path d="M1687.01,1855.71 L1702.64,1856.62 L1692.54,1868.58" fill="none" stroke="#2F6DB5" stroke-width="1.2"/>
-<path d="M3522.71,6131.23 L2382.79,5305.85 L2177.29,5247.66" fill="none" stroke="#2F6DB5" stroke-width="1.2" stroke-dasharray="7 5"/>
-<path d="M2188.85,5258.21 L2177.29,5247.66 L2192.67,5244.74" fill="none" stroke="#2F6DB5" stroke-width="1.2"/>
+<path d="M3510.28,6131.23 L2428.77,5543.92 L2374.73,5433" fill="none" stroke="#2F6DB5" stroke-width="1.2" stroke-dasharray="7 5"/>
+<path d="M2374.57,5448.65 L2374.73,5433 L2387.15,5442.52" fill="none" stroke="#2F6DB5" stroke-width="1.2"/>
 <path d="M6316.2,3343 L5394.69,2297.65 L5131.82,2091.38" fill="none" stroke="#2F6DB5" stroke-width="1.2" stroke-dasharray="7 5"/>
 <path d="M5138.52,2105.53 L5131.82,2091.38 L5147.16,2094.52" fill="none" stroke="#2F6DB5" stroke-width="1.2"/>
 <path d="M6312.62,3343 L5319.57,2363.65" fill="none" stroke="#2F6DB5" stroke-width="1.2" stroke-dasharray="7 5"/>
@@ -580,8 +591,8 @@
 <path d="M3232.78,4048.47 L3217.63,4044.53 L3229.87,4034.78" fill="none" stroke="#555555" stroke-width="1.2"/>
 <path d="M3689.53,3967.25 L3679.03,3813.33" fill="none" stroke="#555555" stroke-width="1.2"/>
 <path d="M3673,3827.78 L3679.03,3813.33 L3686.96,3826.83" fill="none" stroke="#555555" stroke-width="1.2"/>
-<path d="M4864.55,5317.28 L4940.26,5023.91" fill="none" stroke="#555555" stroke-width="1.2"/>
-<path d="M4929.98,5035.72 L4940.26,5023.91 L4943.54,5039.22" fill="none" stroke="#555555" stroke-width="1.2"/>
+<path d="M2529.83,5477.92 L2454.08,5367 L2279.99,5317.79" fill="none" stroke="#555555" stroke-width="1.2"/>
+<path d="M2291.55,5328.33 L2279.99,5317.79 L2295.36,5314.86" fill="none" stroke="#555555" stroke-width="1.2"/>
 <path d="M2767.56,3597.31 L2807.23,3523.08 L2807.23,3445.08 L2743.22,3385.79" fill="none" stroke="#555555" stroke-width="1.2"/>
 <path d="M2748.74,3400.44 L2743.22,3385.79 L2758.25,3390.17" fill="none" stroke="#555555" stroke-width="1.2"/>
 <path d="M2277.94,3525.77 L2648.23,3490.98" fill="none" stroke="#555555" stroke-width="1.2"/>

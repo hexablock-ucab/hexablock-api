@@ -190,12 +190,11 @@ export class AccountsDomainTestApi {
     }
   }
 
-  public thenRoleHasPermissions(expectedRole: string, canChangeLevels: boolean): void {
+  public thenRoleHasPermissions(expectedRole: string, isAdmin: boolean): void {
     expect(this.thrownError).toBeUndefined();
     expect(this.role?.value).toBe(expectedRole);
     expect(this.role?.toString()).toBe(expectedRole);
-    expect(this.role?.canChangeLevels()).toBe(canChangeLevels);
-    expect(this.role?.isAdmin()).toBe(canChangeLevels);
+    expect(this.role?.isAdmin()).toBe(isAdmin);
     if (this.otherRole) {
       expect(this.role?.equals(this.otherRole)).toBe(expectedRole === this.otherRole.value);
     }

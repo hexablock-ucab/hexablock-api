@@ -1355,15 +1355,6 @@
           "kind": "query"
         },
         {
-          "name": "canChangeLevels",
-          "parameters": [],
-          "returns": "boolean",
-          "visibility": "public",
-          "static": false,
-          "abstract": false,
-          "kind": "query"
-        },
-        {
           "name": "isAdmin",
           "parameters": [],
           "returns": "boolean",
@@ -1405,7 +1396,7 @@
         "ADR-0006"
       ],
       "invariant": null,
-      "summary": "PLAYER or ADMIN. canChangeLevels() is true only for ADMIN; the authorization aspect (C-08) asks it.",
+      "summary": "PLAYER or ADMIN. Which roles may run a use case is the list of its authorization aspect (ADR-0006), not a question to the role.",
       "file": "src/modules/accounts/domain/role.ts"
     },
     {
@@ -2367,6 +2358,44 @@
       "file": "src/modules/levels/application/ports/game-catalog-reader.ts"
     },
     {
+      "name": "LevelDocumentChecker",
+      "kind": "interface",
+      "stereotypes": [],
+      "layer": "application",
+      "port": "output",
+      "package": "levels",
+      "folder": "application/ports",
+      "scope": "levels",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "check",
+          "parameters": [
+            {
+              "name": "raw",
+              "type": "unknown"
+            }
+          ],
+          "returns": "LevelDocumentObject",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query",
+          "exceptions": [
+            "LevelValidationError"
+          ]
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [],
+      "traces": [],
+      "invariant": null,
+      "summary": "Output port: checks that a level document received from outside follows level.schema.json (FR-23); the use cases call it first, behind the authorization aspect.",
+      "file": "src/modules/levels/application/ports/level-document-checker.ts"
+    },
+    {
       "name": "ICreateLevelUseCase",
       "kind": "interface",
       "stereotypes": [],
@@ -2471,59 +2500,6 @@
       "traces": [],
       "invariant": null,
       "summary": "Input port of the FindGame use case: what controllers and other modules depend on."
-    },
-    {
-      "name": "IFindLevelIdsOfGameUseCase",
-      "kind": "interface",
-      "stereotypes": [],
-      "layer": "application",
-      "port": "input",
-      "package": "levels",
-      "folder": "application/ports/input",
-      "scope": "levels",
-      "typeParameters": [],
-      "attributes": [],
-      "operations": [
-        {
-          "name": "execute",
-          "parameters": [
-            {
-              "name": "input",
-              "type": "FindLevelIdsOfGameInput"
-            }
-          ],
-          "returns": "Promise<LevelId[]>",
-          "visibility": "public",
-          "static": false,
-          "abstract": false,
-          "kind": "query"
-        }
-      ],
-      "literals": [],
-      "relations": [
-        {
-          "type": "bind",
-          "target": "IUseCase",
-          "targetType": "IUseCase<FindLevelIdsOfGameInput, LevelId[]>",
-          "label": null,
-          "multiplicity": null,
-          "role": null,
-          "bindings": [
-            {
-              "parameter": "TInput",
-              "argument": "FindLevelIdsOfGameInput"
-            },
-            {
-              "parameter": "TOutput",
-              "argument": "LevelId[]"
-            }
-          ]
-        }
-      ],
-      "patterns": [],
-      "traces": [],
-      "invariant": null,
-      "summary": "Input port of the FindLevelIdsOfGame use case: what controllers and other modules depend on."
     },
     {
       "name": "IListLevelsUseCase",
@@ -2822,6 +2798,12 @@
           "static": false
         },
         {
+          "name": "documentChecker",
+          "type": "LevelDocumentChecker",
+          "visibility": "private",
+          "static": false
+        },
+        {
           "name": "clock",
           "type": "Clock",
           "visibility": "private",
@@ -2843,6 +2825,10 @@
             {
               "name": "validatorRegistry",
               "type": "LevelValidatorRegistry"
+            },
+            {
+              "name": "documentChecker",
+              "type": "LevelDocumentChecker"
             },
             {
               "name": "clock",
@@ -2911,6 +2897,15 @@
           "label": null,
           "multiplicity": "1",
           "role": "validatorRegistry",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "LevelDocumentChecker",
+          "targetType": "LevelDocumentChecker",
+          "label": null,
+          "multiplicity": "1",
+          "role": "documentChecker",
           "bindings": null
         },
         {
@@ -3336,6 +3331,12 @@
           "static": false
         },
         {
+          "name": "documentChecker",
+          "type": "LevelDocumentChecker",
+          "visibility": "private",
+          "static": false
+        },
+        {
           "name": "clock",
           "type": "Clock",
           "visibility": "private",
@@ -3353,6 +3354,10 @@
             {
               "name": "validatorRegistry",
               "type": "LevelValidatorRegistry"
+            },
+            {
+              "name": "documentChecker",
+              "type": "LevelDocumentChecker"
             },
             {
               "name": "clock",
@@ -3415,6 +3420,15 @@
         },
         {
           "type": "association",
+          "target": "LevelDocumentChecker",
+          "targetType": "LevelDocumentChecker",
+          "label": null,
+          "multiplicity": "1",
+          "role": "documentChecker",
+          "bindings": null
+        },
+        {
+          "type": "association",
           "target": "Clock",
           "targetType": "Clock",
           "label": null,
@@ -3428,6 +3442,59 @@
       "invariant": null,
       "summary": "Updates a level (FR-23, ADMIN only) with a greater version, validated again by its variant's validator.",
       "file": "src/modules/levels/application/use-cases/update-level.use-case.ts"
+    },
+    {
+      "name": "IFindLevelIdsOfGameUseCase",
+      "kind": "interface",
+      "stereotypes": [],
+      "layer": "application",
+      "port": "input",
+      "package": "levels",
+      "folder": "application/ports/input",
+      "scope": "levels",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "execute",
+          "parameters": [
+            {
+              "name": "input",
+              "type": "FindLevelIdsOfGameInput"
+            }
+          ],
+          "returns": "Promise<LevelId[]>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "bind",
+          "target": "IUseCase",
+          "targetType": "IUseCase<FindLevelIdsOfGameInput, LevelId[]>",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": [
+            {
+              "parameter": "TInput",
+              "argument": "FindLevelIdsOfGameInput"
+            },
+            {
+              "parameter": "TOutput",
+              "argument": "LevelId[]"
+            }
+          ]
+        }
+      ],
+      "patterns": [],
+      "traces": [],
+      "invariant": null,
+      "summary": "Input port of the FindLevelIdsOfGame use case: what controllers and other modules depend on."
     },
     {
       "name": "GameNotFoundError",
@@ -3998,6 +4065,12 @@
           "static": false
         },
         {
+          "name": "uniquePayloadKeyValue",
+          "type": "string",
+          "visibility": "private",
+          "static": false
+        },
+        {
           "name": "updatedAtValue",
           "type": "Timestamp",
           "visibility": "private",
@@ -4095,6 +4168,15 @@
           "name": "document",
           "parameters": [],
           "returns": "LevelDocument",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "uniquePayloadKey",
+          "parameters": [],
+          "returns": "string",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -4306,7 +4388,7 @@
           "parameters": [
             {
               "name": "raw",
-              "type": "unknown"
+              "type": "LevelDocumentObject"
             }
           ],
           "returns": "LevelDocument",
@@ -4323,7 +4405,7 @@
           "parameters": [
             {
               "name": "raw",
-              "type": "unknown"
+              "type": "LevelDocumentObject"
             }
           ],
           "returns": "LevelDocument",
@@ -5449,6 +5531,91 @@
       "file": "src/modules/levels/interface-adapters/controllers/levels.controller.ts"
     },
     {
+      "kind": "class",
+      "typeParameters": [],
+      "literals": [],
+      "patterns": [],
+      "traces": [],
+      "invariant": null,
+      "port": null,
+      "name": "LevelDocumentSchema",
+      "stereotypes": [
+        "Adapter"
+      ],
+      "layer": "adapters",
+      "package": "levels",
+      "folder": "interface-adapters/validation",
+      "scope": "levels",
+      "attributes": [
+        {
+          "name": "validateSchema",
+          "type": "ValidateFunction",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "LevelDocumentSchema",
+          "parameters": [
+            {
+              "name": "schemaFile",
+              "type": "string"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "check",
+          "parameters": [
+            {
+              "name": "body",
+              "type": "unknown"
+            }
+          ],
+          "returns": "LevelDocumentObject",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query",
+          "exceptions": [
+            "LevelValidationError"
+          ]
+        },
+        {
+          "name": "violationsOf",
+          "parameters": [
+            {
+              "name": "body",
+              "type": "unknown"
+            }
+          ],
+          "returns": "DomainErrorDetail[]",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "relations": [
+        {
+          "type": "realization",
+          "target": "LevelDocumentChecker",
+          "targetType": "LevelDocumentChecker",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "summary": "Adapter of LevelDocumentChecker: checks the shape of a level document against docs/schemas/level.schema.json, the one place that describes the format (FR-23), and lists every violation with its field.",
+      "file": "src/modules/levels/interface-adapters/validation/level-document-schema.ts"
+    },
+    {
       "name": "LevelPersistenceMapper",
       "kind": "class",
       "stereotypes": [
@@ -5711,7 +5878,10 @@
           "visibility": "public",
           "static": false,
           "abstract": false,
-          "kind": "command"
+          "kind": "command",
+          "exceptions": [
+            "LevelValidationError"
+          ]
         },
         {
           "name": "update",
@@ -5728,7 +5898,8 @@
           "kind": "command",
           "exceptions": [
             "LevelNotFoundError",
-            "LevelVersionNotGreaterError"
+            "LevelVersionNotGreaterError",
+            "LevelValidationError"
           ]
         }
       ],
