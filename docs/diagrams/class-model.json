@@ -233,6 +233,20 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "verifyAgainstDecoy",
+          "parameters": [
+            {
+              "name": "plainPassword",
+              "type": "PlainPassword"
+            }
+          ],
+          "returns": "Promise<void>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
         }
       ],
       "literals": [],
@@ -1770,7 +1784,14 @@
       "folder": "frameworks/security",
       "scope": "accounts",
       "typeParameters": [],
-      "attributes": [],
+      "attributes": [
+        {
+          "name": "decoyHash",
+          "type": "Promise<string>",
+          "visibility": "private",
+          "static": false
+        }
+      ],
       "operations": [
         {
           "name": "hash",
@@ -1803,6 +1824,20 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "verifyAgainstDecoy",
+          "parameters": [
+            {
+              "name": "plainPassword",
+              "type": "PlainPassword"
+            }
+          ],
+          "returns": "Promise<void>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
         }
       ],
       "literals": [],
