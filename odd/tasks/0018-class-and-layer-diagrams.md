@@ -60,7 +60,7 @@ The API gets the two mandatory diagrams of assignment §4 (class diagram and Cle
 
 ## Log
 
-- 2026-12-08 — Eduard Velasco (group chat, faithful paraphrase): start with the API diagrams; use the ELK generator of app PR #31, one full image per diagram; draft PR for his review.
+- 2026-12-08 — Eduard Velasco (faithful paraphrase): start with the API diagrams; use the ELK generator of app PR #31, one full image per diagram; draft PR for his review.
 - 2026-12-09 — Valentina Maza with Claude: step 0 done, model and check written, diagrams generated and reviewed by zones.
 - 2026-12-09 — Eduard's review of the PR (request changes, groups A to D) and his prompt for it. Team decisions that prevail: the API keeps the tactical-DDD stereotypes `«AggregateRoot»`, `«Entity»`, `«ValueObject»` (C-32, ADR-0009; decision 19 belongs to the app); static constants are private like every attribute (decision 1, changed in PR #44); `knownContradictions` matches whole entries and fails on stale ones. Group D went into PR #44.
 - 2026-12-09 — Group A: the notation fixes (A1, A2, A3, A7, A8, A9, A10, A11), new checks for lines on borders, through template boxes, notes and titles, and for labels (A4, A5, A6), the bands wrapped into rows (A17: 11 700 x 11 400 px instead of 19 000 x 9 000), and the layers diagram fixes with two new checks (A12 to A15). Group B: `docs/diagrams/README.md`. 48 tool tests pass.
