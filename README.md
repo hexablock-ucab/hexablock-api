@@ -35,7 +35,7 @@ Every class, interface and port of `src/` in one UML 2.5 diagram: one band per C
 
 [![Class diagram](docs/diagrams/class-diagram.png)](docs/diagrams/class-diagram.png)
 
-Open the [SVG](docs/diagrams/class-diagram.svg) to zoom, the [interactive explorer](docs/diagrams/class-explorer.html) (download and open it offline) to filter by module, layer or pattern, or the editable [draw.io source](docs/diagrams/class-diagram.drawio).
+Open the [SVG](docs/diagrams/class-diagram.svg) to zoom, or the editable [draw.io source](docs/diagrams/class-diagram.drawio).
 
 ### Clean Architecture layers
 

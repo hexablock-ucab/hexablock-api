@@ -4,9 +4,8 @@
  *   - the class diagram (assignment §4.1): class-diagram.svg, .png and .drawio, one image with
  *     every class of the model;
  *   - the Clean Architecture layers diagram (§4.2): clean-architecture.svg, .png and .drawio;
- *   - the interactive explorer class-explorer.html (one file, opens offline).
  * Layout: ELK Layered (vendor/elk.bundled.js) through layout.mjs; drawing: uml.mjs and figures.mjs;
- * editable sources: drawio.mjs. The explorer inlines the same modules, so it draws the same boxes.
+ * editable sources: drawio.mjs.
  * The renderer comes from hexablock-app PR #31 (feat/diagram-renderer), with the notation of the
  * 2026-12-01 diagram corrections.
  *
@@ -27,7 +26,6 @@ import { layersFigure, renderFigureSvg, overlappingChips, chipsOutsideRing, line
 import { drawioFile, classDiagramPage, figurePage } from './drawio.mjs';
 import { umlViolations, classify } from './rules.mjs';
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 
 /** The two diagrams: base path, title and the zoom of their PNG (1 = one SVG unit per pixel). */
@@ -81,7 +79,7 @@ export function structuralErrors(model) {
  * Generates every derived file from a parsed class model.
  * Returns { files: Map<path, text>, svgs: Map<base path, svg>, errors, warnings, scene }.
  */
-export async function generate(model, { template, elkSource, modules, elk } = {}) {
+export async function generate(model, { elk } = {}) {
   const errors = structuralErrors(model);
   const { errors: broken, warnings } = classify(model, umlViolations(model));
   errors.push(...broken.map((v) => `[${v.rule}] ${v.cls}: ${v.text}`));
@@ -121,37 +119,7 @@ export async function generate(model, { template, elkSource, modules, elk } = {}
   svgs.set(DIAGRAMS.layers.base, layersSvg);
   files.set(`${DIAGRAMS.layers.base}.svg`, `${layersSvg}\n`);
   files.set(`${DIAGRAMS.layers.base}.drawio`, drawioFile([figurePage(fig, { id: 'layers', name: 'Clean Architecture layers' })]));
-  if (template !== undefined) files.set('docs/diagrams/class-explorer.html', explorerPage(model, scene, { template, elkSource, modules }));
   return { files, svgs, errors, warnings, scene };
-}
-
-/** The scene without the class objects: the positions and routes the explorer draws at once. */
-export function compactScene(scene) {
-  const r = (n) => Math.round(n * 100) / 100;
-  return {
-    width: scene.width,
-    height: scene.height,
-    containers: scene.containers,
-    nodes: scene.nodes.map((n) => [n.id, r(n.x), r(n.y)]),
-    edges: scene.edges.map((e) => [e.id, e.points.map((p) => [r(p.x), r(p.y)]), e.labels.map((l) => [l.text, r(l.x), r(l.y), l.width, l.height])]),
-  };
-}
-
-/** The explorer: the template with ELK, the shared modules, the model and the precomputed layout inlined. */
-export function explorerPage(model, scene, { template, elkSource, modules }) {
-  const safe = (s) => s.replace(/<\/(script)/gi, '<\\/$1');
-  // The notes (the composition root) travel with the classes, so the explorer draws them too.
-  const notes = scene.nodes.filter((n) => n.cls.kind === 'note').map((n) => ({ ...n.cls, summary: n.cls.lines.join(' ') }));
-  const data = JSON.stringify({ model: { classes: [...model.classes, ...notes] }, scene: compactScene(scene) }).replace(/<\//g, '<\\/');
-  const code = modules
-    .map((m) => m.replace(/^import [^;]*;$/gm, '').replace(/^export (?=(const|function|async function|let|class) )/gm, ''))
-    .join('\n');
-  const banner = '<!-- Generated from docs/diagrams/class-model.json by tool/class-model/generate.mjs; do not edit by hand. Includes elkjs 0.12.2 (Eclipse Layout Kernel, EPL-2.0). -->';
-  return template
-    .replace('<!doctype html>', () => `<!doctype html>\n${banner}`)
-    .replace('/*ELK*/', () => safe(elkSource))
-    .replace('/*MODULES*/', () => safe(code))
-    .replace('/*DATA*/', () => data);
 }
 
 // ---------------------------------------------------------------- PNG files
@@ -228,9 +196,6 @@ export async function generateRepo(root, { model } = {}) {
   const json = model || JSON.parse(fs.readFileSync(path.join(root, 'docs/diagrams/class-model.json'), 'utf8'));
   const ELK = require('./vendor/elk.bundled.js');
   return generate(json, {
-    template: fs.readFileSync(path.join(HERE, 'explorer-template.html'), 'utf8'),
-    elkSource: fs.readFileSync(path.join(HERE, 'vendor/elk.bundled.js'), 'utf8'),
-    modules: ['uml.mjs', 'layout.mjs'].map((f) => fs.readFileSync(path.join(HERE, f), 'utf8')),
     elk: new ELK(),
   });
 }

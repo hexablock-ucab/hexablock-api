@@ -1,9 +1,7 @@
 /**
- * UML 2.5 class boxes and relations as SVG, shared by the static class diagram and the explorer.
+ * UML 2.5 class boxes and relations as SVG.
  *
- * Pure and browser-safe: no imports, no I/O and no DOM. The generator imports it in Node, and it
- * inlines the same source in class-explorer.html, so the image and the explorer cannot draw a
- * class differently. Sizes come from a table of font widths, not from a browser, so the layout is
+ * Pure: no imports, no I/O and no DOM. Sizes come from a table of font widths, not from a browser, so the layout is
  * the same on every machine and `generate.mjs --check` can compare the output byte by byte.
  */
 
