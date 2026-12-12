@@ -35,11 +35,11 @@ Every class, interface and port of `src/` in one UML 2.5 diagram: one band per C
 
 [![Class diagram](docs/diagrams/class-diagram.png)](docs/diagrams/class-diagram.png)
 
-Open the [SVG](docs/diagrams/class-diagram.svg) to zoom, the [interactive explorer](docs/diagrams/class-explorer.html) (download and open it offline) to filter by module, layer or pattern, or the editable [draw.io source](docs/diagrams/class-diagram.drawio).
+Open the [SVG](docs/diagrams/class-diagram.svg) to zoom, or the editable [draw.io source](docs/diagrams/class-diagram.drawio).
 
 ### Clean Architecture layers
 
-The four concentric layers with the real classes of each module in its sector, the ports on the border between the use cases and the adapters, the adapters that realize them, the aspects and the tests as the outer ring. Every dependency points to the center.
+The four concentric layers with the real classes of each module in its sector, the ports on the border between the use cases and the adapters, the adapters that realize them, the aspects and the tests as the outer ring. Every box has a line (realization, composition, association, the technology it uses, the module that wires it) and every dependency points to the center.
 
 [![Clean Architecture layers](docs/diagrams/clean-architecture.png)](docs/diagrams/clean-architecture.png)
 

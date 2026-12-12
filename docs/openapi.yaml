@@ -517,6 +517,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponseEnvelope'
               examples:
+                statOutOfRange:
+                  summary: A statistic of the third level is out of range
+                  value:
+                    success: false
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Invalid progress payload
+                      details:
+                        - field: levels[2].stats.stars
+                          issue: Must be less than or equal to 3
+                    meta:
+                      timestamp: '2026-11-28T18:00:00.000Z'
                 futureTimestamp:
                   summary: Timestamp more than 5 minutes in the future
                   value:
@@ -1532,7 +1544,15 @@ components:
       properties:
         field:
           type: string
-          description: Dot-separated path or parameter name that caused the error.
+          description: |
+            Location of the value that caused the error, in the request. It is a path built from the
+            JSON property names joined by dots, with the zero-based position of an array item in square
+            brackets (`achievedAt`, `levels[2].stats.moves`, `levels[0].levelId`), or the name of the
+            query or path parameter (`limit`, `gameId`). A client that sends a batch can read the
+            index to find the item that failed and remove or correct only that one.
+          examples:
+            - achievedAt
+            - levels[2].stats.moves
         issue:
           type: string
           description: Human-readable explanation of the validation or domain failure.
