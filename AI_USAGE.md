@@ -765,7 +765,17 @@ _To be written by Eduard Velasco, in the first person._
 
 ### Valentina Maza
 
-_To be written by Valentina Maza, in the first person._
+I asked the AI to review the pull requests in depth, to program the ideas I had for the interface, to give me ideas for colors, sounds and similar details, and to review the whole project in depth looking for errors.
+
+From my perspective, I went over what the AI gave me little by little and checked the information. When I wrote a good prompt and explained myself well, it always gave me a good answer.
+
+It made mistakes in the interface designs, and it did not understand well how the tiles had to be placed. I detected it when I ran the app on the simulator and the board did not work properly.
+
+I would write better prompts: I would take more time to write them calmly and explain myself better, because when I did, everything worked.
+
+My estimate of the share of AI-assisted code in my work: about 95 %.
+
+_Written by Valentina Maza in Spanish; the AI only translated it into English._
 
 ### Ali Dahouk
 
