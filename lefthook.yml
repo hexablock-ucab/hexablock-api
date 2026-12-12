@@ -17,6 +17,8 @@ pre-push:
       run: node tool/check-architecture.mjs
     test-names:
       run: node tool/check-test-names.mjs
+    readme:
+      run: node tool/check-readme.mjs
     class-model:
       glob: "{src/**/*.ts,docs/diagrams/**,tool/class-model/**}"
       run: node tool/class-model/generate.mjs --check && node tool/class-model/check-code.mjs

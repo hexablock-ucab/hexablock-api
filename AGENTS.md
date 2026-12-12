@@ -230,6 +230,7 @@ Available now:
 npm install                          # once after cloning: git hooks (commitlint, lefthook)
 node tool/check-architecture.mjs     # Clean Architecture import rules and the gameId rule
 node tool/check-test-names.mjs       # should_<result>_when_<condition>
+node tool/check-readme.mjs           # README excerpts match the code; links, images, anchors and paths resolve
 node tool/check-coverage.mjs         # 90% minimum in domain and use cases (after a coverage run)
 node tool/class-model/generate.mjs   # redraw the class and layers diagrams from docs/diagrams/class-model.json
 node tool/class-model/generate.mjs --check   # diagrams up to date and the UML rules of the model

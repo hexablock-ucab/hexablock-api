@@ -159,7 +159,7 @@ The aspects, the repositories, the leaderboards and the Prisma schema do not cha
 
 ## Design Patterns
 
-One row per pattern the code implements. Each pattern has its code excerpt below, taken from the file named in its row. The patterns that are not in the Gang of Four catalog, or that look like one and are not, are in their own rows so the table does not claim more than the code does.
+One row per pattern the code implements. Each pattern has its code excerpt below, taken from the file named in its row; `node tool/check-readme.mjs` fails the pre-push hook and the CI when an excerpt differs from that file. The patterns that are not in the Gang of Four catalog, or that look like one and are not, are in their own rows so the table does not claim more than the code does.
 
 | Pattern                                                                        | Category                           | Where                                                                                                                                                                                                                                                                                                                              | Why here                                                                                                                                                                             |
 | ------------------------------------------------------------------------------ | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -455,6 +455,7 @@ npm run build                        # TypeScript / NestJS production build
 npm run check:openapi                # Redocly OpenAPI 3.1 contract validation
 node tool/check-architecture.mjs     # Clean Architecture import & gameId rules
 node tool/check-test-names.mjs       # should_<result>_when_<condition> naming gate
+node tool/check-readme.mjs           # README excerpts match the code; links, images, anchors resolve
 node tool/check-coverage.mjs         # 90% minimum line coverage in domain and application
 node tool/check-levels.mjs           # level JSON Schema and geometric checks
 node tool/class-model/generate.mjs --check && node tool/class-model/check-code.mjs   # diagrams and code agree

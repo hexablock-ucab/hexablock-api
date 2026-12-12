@@ -16,7 +16,7 @@ The README had a thin layer table, no excerpts tied to real files, no step-by-st
 
 ## Scope
 
-- In scope: `README.md`, `docs/adr/0007-*`, `docs/adr/0008-*`, `AI_USAGE.md`, internal process wording in `AGENTS.md`, `CLAUDE.md`, `odd/README.md` and tasks 0018 to 0020.
+- In scope: `README.md`, `docs/adr/0007-*`, `docs/adr/0008-*`, `AI_USAGE.md`, `tool/check-readme.mjs` and its test, `lefthook.yml`, the CI workflow, `package.json`, `CONTRIBUTING.md`, internal process wording in `AGENTS.md`, `CLAUDE.md`, `odd/README.md` and tasks 0018 to 0020.
 - Out of scope: `src/`, tests, `docs/openapi.yaml` (the `ErrorDetail.field` description goes on `docs/error-detail-field`, so the OpenAPI hook does not run here), the levels preview image (stays as on `main`, to be regenerated in the Onix style when the UI exists), `docs/diagrams/` (another task cleans it), the per-member reflections in `AI_USAGE.md`.
 
 ## Specs
@@ -42,13 +42,15 @@ The README had a thin layer table, no excerpts tied to real files, no step-by-st
 - [x] **T4** (S7) Accept ADR-0008 and add histories.
 - [x] **T5** (S8) Close `AI_USAGE.md`.
 - [x] **T6** `log-ai-usage` entry.
+- [x] **T7** (S1–S4) Add `tool/check-readme.mjs` and `tool/test/check-readme.test.mjs`, in `lefthook.yml` (pre-push), the CI, `package.json`, `AGENTS.md` §9 and `CONTRIBUTING.md`, after the review of #50 found that the README claimed a check the repository did not hold.
 
 ## Verification
 
-This task changes documents only, so there is no red phase. The executable checks are below.
+This task changes documents, plus the README checker added after review; its tests were written with the checker, not before it. The executable checks are below.
 
 ```bash
-node <check-readme script>        # excerpts, links, images, anchors, paths
+node tool/check-readme.mjs          # excerpts, links, images, anchors, paths
+node --test tool/test/check-readme.test.mjs
 npx prettier --check README.md AI_USAGE.md docs odd
 npm run lint -- --max-warnings=0
 npm run build
@@ -59,10 +61,10 @@ node tool/check-test-names.mjs
 node tool/class-model/generate.mjs --check && node tool/class-model/check-code.mjs
 ```
 
-| Spec       | Evidence                                                  | Verdict |
-| ---------- | --------------------------------------------------------- | ------- |
-| S1–S4      | README checker passes: 15 excerpts, 71 links, 50 paths    | Pass    |
-| S6, S7, S8 | `grep -rn "TODO\|Pending" README.md AI_USAGE.md docs/adr` | See PR  |
+| Spec       | Evidence                                                                                              | Verdict |
+| ---------- | ----------------------------------------------------------------------------------------------------- | ------- |
+| S1–S4      | `node tool/check-readme.mjs`: 15 excerpts, 71 links and images, 50 paths; 6 tests of the checker pass | Pass    |
+| S6, S7, S8 | `grep -rn "TODO\|Pending" README.md AI_USAGE.md docs/adr`                                             | See PR  |
 
 ## Open questions
 
@@ -79,3 +81,4 @@ Each member writes their section of _Reflections of each team member_ in `AI_USA
 - 2026-12-11 — Eduard (prompt, through a coordinating session): "Lee y ejecuta completo, en este orden, estos dos archivos: 1) prompts/2026-12-11/6-api-readme-y-documentos.md 2) prompts/2026-12-11/00-comun-api.md (bloque común: reglas de TDD, hooks, modelo de clases, PR sin fusionar). Trabaja en tu worktree de hexablock-api, rama nueva desde origin/main. Si no puedes leer esos archivos, párate y dilo; no improvises la tarea."
 - 2026-12-11 — Decision: the named constructors are listed as an idiom, not as GoF Factory Method, because the audit says not to claim it.
 - 2026-12-11 — Decision: verbatim Spanish prompts are left unchanged.
+- 2026-12-11 — Review of #50 (Eduard, relayed): the README and the log claimed a check that was not in the repository. Decision: add the checker with its test and wire it into the pre-push hook and the CI, next to the other checks.
