@@ -69,6 +69,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-09               | [Input ports per use case and module boundaries without layer 4](#2026-12-09--input-ports-per-use-case-and-module-boundaries-without-layer-4-oddtasks0019-input-ports-and-boundariesmd) |
 | 2026-12-09               | [The PlayerProgress aggregate: domain submissions, identity and whole loads](#2026-12-09--the-playerprogress-aggregate-domain-submissions-identity-and-whole-loads-oddtasks0020-player-progress-aggregatemd) |
 | 2026-12-10               | [Production deployment gated behind CI and ADR-0007 alignment](#2026-12-10--production-deployment-gated-behind-ci-and-adr-0007-alignment-oddtasks0022-deploy-after-cimd) |
+| 2026-12-11               | [Levels: one schema, one rule (API-08, API-11, API-12, API-13)](#2026-12-11--levels-one-schema-one-rule-api-08-api-11-api-12-api-13-oddtasks0023-levels-single-schemamd) |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
 
@@ -609,6 +610,25 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `npm run lint -- --max-warnings=0`, `npm run format:check`, `npm run build`, `npm test` (31 suites, 300 tests), `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/class-model/generate.mjs --check`, `node tool/class-model/check-code.mjs`; both changed images opened and looked at by zones.
 - **Lessons:** A passing model check does not cover the text of the records or the images: compare the records with the code, and look at the figures.
 
+### 2026-12-11 — Levels: one schema, one rule (API-08, API-11, API-12, API-13) ([odd/tasks/0023-levels-single-schema.md](odd/tasks/0023-levels-single-schema.md))
+
+- **Author:** Eduard Velasco
+- **Tool / model:** Claude Code in the desktop app, Sonnet 5.5, started as a side session of the coordinating session; `npx jest`, PGlite, `node tool/*`.
+- **Task:** Validate level bodies against `level.schema.json` once, keep only the rules the schema cannot express in the domain, back the Hexa Sort seed rule with a partial unique index, build the seed admin with `UserAccount.createAdmin`, and share the Prisma error policy.
+- **Prompts (verbatim, in Spanish):**
+  - "Lee y ejecuta completo, en este orden, estos dos archivos (rutas absolutas): 1) `hexablock-workspace/prompts/2026-12-11/3-api-niveles-un-esquema-una-regla.md` 2) `hexablock-workspace/prompts/2026-12-11/00-comun-api.md` (bloque común: reglas de TDD, hooks, modelo de clases, PR sin fusionar). Trabaja en tu worktree de hexablock-api, rama nueva desde origin/main. Si no puedes leer esos archivos, párate y dilo; no improvises la tarea."
+  - The two files, summarized: four points in order, each with a red commit and a green commit (API-11 one schema, API-08 seed uniqueness, API-12 the seed, API-13 the Prisma policy); done means no duplicated level rule, a reversible migration, the seed tested twice, the class model regenerated, CI green, a PR that is not merged.
+- **Result:** `LevelDocumentSchema` and its Nest pipe (layer 3, Ajv 2020 with `ajv-formats`, now runtime dependencies) on `POST` and `PUT /levels`; slimmer `LevelDocument` and validators (L1, L2, F1 to F5, FIT-2, S1, S2); `tool/check-levels.mjs` loads the same schema and validators through `tsx`; migration `20261211000000_level_unique_payload_key` with `down.sql`, `LevelDefinition.uniquePayloadKey`, a repository that turns the violation into `LevelValidationError`; the seed on `UserAccount.createAdmin`; `Role.canChangeLevels` removed; `isTransientDatabaseError` and `translateDatabaseError` in `src/shared/interface-adapters/database/`; `docs/domain-model.md`, `class-model.json` and the diagrams updated.
+- **Team modifications:** Pending review in the pull request.
+- **Errors and corrections:**
+  - The first design made the Prisma policy a class with static methods; the lint rule `unbound-method` forced `this: void`, which UML cannot draw, so it became two plain functions.
+  - Python rewrote files with Windows line endings; Prettier and the pre-commit hook caught it.
+  - The integration tests could not start on this Windows machine (Node 24 refuses to spawn a `.cmd` file without a shell); fixed in `test/support/pglite-database.ts`.
+  - The seed accepted `admin@localhost`, which `Email` rejects, so that admin could never sign in; the red test for the seed found it.
+  - A new class diagram relation made the layout fail one check; a relation with a multiplicity and no role passed.
+- **Verification:** `npm run lint`, `npm run format:check`, `npm run build`, `npm test`, `npm run test:e2e`, `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/check-levels.mjs`, `node tool/class-model/generate.mjs --check`, `node tool/class-model/check-code.mjs`; the changed zone of `class-diagram.png` looked at.
+- **Lessons:** The one place for a rule has to be loadable by every consumer: the schema file by the API and the checker, the validators by the API and the checker, the key by the validator and the database.
+
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** TODO (closed jointly by all three team members at the end of the project).
@@ -637,6 +657,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-09 | Proposed a SQL join from `progress` to the `levels` table as an exception to module ownership | Eduard's review of PR #45 | Design |
 | 2026-12-09 | Placed the chips of the side sectors of the layers diagram on top of each other, and cut model summaries at a `|` inside a union type | Looking at the generated image by zones; reading the model | Tooling |
 | 2026-12-10 | The same seed chosen for two Sort levels | Reading the simulator's output | Tooling |
+| 2026-12-11 | The seed accepted an admin email that `Email` rejects, and a static-method policy needed `this: void`, which UML cannot draw | The red test of the seed; the lint rule `unbound-method` | Design |
 
 - **Impact on productivity and quality:** AI tools significantly accelerated implementation and verification across the entire backend lifecycle — authoring the OpenAPI 3.1 contract and Redocly CI gate, generating and solving 25 progressive puzzle levels, building deterministic `tool/` checks (`check-levels.mjs`, `simulate-sort.mjs`, `check-architecture.mjs`, `check-test-names.mjs`, `check-coverage.mjs`), scaffolding all four Clean Architecture modules (`shared`, `accounts`, `levels`, `progress` + leaderboards) with pure TypeScript AOP decorators and Prisma/PostgreSQL persistence, and writing 420+ unit, PGlite integration, concurrency, and OpenAPI contract tests. Quality held up only where human review and automated checks actively challenged the output: team reviews caught requirement misclassifications, an anemic `ProgressMerger` split, a `SELECT ... FOR UPDATE` concurrency gap on first sync, a stand-in SORT-8 generator, layer-placement drift in `accounts`, and the 32-bit integer overflow edge case on JSONB ranking casts — turning each finding into a permanent CI check, test case, or ADR rule.
 
