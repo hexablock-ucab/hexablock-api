@@ -306,6 +306,16 @@ export class LevelsEndpointTestApi {
     expect(body.meta).toEqual({ timestamp: this.fixedTimestamp });
   }
 
+  public thenErrorResponseHasDetailOn(field: string): void {
+    const body = this.response?.body as { error: { details: readonly { field?: string }[] } };
+    expect(body.error.details.map((detail) => detail.field)).toContain(field);
+  }
+
+  public thenErrorResponseHasNoDetailOn(field: string): void {
+    const body = this.response?.body as { error: { details: readonly { field?: string }[] } };
+    expect(body.error.details.map((detail) => detail.field)).not.toContain(field);
+  }
+
   public async thenDatabaseStoresLevelVersion(
     levelId: string,
     expectedVersion: number,
