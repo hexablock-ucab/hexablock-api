@@ -356,7 +356,7 @@ function buildLayers(model, title, keys, route) {
     return best || c.scope;
   };
   const of = (module, layer, filter = () => true) => classes.filter((c) => (layer === 'domain' ? homeOf(c) : c.scope) === module && c.layer === layer && filter(c));
-  const chipOf = (c, ring) => ({ ...chip(c.name, stereotypeOf(c), ring), id: c.name });
+  const chipOf = (c, ring) => ({ ...chip(c.name, `${stereotypeOf(c)}${homeOf(c) !== c.scope ? ` · ${c.scope}` : ''}`, ring), id: c.name });
   const ports = (module) => of(module, 'application', (c) => !!c.port);
   const realizers = (port) => classes.filter((c) => (c.layer === 'adapters' || c.layer === 'frameworks') && c.relations.some((r) => r.type === 'realization' && r.target === port.name));
   /** Orders chips by where their neighbors lie in this sector (clamped to it), the others after the order given. */
@@ -487,7 +487,7 @@ function buildLayers(model, title, keys, route) {
 
 function legend(x, y, w) {
   const out = [];
-  out.push({ type: 'rect', x, y, w, h: 1280, rx: 10, fill: '#FAFAF7', stroke: '#B8B4AA' });
+  out.push({ type: 'rect', x, y, w, h: 1310, rx: 10, fill: '#FAFAF7', stroke: '#B8B4AA' });
   out.push({ type: 'text', x: x + 24, y: y + 40, text: 'Legend', size: 24, bold: true });
   const rows = [
     ['domain', 'Entities: aggregate roots, entities, value objects, level validators'],
@@ -526,7 +526,8 @@ function legend(x, y, w) {
     'Logging → Resilient (error translation, retry) → Authorizing',
     '→ use case, in the composition root of each module.',
     'Controllers call the use cases through their ◄ input ports.',
-    'Value objects of the shared kernel sit in the sector of the module that holds them most.',
+    'Value objects of src/shared are marked "· shared" and drawn',
+    'in the sector of the module that holds them most.',
     'Associations to plain classes are attributes (class diagram):',
     'drawn here only where a box would otherwise have no line.',
     'Modules talk to each other only through index.ts: progress',
