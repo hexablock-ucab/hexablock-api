@@ -416,7 +416,10 @@ function buildLayers(model, title, keys, route) {
       const target = classes.find((x) => x.name === r.target);
       // An association to a plain class is an attribute: the class diagram shows it. Here it is
       // drawn only where a box would otherwise float (below); ports and the rest are drawn always.
-      if (kind === 'association' && !(target && target.port)) weak.push({ from: byId.get(c.name), to: byId.get(r.target), c, target });
+      // A line that leaves its sector (a module using the shared kernel) would cross the whole
+      // circle and look like it points outward: such a link waits, like an attribute, for a box with no line.
+      const crossing = target && target.scope !== c.scope;
+      if (crossing || (kind === 'association' && !(target && target.port))) weak.push({ from: byId.get(c.name), to: byId.get(r.target), kind, c, target });
       else addEdge(byId.get(c.name), byId.get(r.target), kind);
     }
   }
@@ -429,7 +432,7 @@ function buildLayers(model, title, keys, route) {
     for (const c of classes.filter((x) => x.scope === m && wired(x))) addEdge(root, byId.get(c.name), 'wires');
   }
   addEdge(byId.get('SharedModule'), byId.get('PrismaService'), 'wires');
-  for (const n of ['SharedModule', 'AccountsModule', 'LevelsModule', 'ProgressModule']) addEdge(byId.get('AppModule · main.ts'), byId.get(n), 'wires');
+  addEdge(byId.get('AppModule · main.ts'), byId.get('SharedModule'), 'wires');
   // A box with no line takes its closest association: the same module first, then the same layer.
   const joined = () => new Set([...edges.values()].flatMap((e) => [e.from.id, e.to.id]));
   for (const chipItem of chips) {
@@ -438,7 +441,7 @@ function buildLayers(model, title, keys, route) {
     const other = (w) => (w.from === chipItem ? w.to : w.from);
     const score = (w) => (other(w).ring === chipItem.ring ? 0 : 1) + (classes.find((x) => x.name === other(w).id)?.scope === classes.find((x) => x.name === chipItem.id)?.scope ? 0 : 2);
     const best = mine.sort((a, b) => score(a) - score(b))[0];
-    if (best) addEdge(best.from, best.to, 'association');
+    if (best) addEdge(best.from, best.to, best.kind);
   }
   const obstacles = [...chips, ...items.filter((it) => it.type === 'text' && !it.role && it.x === cx).map((t) => ({ ...textBox(t), id: `title:${t.text}` }))];
   for (const e of edges.values()) {
@@ -454,7 +457,7 @@ function buildLayers(model, title, keys, route) {
 
 function legend(x, y, w) {
   const out = [];
-  out.push({ type: 'rect', x, y, w, h: 1220, rx: 10, fill: '#FAFAF7', stroke: '#B8B4AA' });
+  out.push({ type: 'rect', x, y, w, h: 1250, rx: 10, fill: '#FAFAF7', stroke: '#B8B4AA' });
   out.push({ type: 'text', x: x + 24, y: y + 40, text: 'Legend', size: 24, bold: true });
   const rows = [
     ['domain', 'Entities: aggregate roots, entities, value objects, level validators'],
@@ -488,6 +491,7 @@ function legend(x, y, w) {
   });
   const y3 = y2 + 58 + lineRows.length * 46;
   const notes = [
+    'AppModule imports the three business modules and SharedModule.',
     'Aspects (C-08): decorateUseCase() wraps every use case in',
     'Logging → Resilient (error translation, retry) → Authorizing',
     '→ use case, in the composition root of each module.',

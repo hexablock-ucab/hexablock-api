@@ -623,6 +623,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Team modifications:** Pending review in the pull request.
 - **Errors and corrections:**
   - The first version drew every association: a hairball. Associations to plain classes (attributes, already in the class diagram) are now drawn only where a box would otherwise have no line, and the boxes are ordered by the angle of the boxes they join.
+  - Eduard found the layers diagram still had lines crossing the whole circle, which read as pointing outward. Links between two sectors (a module using the shared kernel) and the app module's lines to the other modules are no longer drawn, except to give a box with no line its one link.
   - Sorting the boxes by angle broke the row packing in the progress sector; fixed by measuring the depth of a row over ten boxes, not six.
 - **Verification:** `node tool/class-model/generate.mjs --check`, `node tool/class-model/check-code.mjs`, `node --test "tool/class-model/*.test.mjs"`, lint, format, build, tests; both PNG files opened by zones. The class model has 124 classes with no anemic class, no interface with attributes and no attribute that is not private; the SVG has no `{readOnly}`, `[0..1]` or non-private attribute.
 - **Lessons:** A check that no box floats is cheaper than looking for floating boxes; and a figure with 150 straight lines needs a router and a layout that puts related boxes close.
