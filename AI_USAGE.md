@@ -765,17 +765,27 @@ _To be written by Eduard Velasco, in the first person._
 
 ### Valentina Maza
 
-I asked the AI to review the pull requests in depth, to program the ideas I had for the interface, to give me ideas for colors, sounds and similar details, and to review the whole project in depth looking for errors.
+**What I asked the AI to do.** I used the AI mostly as a reviewer, as a programmer for my interface ideas and as a design assistant:
 
-From my perspective, I went over what the AI gave me little by little and checked the information. When I wrote a good prompt and explained myself well, it always gave me a good answer.
+- **Reviews:** I asked it to review pull requests in depth against our own sources. One example is the offline-sync ADR (app #28) checked against the domain model (app #30), with port and use-case names, the `IProgressRepository` extension and where the level-format checks live. Another is the `GlobalExceptionFilter` of the API (#31).
+- **My interface ideas:** I asked it to turn them into code and design: the high-fidelity mockups of every screen in both themes, the ARB strings in Spanish and English, and the Ónix interface blocks (tokens and Geist type, tiles and trays drawn from sprites, the home screen and HUD, gestures and animations). It also proposed colors, curves, timings and sounds, which I compared against the prototype.
+- **Project-wide checks:** I asked it to audit the whole project for errors, for example the class and layer diagrams (#43), the input ports of the use cases (#44) and the gaps between the class model and the code.
 
-It made mistakes in the interface designs, and it did not understand well how the tiles had to be placed. I detected it when I ran the app on the simulator and the board did not work properly.
+**What it did well.** I reviewed its output step by step and checked the information against the requirements, the ADRs and the prototype. When my prompt was precise, with the branch, the files, the steps, the rules (visible TDD with a red commit first, commitlint, no force push) and where to stop, the answer was good and consistent. It was especially useful for the repetitive and measurable parts: comparing colors and timings value by value, generating screenshots side by side at 390 and 360 px, and keeping the class model, the diagrams and the code in step.
 
-I would write better prompts: I would take more time to write them calmly and explain myself better, because when I did, everything worked.
+**Where it was wrong, and how I detected it.**
 
-My estimate of the share of AI-assisted code in my work: about 95 %.
+- **Interface design:** it drew the Merge swipe arrows pointing sideways and example boards for Sort and Lines that are impossible under the game rules.
+- **Tile placement:** it did not fully understand how the tiles had to be placed on the hexagonal board. I detected this when I ran the app on the iPhone simulator and the board did not behave as the rules say. The tests passed, but the real interaction was wrong.
+- **Concurrency:** in my review of the backend model, I found that `SELECT … FOR UPDATE` does not lock rows that do not exist yet on a concurrent first sync. It was replaced with an advisory lock on `(user_id, game_id)` and a concurrent integration test.
 
-_Written by Valentina Maza in Spanish; the AI only translated it into English._
+The lesson is that passing tests are not enough for an interface: I have to run it and look at it.
+
+**What I would do differently.** I would write better prompts from the start. I would take more time to write them calmly, with the context, the exact sources, what "done" means and what the AI must not decide alone. Every time I did that, everything worked on the first try. I would also run the app on a device earlier, instead of trusting only the screenshots and the tests.
+
+**My estimate of the share of AI-assisted code in my work:** about 95 %. I decided what to build, reviewed and tested it, and corrected it; the AI wrote most of the code and the documents.
+
+_Based on Valentina Maza's own answers in Spanish; the AI expanded them with facts from this log and translated them into English, and Valentina reviewed and approved the final text._
 
 ### Ali Dahouk
 
