@@ -6,7 +6,7 @@ Rules for every AI agent and every human that works in this repository.
 ## 1. What this repository is
 
 The REST API of HexaBlock Suite, a mobile app with four puzzle games (Hexa Lines, Hexa Fit, Hexa Sort, Hexa Merge) built on one generic engine.
-It is the semester project of *Desarrollo de Software* (UCAB, 2026-2).
+It is the semester project of _Desarrollo de Software_ (UCAB, 2026-2).
 
 The API manages users, progress, scores and level definitions **for all games with one model**: `gameId` is a dimension of the data, never a reason to duplicate a module, a table or a use case.
 A new game must need configuration only (a new `gameId` and, for level-based games, a new level-schema validator), never a new controller or table.
@@ -18,26 +18,18 @@ Another team's client must be able to use this API from that document alone.
 
 Read these before you design or change behavior. Do not rely on memory or summaries.
 
-| File | Holds |
-|---|---|
+| File                   | Holds                                                                                                                                    |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `docs/requirements.md` | Requirement catalog with stable IDs (`FR-`, `NFR-`, `C-`). Every change traces to one or more IDs. It is identical in both repositories. |
-| `docs/adr/` | Architecture Decision Records. An ADR in status *Accepted* is a requirement. |
-| `docs/openapi.yaml` | The API contract. |
-| `odd/tasks/` | One document per substantial task: specs, tasks and log. |
-| `README.md` | The public face of the project. It is graded. |
-| `AI_USAGE.md` | Mandatory log of AI usage. It is graded. |
+| `docs/adr/`            | Architecture Decision Records. An ADR in status _Accepted_ is a requirement.                                                             |
+| `docs/openapi.yaml`    | The API contract.                                                                                                                        |
+| `odd/tasks/`           | One document per substantial task: specs, tasks and log.                                                                                 |
+| `README.md`            | The public face of the project and a deliverable of the assignment (§6.1).                                                               |
+| `AI_USAGE.md`          | Mandatory log of AI usage, a deliverable of the assignment (§7.2).                                                                       |
 
-### Course sources and questions for the professor
+### The assignment and the course readings
 
-The team's private workspace sits next to this repository (`../hexablock-workspace`). When it is present, read from it (never write to it from here):
-
-- `../hexablock-workspace/context/proyecto/ENUNCIADO_HexaBlockSuite_v1.0.md`: the assignment. It overrides every other source, and `docs/requirements.md` traces to it. Read the section itself; do not rely on a summary.
-- `../hexablock-workspace/library/README.md`: maps each topic (Clean Architecture, SOLID, GoF patterns, generics, AOP, DDD, testing, UML) to the chapters of the books the professor published. Read only the chapter you need.
-- `../hexablock-workspace/docs/preguntas-profesor.md`: what the professor already clarified in class.
-
-Never copy text from these folders into this repository: the books are copyrighted and the course material is internal. Cite author and chapter instead. If the folders are missing, say so and continue with `docs/requirements.md`.
-
-When the assignment is ambiguous, or a choice affects grading and is not the team's to make, stop and tell the user; never resolve it silently. The team keeps these questions as issues labeled `pregunta-profesor` in the workspace repository: check the open ones first and, with the user's approval, create one in Spanish (`gh issue create -R hexablock-ucab/hexablock-workspace --label pregunta-profesor --label prioridad-<alta|media|baja> --title "..." --body "..."`).
+The assignment overrides every other source, and `docs/requirements.md` traces to it: read the section itself, not a summary. The course readings are cited by author and chapter, never copied into the repository, because the books are copyrighted. When the assignment is ambiguous, stop and tell the user; never resolve it silently.
 
 ## 3. Architecture rules (Clean Architecture)
 
@@ -51,20 +43,20 @@ src/
 ├── shared/                     # domain/, application/, interface-adapters/, frameworks/
 └── modules/
     └── <accounts|progress|levels>/
-        ├── index.ts            # the module's only public entry
+        ├── index.ts            # the module's public entry: input ports, their types, guards
         └── domain/, application/, interface-adapters/, frameworks/
 ```
 
-| Layer | Folder (in each module and in `shared/`) | May import |
-|---|---|---|
-| 1. Entities (domain) | `domain/` | its own `domain/`, `src/shared/domain/` and the TypeScript standard library |
-| 2. Use cases (application) | `application/` | layer 1 |
-| 3. Interface adapters | `interface-adapters/` (controllers, presenters, DTOs, mappers, repository implementations) | layers 1–2 |
-| 4. Frameworks and drivers | `frameworks/` (the Nest module, framework wiring; in `shared/`, the Prisma schema and client and the configuration) | everything |
+| Layer                      | Folder (in each module and in `shared/`)                                                                            | May import                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| 1. Entities (domain)       | `domain/`                                                                                                           | its own `domain/`, `src/shared/domain/` and the TypeScript standard library |
+| 2. Use cases (application) | `application/`                                                                                                      | layer 1                                                                     |
+| 3. Interface adapters      | `interface-adapters/` (controllers, presenters, DTOs, mappers, repository implementations)                          | layers 1–2                                                                  |
+| 4. Frameworks and drivers  | `frameworks/` (the Nest module, framework wiring; in `shared/`, the Prisma schema and client and the configuration) | everything                                                                  |
 
 Binding rules (C-05, C-08, C-22, C-29, NFR-02, NFR-03):
 
-- A module uses another module only through `src/modules/<module>/index.ts`, never a file inside it. Each module owns its tables.
+- A module uses another module only through `src/modules/<module>/index.ts`, never a file inside it. That entry exports the input ports, their types and the guards, never layer 4: the Nest module and its injection tokens leave through `src/modules/<module>/frameworks/index.ts`, which only `app.module.ts` and the `*.module.ts` files import (ADR-0010, which amends ADR-0003). Each module owns its tables.
 - The domain and the use cases never import `@nestjs/*`, an ORM, `express`, `jsonwebtoken`, `bcrypt`, `argon2` or any I/O library. Framework decorators live in layers 3–4 only.
 - Ports (interfaces) are declared in the inner layer that **uses** them, usually the module's `application/ports/`. Adapters implement them in an outer layer.
 - Use cases are generic over `gameId`. No `if (gameId === 'hexa-sort')` outside the level-schema validators registered per `gameId`.
@@ -82,17 +74,17 @@ Low-level details are replaceable: a low-level detail such as the database may c
 - TypeScript `strict` mode. No `any` without a comment that justifies it.
 - Names say what a thing is in the domain: `PlayerProgress`, `LeaderboardEntry`, `LevelDefinition`. No `Manager`, `Helper`, `Util` or `Data` suffix without a real reason.
 - **Value objects where they add a rule** (C-32, ADR-0009): in the domain and the use cases, a concept with a rule of its own (a format, a range, an order or an operation) is a value object, not a bare number or string: identifiers, `gameId`, scores, star counts, versions. A primitive stays only where no rule applies to it (a boolean answer, a loop index), and `docs/domain-model.md` lists each one with its reason. At the boundaries (DTOs, persistence) values are primitives, and the mappers in layer 3 convert them. A value object validates itself when created and compares by value.
-- **Names say the role and the layer** (course convention): input ports are interfaces named after the use case (`SyncProgressUseCase`, `GetLeaderboardUseCase`); the application class that implements them is a service (`ProgressService`); output ports name what the inner layer needs (`ProgressRepository`, `TokenService`, `Clock`); adapters name the technology and the role (`PostgresProgressRepository`, `JwtTokenService`); presentation classes name their screen (`ProgressController`). Repositories, factories, builders and value objects carry those names too.
+- **Names say the role and the layer** (course convention): Input ports are interfaces named `I<Name>UseCase`, one per use case, each declaring `execute` with its input and output types; the class that implements one is `<Name>UseCase`, the naming the assignment itself uses (§3.5). Controllers and other modules depend on the input port, never on the class. Output ports name what the inner layer needs (`ProgressRepository`, `TokenService`, `Clock`); adapters name the technology and the role (`PostgresProgressRepository`, `JwtTokenService`); presentation classes name their screen (`ProgressController`). Repositories, factories, builders and value objects carry those names too.
 - One reason to change per class (SRP). Small interfaces (ISP). Depend on abstractions (DIP).
 - Use bounded generics when a use case needs a capability of its input (for example `TLevel extends LevelDefinition`). Document each bound in the README.
-- Consistent responses: one success envelope and one error format (RFC 9457 *problem details* or the team's documented equivalent), mapped from domain errors in one exception filter.
-- Comments explain *why*, not *what*. Short sentences, active voice, present tense.
+- Consistent responses: one success envelope and one error format (RFC 9457 _problem details_ or the team's documented equivalent), mapped from domain errors in one exception filter.
+- Comments explain _why_, not _what_. Short sentences, active voice, present tense.
 - Prefer the platform and already-installed packages. A new dependency needs a one-line justification in the PR and must be mainstream and maintained.
 - Lint and format are clean before you finish; CI fails on any warning.
 
 ### Domain model
 
-Sources: Martin, *Clean Architecture* (2017), chapter 20 (entities hold the critical business rules); Esposito, *Clean Architecture with .NET* (2024), chapter 2 (strategic and tactical design) and chapter 6 (the domain layer, aggregates and the anemic model). `docs/domain-model.md` (deliverable D4) lists every domain class with its role and its aggregate; update it in the same PR as the code.
+Sources: Martin, _Clean Architecture_ (2017), chapter 20 (entities hold the critical business rules); Esposito, _Clean Architecture with .NET_ (2024), chapter 2 (strategic and tactical design) and chapter 6 (the domain layer, aggregates and the anemic model). `docs/domain-model.md` (deliverable D4) lists every domain class with its role and its aggregate; update it in the same PR as the code.
 
 The domain uses **tactical DDD without strategic DDD** (C-32, ADR-0009): entities, aggregates that protect their rules, one repository per aggregate, and value objects where they add a rule. There are no bounded contexts, context maps or anti-corruption layers. The modules of ADR-0003 package the code; they are not bounded contexts, and the whole API shares one glossary. Domain services and domain events are not used today: every rule belongs to one aggregate, and no part of the API reacts to an event. Adding one needs a rule that requires it and a change to ADR-0009 first. Behavior in the domain also serves the Dependency Rule and the isolated tests of entities and use cases (NFR-03, C-23a).
 
@@ -101,7 +93,7 @@ The domain uses **tactical DDD without strategic DDD** (C-32, ADR-0009): entitie
 - **Between aggregates, only identities.** An aggregate holds the identity of another one (`UserId`, `LevelId`, `GameId`), never the object. A use case saves one aggregate; it may read others through their ports.
 
 - **One name per concept.** Every concept has one name, recorded in the glossary of `docs/domain-model.md` with its Spanish term. Code, tests, diagrams and documents use that name and no synonym; renaming a concept renames the code in the same PR.
-- **Behavior lives with its data.** The business rules live in domain classes, which expose operations named after the business intent (`recordLevelCompleted`, `mergeWith(incoming)`) and questions the rules ask (`bestStarsFor(levelId)`, `hasCompleted(levelId)`). Each operation checks its rules before it changes anything. Use cases load, call, save and respond; they never decide a business rule. When a use case reads a domain object, decides and writes the result back, the decision belongs inside the domain object (*tell, don't ask*). This is how the code avoids the anemic model.
+- **Behavior lives with its data.** The business rules live in domain classes, which expose operations named after the business intent (`recordLevelCompleted`, `mergeWith(incoming)`) and questions the rules ask (`bestStarsFor(levelId)`, `hasCompleted(levelId)`). Each operation checks its rules before it changes anything. Use cases load, call, save and respond; they never decide a business rule. When a use case reads a domain object, decides and writes the result back, the decision belongs inside the domain object (_tell, don't ask_). This is how the code avoids the anemic model.
 - **No setters.** State changes only through named operations. No setters and no public fields that can change; fields are `private readonly` where they never change.
 - **Read-only getters.** A read-only getter is allowed where something outside needs the value (a mapper, a presenter, a test) and cannot change the object through it. Whoever reads a value never takes a decision that belongs to the domain; if it does, move the decision into the domain.
 - **Value objects** are immutable (an operation returns a new value: `score.add(points)`), compare by value with an `equals` method, validate themselves when created, and carry the behavior of their concept.
@@ -109,37 +101,37 @@ The domain uses **tactical DDD without strategic DDD** (C-32, ADR-0009): entitie
 - **Persistence stays outside the model.** The Prisma models live in the outer layers (ADR-0002). The repository adapter converts them and rebuilds the domain object through a named static method (`PlayerProgress.restore(...)`), so the domain needs no public setter or empty constructor for the ORM.
 - **Label each class with the role it really plays**, in code names, docs and diagrams:
 
-| Class or kind | Role |
-|---|---|
-| `UserId`, `GameId`, `LevelId`, `Score` | Value object |
-| `UserAccount`, `PlayerProgress`, `LevelDefinition` | Entity, root of its aggregate |
-| A class with identity inside an aggregate | Entity, reached only through its root |
-| Level-schema validator per `gameId` | GoF Strategy selected by `gameId` |
-| `ProgressService` | Service that implements a use case (layer 2) |
-| `ProgressRepository` | Repository of one aggregate: the port lives in layer 2, where it is used (section 3); its adapter in layer 3 |
-| Leaderboard query and its read models | Query port and application types (layer 2); not an aggregate |
-| Logging, error policy or authorization decorator (C-08) | Aspect (GoF Decorator around a use case) |
-| DTOs, controllers, presenters, mappers, Prisma models | Boundary types of layers 3 and 4 |
+| Class or kind                                                   | Role                                                                                                         |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `UserId`, `GameId`, `LevelId`, `Score`                          | Value object                                                                                                 |
+| `UserAccount`, `PlayerProgress`, `LevelDefinition`              | Entity, root of its aggregate                                                                                |
+| A class with identity inside an aggregate                       | Entity, reached only through its root                                                                        |
+| Level-schema validator per `gameId`                             | GoF Strategy selected by `gameId`                                                                            |
+| `SyncProgressUseCase` and its input port `ISyncProgressUseCase` | Use case and its input port (layer 2)                                                                        |
+| `ProgressRepository`                                            | Repository of one aggregate: the port lives in layer 2, where it is used (section 3); its adapter in layer 3 |
+| Leaderboard query and its read models                           | Query port and application types (layer 2); not an aggregate                                                 |
+| Logging, error policy or authorization decorator (C-08)         | Aspect (GoF Decorator around a use case)                                                                     |
+| DTOs, controllers, presenters, mappers, Prisma models           | Boundary types of layers 3 and 4                                                                             |
 
-In the class diagram, aggregate roots, entities and value objects carry their stereotype and every other class keeps its own role, as `docs/diagrams/README.md` states.
+In the class diagram, aggregate roots carry `«AggregateRoot»`, entities `«Entity»` and value objects `«ValueObject»` (tactical DDD, C-32), and every other class carries the role it plays, as `docs/diagrams/README.md` states.
 
 ## 5. Tests
 
-Sources: assignment §3.6 (C-23 to C-26); Khorikov, *Unit Testing: Principles, Practices, and Patterns* (2020), chapters 4, 5, 7, 8 and 10; Martin, *Clean Architecture* (2017), chapter 28. A test protects a behavior someone can observe. It must survive a refactoring that keeps that behavior.
+Sources: assignment §3.6 (C-23 to C-26); Khorikov, _Unit Testing: Principles, Practices, and Patterns_ (2020), chapters 4, 5, 7, 8 and 10; Martin, _Clean Architecture_ (2017), chapter 28. A test protects a behavior someone can observe. It must survive a refactoring that keeps that behavior.
 
 ### What is tested, and how
 
-| Code | Test |
-|---|---|
-| Aggregates and their value objects (layer 1) | Unit tests of each rule through the operations of the aggregate root, for example `PlayerProgress.mergeWith(incoming)`. A value object is covered through the rule that uses it; one with an algorithm of its own gets its own tests. |
-| Use cases and services (layer 2) | Unit tests through the input port, with every output port replaced (see *Test doubles*). |
-| Aspects (C-08) | Unit tests of the decorator around a stub of the generic use-case interface: what the aspect adds (the log entry, the mapped error, the rejected call). |
-| Repository adapters, Prisma schema and migrations | Integration tests: use cases with the real repositories on an in-memory PostgreSQL. |
-| Controllers, DTOs, validation, guards, the exception filter | Endpoint tests with an HTTP test client. |
-| The contract with the client | Contract tests. |
-| Nest modules, getters, trivial constructors and DTOs, private methods, the folder structure | Not tested on their own. |
+| Code                                                                                        | Test                                                                                                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Aggregates and their value objects (layer 1)                                                | Unit tests of each rule through the operations of the aggregate root, for example `PlayerProgress.mergeWith(incoming)`. A value object is covered through the rule that uses it; one with an algorithm of its own gets its own tests. |
+| Use cases (layer 2)                                                                         | Unit tests through the input port, with every output port replaced (see _Test doubles_).                                                                                                                                              |
+| Aspects (C-08)                                                                              | Unit tests of the decorator around a stub of the generic use-case interface: what the aspect adds (the log entry, the mapped error, the rejected call).                                                                               |
+| Repository adapters, Prisma schema and migrations                                           | Integration tests: use cases with the real repositories on an in-memory PostgreSQL.                                                                                                                                                   |
+| Controllers, DTOs, validation, guards, the exception filter                                 | Endpoint tests with an HTTP test client.                                                                                                                                                                                              |
+| The contract with the client                                                                | Contract tests.                                                                                                                                                                                                                       |
+| Nest modules, getters, trivial constructors and DTOs, private methods, the folder structure | Not tested on their own.                                                                                                                                                                                                              |
 
-Each entity, use case and service is covered by a test of its behavior (C-23a), entering through the public API of the aggregate root, the use case or the endpoint. Do not write one test per class or per method.
+Each entity and use case is covered by a test of its behavior (C-23a), entering through the public API of the aggregate root, the use case or the endpoint. Do not write one test per class or per method.
 
 ### Test architecture: Test → Testing API → Object Mother
 
@@ -156,7 +148,7 @@ Each entity, use case and service is covered by a test of its behavior (C-23a), 
 
 ### Test doubles
 
-- Unit tests of use cases and services replace **every output port** (repository, password hasher, token service, clock, id generator) with a hand-written fake in `test/support/`, shared by every test that needs it. Clock, ids and random values are fixed.
+- Unit tests of use cases replace **every output port** (repository, password hasher, token service, clock, id generator) with a hand-written fake in `test/support/`, shared by every test that needs it. Clock, ids and random values are fixed.
 - A repository fake acts as a **stub**: it returns the aggregates it was given and keeps the aggregate the system under test saves. The test asserts that **saved state**, never how many times or in what order a port was called.
 - Verify a call only where the call itself is the observable result: the logger of an aspect, a third-party API.
 - Never replace a domain class or a use case under test. Never verify calls on a stub. No state shared between tests (`beforeEach` that mutates shared objects), no switches in production code for tests.
@@ -191,8 +183,8 @@ The backend code is test-driven: every domain rule, use case and aspect.
 
 1. **Story.** Start from a spec `S#` of the task document. Its Given – When – Then is the story of the test.
 2. **Red.** Write the test in business language, calling a Testing API that does not exist yet.
-3. **Red for the right reason.** Create the Testing API, the Mother and the empty use case (its input port), so the test compiles and fails because the behavior is missing.
-4. **Green.** Write the minimum code in the aggregate or the service, and nothing for the next case.
+3. **Red for the right reason.** Create the Testing API, the Mother and the empty use case and its input port, so the test compiles and fails because the behavior is missing.
+4. **Green.** Write the minimum code in the aggregate or the use case, and nothing for the next case.
 5. **Refactor** with the test green. If a refactoring that keeps the behavior breaks a test, the test was fragile: fix the test.
 6. **Next case** of the same rule (edges, errors), back to step 2.
 7. **Edges last.** Controller, DTO, mapper and module wiring are not test-driven. They get the endpoint and contract tests above.
@@ -236,8 +228,14 @@ Available now:
 npm install                          # once after cloning: git hooks (commitlint, lefthook)
 node tool/check-architecture.mjs     # Clean Architecture import rules and the gameId rule
 node tool/check-test-names.mjs       # should_<result>_when_<condition>
+node tool/check-readme.mjs           # README excerpts match the code; links, images, anchors and paths resolve
 node tool/check-coverage.mjs         # 90% minimum in domain and use cases (after a coverage run)
+node tool/class-model/generate.mjs   # redraw the class and layers diagrams from docs/diagrams/class-model.json
+node tool/class-model/generate.mjs --check   # diagrams up to date and the UML rules of the model
+node tool/class-model/check-code.mjs # the class model and the code of src/ match, in both directions
 ```
+
+A pull request that adds, removes or changes a class, an interface, a member or a relation in `src/` updates `docs/diagrams/class-model.json` and runs the generator in the same pull request; `check-code.mjs` names every difference with its file and line.
 
 Added by task 0001 when the project is scaffolded (CI already runs them once `src/` exists):
 

@@ -44,7 +44,7 @@ export class UserIdTestApi {
   public thenValidationErrorWasThrownForField(field: string): void {
     expect(this.thrownError).toBeInstanceOf(DomainError);
     const domainError = this.thrownError as DomainError;
-    expect(domainError.code).toBe('VALIDATION_ERROR');
-    expect(domainError.details.some((detail) => detail.field === field)).toBe(true);
+    expect(domainError.code()).toBe('VALIDATION_ERROR');
+    expect(domainError.details().some((detail) => detail.field === field)).toBe(true);
   }
 }

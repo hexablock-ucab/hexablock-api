@@ -1,7 +1,8 @@
 import {
   FindUsernamesOutput,
-  FindUsernamesUseCase,
-} from '../../../src/modules/accounts/application/use-cases/find-usernames.use-case';
+  IFindUsernamesUseCase,
+} from '../../../src/modules/accounts/application/ports/input/find-usernames.port';
+import { FindUsernamesUseCase } from '../../../src/modules/accounts/application/use-cases/find-usernames.use-case';
 import { UserId } from '../../../src/shared/domain/user-id';
 import { InMemoryUserRepository } from './in-memory-user.repository';
 import { AccountOverrides, UserAccountMother } from './user-account.mother';
@@ -20,7 +21,7 @@ export class FindUsernamesUseCaseTestApi {
   }
 
   public async whenFindingUsernamesFor(rawIds: readonly string[]): Promise<void> {
-    const useCase = new FindUsernamesUseCase(this.repository);
+    const useCase: IFindUsernamesUseCase = new FindUsernamesUseCase(this.repository);
     const userIds = rawIds.map((id) => UserId.create(id));
     this.result = await useCase.execute({ userIds });
   }

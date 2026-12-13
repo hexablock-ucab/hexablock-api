@@ -79,6 +79,27 @@ describe('GetProgressUseCase', () => {
     });
   });
 
+  it('should_fail_instead_of_dropping_a_result_when_the_level_catalog_does_not_know_its_level', async () => {
+    const api = new GetProgressUseCaseTestApi().givenStandardCatalog().givenStoredProgress(
+      ProgressMother.levelBasedProgress({
+        gameId: 'hexa-fit',
+        levels: [
+          ProgressMother.fitLevelResult({
+            levelId: 'hexa-fit-009',
+            stars: 2,
+            moves: 6,
+            seconds: 30,
+            achievedAt: '2026-11-28T16:10:00.000Z',
+          }),
+        ],
+      }),
+    );
+
+    await api.whenExecuted({ actor: ProgressMother.playerActor() });
+
+    api.thenFailedNaming('hexa-fit-009');
+  });
+
   it('should_return_only_requested_variant_when_game_id_filter_is_provided', async () => {
     const api = new GetProgressUseCaseTestApi().givenStandardCatalog().givenStoredProgress(
       ProgressMother.endlessProgress({
@@ -144,12 +165,13 @@ describe('GetProgressUseCase', () => {
     api.thenFailedWithCode('GAME_NOT_FOUND', 'gameId');
   });
 
-  it('should_fail_with_unauthorized_when_actor_is_missing', async () => {
-    const api = new GetProgressUseCaseTestApi().givenStandardCatalog();
+  it('should_be_rejected_by_the_authorization_aspect_when_actor_is_missing', async () => {
+    const api = new GetProgressUseCaseTestApi().givenStandardCatalog().givenDecoratedWithAspects();
 
-    await api.whenExecuted({ actor: null });
+    await api.whenExecutedWithoutActor({});
 
     api.thenFailedWithCode('UNAUTHORIZED');
+    api.thenUseCaseWasNotReached();
   });
 
   it('should_allow_admin_and_log_execution_when_wrapped_with_aop_decorators', async () => {

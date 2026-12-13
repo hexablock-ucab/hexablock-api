@@ -8,8 +8,12 @@ export interface AuthenticatedActor<TRole extends string = ActorRole> {
   readonly role: TRole;
 }
 
-export interface AuthorizedInput<TRole extends string = ActorRole> {
-  readonly actor?: AuthenticatedActor<TRole> | null;
+/**
+ * Input of a use case behind the authorization aspect. The aspect is the only
+ * place that rejects a call without an actor, so the use case can rely on it.
+ */
+export interface AuthenticatedInput<TRole extends string = ActorRole> {
+  readonly actor: AuthenticatedActor<TRole>;
 }
 
 export type ActorExtractor<TInput, TRole extends string = ActorRole> = (

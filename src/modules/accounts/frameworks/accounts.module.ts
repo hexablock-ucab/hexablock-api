@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { decorateUseCase } from '../../../shared/application/decorators/decorate-use-case';
 import { Clock } from '../../../shared/application/ports/clock';
 import { UseCaseLogger } from '../../../shared/application/ports/use-case-logger';
@@ -9,6 +10,9 @@ import { IdGenerator } from '../application/ports/id-generator';
 import { PasswordHasher } from '../application/ports/password-hasher';
 import { TokenIssuer } from '../application/ports/token-issuer';
 import { UserRepository } from '../application/ports/user-repository';
+import { IFindUsernamesUseCase } from '../application/ports/input/find-usernames.port';
+import { IRegisterUseCase } from '../application/ports/input/register.port';
+import { ISignInUseCase } from '../application/ports/input/sign-in.port';
 import { FindUsernamesUseCase } from '../application/use-cases/find-usernames.use-case';
 import { RegisterUseCase } from '../application/use-cases/register.use-case';
 import { SignInUseCase } from '../application/use-cases/sign-in.use-case';
@@ -26,13 +30,20 @@ import {
   TOKEN_VERIFIER,
   USER_REPOSITORY,
 } from '../interface-adapters/tokens';
+import { buildAuthThrottlerOptions } from './config/auth-throttler.options';
+import { loadAuthRateLimitConfig } from './config/auth-rate-limit.config';
 import { JwtConfig, loadJwtConfig } from './config/jwt.config';
 import { Argon2PasswordHasher } from './security/argon2-password-hasher';
 import { JwtTokenIssuer } from './security/jwt-token-issuer';
 import { UuidIdGenerator } from './security/uuid-id-generator';
 
 @Module({
-  imports: [SharedModule],
+  imports: [
+    SharedModule,
+    ThrottlerModule.forRootAsync({
+      useFactory: () => buildAuthThrottlerOptions(loadAuthRateLimitConfig()),
+    }),
+  ],
   controllers: [AuthController],
   providers: [
     {
@@ -74,7 +85,7 @@ import { UuidIdGenerator } from './security/uuid-id-generator';
         idGenerator: IdGenerator,
         clock: Clock,
         logger: UseCaseLogger,
-      ) =>
+      ): IRegisterUseCase =>
         decorateUseCase(
           new RegisterUseCase(users, passwordHasher, tokenIssuer, idGenerator, clock),
           {
@@ -104,7 +115,7 @@ import { UuidIdGenerator } from './security/uuid-id-generator';
         tokenIssuer: TokenIssuer,
         clock: Clock,
         logger: UseCaseLogger,
-      ) =>
+      ): ISignInUseCase =>
         decorateUseCase(new SignInUseCase(users, passwordHasher, tokenIssuer), {
           useCaseName: 'SignInUseCase',
           logger,
@@ -117,7 +128,11 @@ import { UuidIdGenerator } from './security/uuid-id-generator';
     },
     {
       provide: FIND_USERNAMES_USE_CASE,
-      useFactory: (users: UserRepository, clock: Clock, logger: UseCaseLogger) =>
+      useFactory: (
+        users: UserRepository,
+        clock: Clock,
+        logger: UseCaseLogger,
+      ): IFindUsernamesUseCase =>
         decorateUseCase(new FindUsernamesUseCase(users), {
           useCaseName: 'FindUsernamesUseCase',
           logger,

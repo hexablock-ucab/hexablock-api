@@ -67,4 +67,33 @@ describe('Prisma migrations and idempotent seed on PGlite (integration)', () => 
 
     api.thenMissingAdminEnvErrorWasThrown();
   });
+
+  it('should_keep_the_admin_password_when_seed_runs_again_with_another_password', async () => {
+    const credentials = createEphemeralAdminCredentials();
+    const api = await DatabasePrismaTestApi.forDatabase(database).givenCleanTables();
+    await api.givenSeededDatabase(credentials);
+
+    await api.whenSeedRunsAgainWithPassword(`another-test-${randomUUID()}`, credentials);
+
+    await api.thenAdminPasswordHashIsUnchanged(credentials);
+  });
+
+  it('should_reject_an_admin_email_that_no_account_could_sign_in_with_when_the_domain_has_no_dot', async () => {
+    const api = await DatabasePrismaTestApi.forDatabase(database).givenCleanTables();
+
+    await api.whenSeedRunsWithAdmin({
+      ...createEphemeralAdminCredentials(),
+      email: 'admin@localhost',
+    });
+
+    await api.thenSeedFailedMentioning(['ADMIN_EMAIL']);
+  });
+
+  it('should_report_every_invalid_admin_variable_at_once_when_several_are_wrong', async () => {
+    const api = await DatabasePrismaTestApi.forDatabase(database).givenCleanTables();
+
+    await api.whenSeedRunsWithAdmin({ email: 'nobody', username: 'x', password: 'short' });
+
+    await api.thenSeedFailedMentioning(['ADMIN_EMAIL', 'ADMIN_USERNAME', 'ADMIN_PASSWORD']);
+  });
 });

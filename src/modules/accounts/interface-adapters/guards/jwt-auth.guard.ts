@@ -7,8 +7,11 @@ import { TOKEN_VERIFIER } from '../tokens';
 
 const BEARER_HEADER_PATTERN = /^Bearer\s+(\S+)$/i;
 
+// A request on a route behind this guard: the guard sets user before the
+// controller runs. If a route forgets the guard, the authorization aspect is
+// the one that rejects the call without an actor.
 export interface AuthenticatedRequest extends Request {
-  user?: AuthenticatedActor;
+  user: AuthenticatedActor;
 }
 
 @Injectable()

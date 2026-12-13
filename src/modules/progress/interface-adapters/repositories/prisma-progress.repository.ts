@@ -1,7 +1,7 @@
 import { Prisma, PrismaClient } from '@prisma/client';
 import { GameId, LevelId, ProgressMode, UserId } from '../../../../shared/domain';
-import { ProgressRepository, StoredUserProgress, SyncProgressLockContext } from '../../application';
-import { PlayerProgress } from '../../domain';
+import { ProgressRepository, SyncProgressLockContext } from '../../application';
+import { LevelResult, PlayerProgress } from '../../domain';
 import { ProgressPersistenceMapper } from '../mappers/progress-persistence.mapper';
 
 type PrismaQueryClient = PrismaClient | Prisma.TransactionClient;
@@ -18,7 +18,10 @@ export class PrismaProgressRepository implements ProgressRepository {
     return this.loadForGame(this.prisma, userId, gameId, mode, levelsOfGame);
   }
 
-  public async findAllStoredByUser(userId: UserId): Promise<StoredUserProgress> {
+  public async findAllForUser(
+    userId: UserId,
+    gameOfLevel: ReadonlyMap<string, GameId>,
+  ): Promise<readonly PlayerProgress[]> {
     const [gameRows, levelRows] = await Promise.all([
       this.prisma.gameProgress.findMany({
         where: { userId: userId.value },
@@ -30,12 +33,29 @@ export class PrismaProgressRepository implements ProgressRepository {
       }),
     ]);
 
-    return {
-      endlessProgress: gameRows.map((row) =>
-        ProgressPersistenceMapper.gameProgressRowToDomain(row),
+    const levelResultsByGame = new Map<string, LevelResult[]>();
+    for (const row of levelRows) {
+      const gameId = gameOfLevel.get(row.levelId);
+      if (!gameId) {
+        throw new Error(`Stored progress names level ${row.levelId}, unknown to the level catalog`);
+      }
+      const results = levelResultsByGame.get(gameId.value) ?? [];
+      results.push(ProgressPersistenceMapper.levelProgressRowToResult(row));
+      levelResultsByGame.set(gameId.value, results);
+    }
+
+    return [
+      ...gameRows.map((row) => ProgressPersistenceMapper.gameProgressRowToDomain(row)),
+      ...Array.from(levelResultsByGame, ([gameId, levelResults]) =>
+        PlayerProgress.restore({
+          userId,
+          gameId: GameId.restore(gameId),
+          mode: ProgressMode.levels(),
+          endlessResult: null,
+          levelResults,
+        }),
       ),
-      levelResults: levelRows.map((row) => ProgressPersistenceMapper.levelProgressRowToResult(row)),
-    };
+    ];
   }
 
   public async syncWithLock(

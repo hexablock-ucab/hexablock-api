@@ -1,9 +1,13 @@
-import { GameId, LevelId } from '../../../src/shared/domain';
-import { LevelRepository, ListLevelsFilter } from '../../../src/modules/levels/application';
+import { GameId, LevelId, LevelNotFoundError } from '../../../src/shared/domain';
+import {
+  GameOfLevel,
+  LevelRepository,
+  ListLevelsFilter,
+} from '../../../src/modules/levels/application';
 import {
   LevelAlreadyExistsError,
   LevelDefinition,
-  LevelNotFoundError,
+  LevelValidationError,
   LevelVersionNotGreaterError,
 } from '../../../src/modules/levels/domain';
 
@@ -37,6 +41,14 @@ export class InMemoryLevelRepository implements LevelRepository {
     return Promise.resolve(result);
   }
 
+  public findGameOfEachLevel(): Promise<readonly GameOfLevel[]> {
+    const pairs = Array.from(this.levelsById.values(), (level) => ({
+      levelId: level.levelId,
+      gameId: level.gameId,
+    })).sort((a, b) => a.levelId.value.localeCompare(b.levelId.value));
+    return Promise.resolve(pairs);
+  }
+
   public findAll(filter: ListLevelsFilter): Promise<readonly LevelDefinition[]> {
     let result = Array.from(this.levelsById.values());
     if (filter.gameId !== undefined) {
@@ -67,6 +79,11 @@ export class InMemoryLevelRepository implements LevelRepository {
       }
     }
 
+    const clash = this.levelHoldingKeyOf(level);
+    if (clash) {
+      return Promise.reject(InMemoryLevelRepository.duplicateKey(level, clash));
+    }
+
     this.levelsById.set(level.levelId.value, level);
     return Promise.resolve();
   }
@@ -83,7 +100,37 @@ export class InMemoryLevelRepository implements LevelRepository {
       );
     }
 
+    const clash = this.levelHoldingKeyOf(level);
+    if (clash) {
+      return Promise.reject(InMemoryLevelRepository.duplicateKey(level, clash));
+    }
+
     this.levelsById.set(level.levelId.value, level);
     return Promise.resolve();
+  }
+
+  /** Acts like the partial unique index of the database: one holder per key and variant. */
+  private levelHoldingKeyOf(level: LevelDefinition): LevelDefinition | undefined {
+    if (level.uniquePayloadKey === null) {
+      return undefined;
+    }
+    return Array.from(this.levelsById.values()).find(
+      (stored) =>
+        stored.gameId.equals(level.gameId) &&
+        !stored.levelId.equals(level.levelId) &&
+        stored.uniquePayloadKey === level.uniquePayloadKey,
+    );
+  }
+
+  private static duplicateKey(
+    level: LevelDefinition,
+    holder: LevelDefinition,
+  ): LevelValidationError {
+    return new LevelValidationError('Invalid level definition', [
+      {
+        field: 'payload',
+        issue: `Duplicate unique payload key (${level.uniquePayloadKey ?? ''}) already used by level ${holder.levelId.value}`,
+      },
+    ]);
   }
 }

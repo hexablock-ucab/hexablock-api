@@ -9,6 +9,12 @@ export interface AdminSeedTestCredentials {
   readonly password: string;
 }
 
+interface SeedDatabaseSnapshot {
+  readonly games: Awaited<ReturnType<PGliteTestDatabase['prisma']['game']['findMany']>>;
+  readonly levels: Awaited<ReturnType<PGliteTestDatabase['prisma']['level']['findMany']>>;
+  readonly users: Awaited<ReturnType<PGliteTestDatabase['prisma']['user']['findMany']>>;
+}
+
 export class DatabasePrismaTestApi {
   private readonly database: PGliteTestDatabase;
   private tableNames: string[] = [];
@@ -16,6 +22,8 @@ export class DatabasePrismaTestApi {
   private constraintRejections: Record<string, boolean> = {};
   private firstSeedSummary: SeedSummary | undefined;
   private secondSeedSummary: SeedSummary | undefined;
+  private snapshotAfterFirstSeed: SeedDatabaseSnapshot | undefined;
+  private snapshotAfterSecondSeed: SeedDatabaseSnapshot | undefined;
   private seedError: unknown;
   private storedLevelVersion: number | undefined;
 
@@ -197,10 +205,13 @@ export class DatabasePrismaTestApi {
       env,
       now: new Date('2026-12-03T12:00:00.000Z'),
     });
+    this.snapshotAfterFirstSeed = await this.captureSeedSnapshot();
+
     this.secondSeedSummary = await seedDatabase(this.database.prisma, {
       env,
       now: new Date('2026-12-03T13:00:00.000Z'),
     });
+    this.snapshotAfterSecondSeed = await this.captureSeedSnapshot();
   }
 
   public async whenSeedRunsAgainAndLevelIsRead(
@@ -284,6 +295,7 @@ export class DatabasePrismaTestApi {
       levelsWritten: 0,
       adminCreated: false,
     });
+    expect(this.snapshotAfterSecondSeed).toEqual(this.snapshotAfterFirstSeed);
 
     const games = await this.database.prisma.game.findMany({ orderBy: { gameId: 'asc' } });
     expect(games).toHaveLength(4);
@@ -312,12 +324,68 @@ export class DatabasePrismaTestApi {
     expect(this.storedLevelVersion).toBe(expectedVersion);
   }
 
+  public async whenSeedRunsAgainWithPassword(
+    password: string,
+    credentials: AdminSeedTestCredentials,
+  ): Promise<void> {
+    this.secondSeedSummary = await seedDatabase(this.database.prisma, {
+      env: {
+        ADMIN_EMAIL: credentials.email,
+        ADMIN_USERNAME: credentials.username,
+        ADMIN_PASSWORD: password,
+      },
+      now: new Date('2026-12-03T15:00:00.000Z'),
+    });
+  }
+
+  public async whenSeedRunsWithAdmin(credentials: AdminSeedTestCredentials): Promise<void> {
+    this.seedError = undefined;
+    try {
+      await seedDatabase(this.database.prisma, {
+        env: {
+          ADMIN_EMAIL: credentials.email,
+          ADMIN_USERNAME: credentials.username,
+          ADMIN_PASSWORD: credentials.password,
+        },
+        now: new Date('2026-12-03T12:00:00.000Z'),
+      });
+    } catch (error: unknown) {
+      this.seedError = error;
+    }
+  }
+
+  public async thenAdminPasswordHashIsUnchanged(
+    credentials: AdminSeedTestCredentials,
+  ): Promise<void> {
+    expect(this.secondSeedSummary?.adminCreated).toBe(false);
+    const users = await this.database.prisma.user.findMany();
+    expect(users).toHaveLength(1);
+    expect(await argon2.verify(users[0].passwordHash, credentials.password)).toBe(true);
+  }
+
+  public thenSeedFailedMentioning(variables: readonly string[]): Promise<void> {
+    expect(this.seedError).toBeInstanceOf(Error);
+    for (const variable of variables) {
+      expect((this.seedError as Error).message).toContain(variable);
+    }
+    return Promise.resolve();
+  }
+
   public thenMissingAdminEnvErrorWasThrown(): void {
     expect(this.seedError).toBeInstanceOf(Error);
     const message = (this.seedError as Error).message;
     expect(message).toContain('ADMIN_EMAIL');
     expect(message).toContain('ADMIN_USERNAME');
     expect(message).toContain('ADMIN_PASSWORD');
+  }
+
+  private async captureSeedSnapshot(): Promise<SeedDatabaseSnapshot> {
+    const [games, levels, users] = await Promise.all([
+      this.database.prisma.game.findMany({ orderBy: { gameId: 'asc' } }),
+      this.database.prisma.level.findMany({ orderBy: { levelId: 'asc' } }),
+      this.database.prisma.user.findMany({ orderBy: { email: 'asc' } }),
+    ]);
+    return { games, levels, users };
   }
 
   private async rejects(operation: () => Promise<unknown>): Promise<boolean> {

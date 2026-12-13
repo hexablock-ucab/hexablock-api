@@ -1,8 +1,8 @@
 import { BoardCoordinate } from '../level-document';
 
 export interface GridTopology {
-  readonly name: string;
-  readonly rotationCount: number;
+  name(): string;
+  rotationCount(): number;
   neighbors(coordinate: BoardCoordinate): readonly BoardCoordinate[];
   rotate(coordinate: BoardCoordinate): BoardCoordinate;
   distance(coordinate: BoardCoordinate): number;
@@ -19,25 +19,35 @@ const HEX_DIRECTIONS: readonly (readonly [number, number])[] = [
 ];
 
 // Adapted from: Red Blob Games, "Hexagonal Grids", https://www.redblobgames.com/grids/hexagons/
-const HEX_TOPOLOGY: GridTopology = {
-  name: 'hex',
-  rotationCount: 6,
-  neighbors([q, r]: BoardCoordinate): readonly BoardCoordinate[] {
+/** Axial coordinates on a hexagonal grid: six neighbours and six rotations. */
+export class HexTopology implements GridTopology {
+  public name(): string {
+    return 'hex';
+  }
+
+  public rotationCount(): number {
+    return 6;
+  }
+
+  public neighbors([q, r]: BoardCoordinate): readonly BoardCoordinate[] {
     return HEX_DIRECTIONS.map(([dq, dr]) => [q + dq, r + dr]);
-  },
-  rotate([q, r]: BoardCoordinate): BoardCoordinate {
+  }
+
+  public rotate([q, r]: BoardCoordinate): BoardCoordinate {
     return [-r, q + r];
-  },
-  distance([q, r]: BoardCoordinate): number {
+  }
+
+  public distance([q, r]: BoardCoordinate): number {
     return (Math.abs(q) + Math.abs(r) + Math.abs(q + r)) / 2;
-  },
-  validCoordinate(coordinate: BoardCoordinate): boolean {
+  }
+
+  public validCoordinate(coordinate: BoardCoordinate): boolean {
     return coordinate.length === 2 && coordinate.every((value) => Number.isInteger(value));
-  },
-};
+  }
+}
 
 export const SUPPORTED_TOPOLOGIES: Readonly<Record<string, GridTopology>> = Object.freeze({
-  hex: HEX_TOPOLOGY,
+  hex: new HexTopology(),
 });
 
 export function coordinateKey(coordinate: BoardCoordinate): string {

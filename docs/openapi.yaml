@@ -18,7 +18,7 @@ info:
     Every endpoint uses one of two consistent JSON envelopes:
     - **Success (`200`, `201`)**: `{ "success": true, "data": ..., "meta": { "timestamp": "...", "pagination"?: ... } }`,
       assembled by a single global response interceptor in layer 3.
-    - **Error (`400`, `401`, `403`, `404`, `409`, `500`, `503`)**: `{ "success": false, "error": { "code": "...", "message": "...", "details": [...] }, "meta": { "timestamp": "..." } }`,
+    - **Error (`400`, `401`, `403`, `404`, `409`, `413`, `429`, `500`, `503`)**: `{ "success": false, "error": { "code": "...", "message": "...", "details": [...] }, "meta": { "timestamp": "..." } }`,
       assembled by a single global exception filter in layer 3 from domain and application errors.
 
     ### Authentication and authorization (FR-20, ADR-0006, C-08, NFR-06)
@@ -51,8 +51,8 @@ info:
     url: https://github.com/hexablock-ucab/hexablock-api/blob/main/LICENSE
 
 servers:
-  - url: https://api.hexablock.example/api/v1
-    description: Production server (HTTPS only, NFR-06f; replace host with the deployed cloud URL)
+  - url: https://hexablock-api-200z.onrender.com/api/v1
+    description: Production server on Render (HTTPS only, NFR-06f, ADR-0007)
   - url: http://localhost:3000/api/v1
     description: Local development server (development and automated testing only)
 
@@ -230,6 +230,10 @@ paths:
                           issue: Username is already registered
                     meta:
                       timestamp: '2026-11-28T18:00:00.000Z'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/InternalErrorResponse'
 
@@ -297,6 +301,10 @@ paths:
                       details: []
                     meta:
                       timestamp: '2026-11-28T18:00:00.000Z'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/InternalErrorResponse'
 
@@ -364,6 +372,8 @@ paths:
           $ref: '#/components/responses/GameNotFoundResponse'
         '500':
           $ref: '#/components/responses/InternalErrorResponse'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableResponse'
 
   /progress/sync:
     put:
@@ -517,6 +527,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponseEnvelope'
               examples:
+                statOutOfRange:
+                  summary: A statistic of the third level is out of range
+                  value:
+                    success: false
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Invalid progress payload
+                      details:
+                        - field: levels[2].stats.stars
+                          issue: Must be less than or equal to 3
+                    meta:
+                      timestamp: '2026-11-28T18:00:00.000Z'
                 futureTimestamp:
                   summary: Timestamp more than 5 minutes in the future
                   value:
@@ -547,11 +569,15 @@ paths:
                       message: Level hexa-fit-999 was not found
                       details:
                         - field: levels[0].levelId
-                          issue: Unknown levelId
+                          issue: Unknown level identifier
                     meta:
                       timestamp: '2026-11-28T18:00:00.000Z'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeResponse'
         '500':
           $ref: '#/components/responses/InternalErrorResponse'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableResponse'
 
   /leaderboards/{gameId}:
     get:
@@ -674,6 +700,8 @@ paths:
           $ref: '#/components/responses/GameNotFoundResponse'
         '500':
           $ref: '#/components/responses/InternalErrorResponse'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableResponse'
 
   /leaderboards/{gameId}/levels/{levelId}:
     get:
@@ -785,6 +813,8 @@ paths:
           $ref: '#/components/responses/LevelNotFoundResponse'
         '500':
           $ref: '#/components/responses/InternalErrorResponse'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableResponse'
 
   /levels:
     get:
@@ -893,6 +923,8 @@ paths:
           $ref: '#/components/responses/GameNotFoundResponse'
         '500':
           $ref: '#/components/responses/InternalErrorResponse'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableResponse'
 
     post:
       operationId: createLevel
@@ -1030,8 +1062,12 @@ paths:
                           issue: Duplicate level identifier
                     meta:
                       timestamp: '2026-11-28T18:00:00.000Z'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeResponse'
         '500':
           $ref: '#/components/responses/InternalErrorResponse'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableResponse'
 
   /levels/{levelId}:
     put:
@@ -1201,8 +1237,12 @@ paths:
                           issue: Received version 2, must be strictly greater than 2
                     meta:
                       timestamp: '2026-11-28T18:00:00.000Z'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeResponse'
         '500':
           $ref: '#/components/responses/InternalErrorResponse'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableResponse'
 
 components:
   securitySchemes:
@@ -1295,6 +1335,42 @@ components:
                 error:
                   code: UNAUTHORIZED
                   message: Authentication required
+                  details: []
+                meta:
+                  timestamp: '2026-11-28T18:00:00.000Z'
+    TooManyRequestsResponse:
+      description: >-
+        Too many attempts from this address or for this email in the current window. Try again later.
+        The API limits `POST /auth/register` and `POST /auth/login` (NFR-06).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponseEnvelope'
+          examples:
+            tooManyRequests:
+              summary: Attempt limit reached
+              value:
+                success: false
+                error:
+                  code: TOO_MANY_REQUESTS
+                  message: Too many requests, try again later
+                  details: []
+                meta:
+                  timestamp: '2026-11-28T18:00:00.000Z'
+    PayloadTooLargeResponse:
+      description: The request body exceeds the size the API accepts (NFR-06).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponseEnvelope'
+          examples:
+            payloadTooLarge:
+              summary: Body over the limit
+              value:
+                success: false
+                error:
+                  code: PAYLOAD_TOO_LARGE
+                  message: Request body is too large
                   details: []
                 meta:
                   timestamp: '2026-11-28T18:00:00.000Z'
@@ -1521,6 +1597,8 @@ components:
         - USERNAME_TAKEN
         - LEVEL_ALREADY_EXISTS
         - LEVEL_VERSION_NOT_GREATER
+        - PAYLOAD_TOO_LARGE
+        - TOO_MANY_REQUESTS
         - SERVICE_UNAVAILABLE
         - INTERNAL_ERROR
       description: Stable machine-readable error code mapped from domain, application, and HTTP errors.
@@ -1534,7 +1612,15 @@ components:
       properties:
         field:
           type: string
-          description: 'JSON path of the rejected field; elements of levels carry their index, e.g. levels[1].stats.stars'
+          description: |
+            Location of the value that caused the error, in the request. It is a path built from the
+            JSON property names joined by dots, with the zero-based position of an array item in square
+            brackets (`achievedAt`, `levels[2].stats.moves`, `levels[0].levelId`), or the name of the
+            query or path parameter (`limit`, `gameId`). A client that sends a batch can read the
+            index to find the item that failed and remove or correct only that one.
+          examples:
+            - achievedAt
+            - levels[2].stats.moves
         issue:
           type: string
           description: Human-readable explanation of the validation or domain failure.

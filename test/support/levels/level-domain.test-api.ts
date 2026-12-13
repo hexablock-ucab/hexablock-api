@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { LevelDocumentSchema } from '../../../src/modules/levels/interface-adapters/validation/level-document-schema';
 import { DomainError, GameId, Timestamp } from '../../../src/shared/domain';
 import {
   Game,
@@ -8,6 +9,7 @@ import {
   HexaSortLevelValidator,
   LevelDefinition,
   LevelDocument,
+  LevelDocumentObject,
   LevelNumber,
   LevelSchemaValidator,
   LevelValidatorRegistry,
@@ -31,6 +33,7 @@ export class LevelDomainTestApi {
     new HexaFitLevelValidator(),
     new HexaSortLevelValidator(),
   ]);
+  private readonly schema = new LevelDocumentSchema();
   private existingDefinition: LevelDefinition | undefined;
   private result: unknown;
   private thrownError: unknown;
@@ -63,11 +66,14 @@ export class LevelDomainTestApi {
     this.capture(() => LevelVersion.create(value));
   }
 
-  public whenCreatingDocument(raw: unknown): void {
+  public whenCreatingDocument(raw: LevelDocumentObject): void {
     this.capture(() => LevelDocument.create(raw));
   }
 
-  public whenCreatingDefinition(raw: unknown, nowIso = '2026-12-03T12:00:00.000Z'): void {
+  public whenCreatingDefinition(
+    raw: LevelDocumentObject,
+    nowIso = '2026-12-03T12:00:00.000Z',
+  ): void {
     this.capture(() => {
       const document = LevelDocument.create(raw);
       const validator = this.registry.validatorFor(document.gameId);
@@ -75,7 +81,10 @@ export class LevelDomainTestApi {
     });
   }
 
-  public whenRevisingDefinition(raw: unknown, nowIso = '2026-12-03T13:00:00.000Z'): void {
+  public whenRevisingDefinition(
+    raw: LevelDocumentObject,
+    nowIso = '2026-12-03T13:00:00.000Z',
+  ): void {
     this.capture(() => {
       if (!this.existingDefinition) {
         throw new Error('Existing LevelDefinition must be set before revising');
@@ -86,7 +95,7 @@ export class LevelDomainTestApi {
     });
   }
 
-  public whenValidatingWith(validator: LevelSchemaValidator, raw: unknown): void {
+  public whenValidatingWith(validator: LevelSchemaValidator, raw: LevelDocumentObject): void {
     this.capture(() => {
       const document = LevelDocument.create(raw);
       validator.validate(document);
@@ -119,7 +128,7 @@ export class LevelDomainTestApi {
     try {
       for (const file of files) {
         const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'));
-        const document = LevelDocument.create(parsed);
+        const document = LevelDocument.create(parsed as LevelDocumentObject);
         const validator = this.registry.validatorFor(document.gameId);
         LevelDefinition.create(
           document,
@@ -149,7 +158,9 @@ export class LevelDomainTestApi {
       }
 
       try {
-        const document = LevelDocument.create(parsed);
+        // The schema adapter checks the shape and the domain the rest, as the endpoint does.
+        this.schema.check(parsed);
+        const document = LevelDocument.create(parsed as LevelDocumentObject);
         const validator = this.registry.validatorFor(document.gameId);
         LevelDefinition.create(
           document,
@@ -159,7 +170,7 @@ export class LevelDomainTestApi {
         this.thrownError = new Error(`Invalid fixture was accepted: ${file}`);
         return;
       } catch (error: unknown) {
-        if (!(error instanceof DomainError) || error.code !== 'VALIDATION_ERROR') {
+        if (!(error instanceof DomainError) || error.code() !== 'VALIDATION_ERROR') {
           this.thrownError = error;
           return;
         }
@@ -248,15 +259,15 @@ export class LevelDomainTestApi {
     expect(this.thrownError).toBeUndefined();
     expect(this.registry.has(GameId.create(gameId))).toBe(true);
     const validator = this.result as LevelSchemaValidator;
-    expect(validator.gameId.value).toBe(gameId);
+    expect(validator.gameId().value).toBe(gameId);
   }
 
   public thenFailedWithCode(expectedCode: string, expectedField?: string): void {
     expect(this.thrownError).toBeInstanceOf(DomainError);
     const error = this.thrownError as DomainError;
-    expect(error.code).toBe(expectedCode);
+    expect(error.code()).toBe(expectedCode);
     if (expectedField !== undefined) {
-      expect(error.details.some((detail) => detail.field === expectedField)).toBe(true);
+      expect(error.details().some((detail) => detail.field === expectedField)).toBe(true);
     }
   }
 

@@ -1,11 +1,8 @@
 import { Controller, Get, Inject, Param, Query } from '@nestjs/common';
-import { IUseCase } from '../../../../shared/application/ports/use-case';
 import { PaginatedResponse } from '../../../../shared/interface-adapters/http/response-envelope.interceptor';
 import {
-  GetGlobalLeaderboardInput,
-  GetGlobalLeaderboardOutput,
-  GetLevelLeaderboardInput,
-  GetLevelLeaderboardOutput,
+  IGetGlobalLeaderboardUseCase,
+  IGetLevelLeaderboardUseCase,
   GlobalLeaderboardDataOutput,
   LevelLeaderboardDataOutput,
 } from '../../application';
@@ -16,15 +13,9 @@ import { GET_GLOBAL_LEADERBOARD_USE_CASE, GET_LEVEL_LEADERBOARD_USE_CASE } from 
 export class LeaderboardsController {
   constructor(
     @Inject(GET_GLOBAL_LEADERBOARD_USE_CASE)
-    private readonly getGlobalLeaderboardUseCase: IUseCase<
-      GetGlobalLeaderboardInput,
-      GetGlobalLeaderboardOutput
-    >,
+    private readonly getGlobalLeaderboardUseCase: IGetGlobalLeaderboardUseCase,
     @Inject(GET_LEVEL_LEADERBOARD_USE_CASE)
-    private readonly getLevelLeaderboardUseCase: IUseCase<
-      GetLevelLeaderboardInput,
-      GetLevelLeaderboardOutput
-    >,
+    private readonly getLevelLeaderboardUseCase: IGetLevelLeaderboardUseCase,
   ) {}
 
   @Get(':gameId')

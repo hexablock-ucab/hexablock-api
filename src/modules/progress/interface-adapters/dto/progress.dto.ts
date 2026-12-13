@@ -1,5 +1,5 @@
 import { DomainErrorDetail, ValidationError } from '../../../../shared/domain';
-import { SyncLevelItemInput, SyncProgressInput } from '../../application';
+import { SyncLevelItemInput, SyncProgressBody } from '../../application';
 
 const SYNC_ALLOWED_FIELDS: ReadonlySet<string> = new Set([
   'gameId',
@@ -65,7 +65,7 @@ function parseStatsRecord(
   return result;
 }
 
-export type ParsedSyncProgressBody = Omit<SyncProgressInput, 'actor'>;
+export type ParsedSyncProgressBody = SyncProgressBody;
 
 export function parseGetProgressQuery(rawQuery: Record<string, unknown>): {
   readonly gameId?: string;
@@ -169,17 +169,27 @@ export function parseSyncProgressRequest(body: unknown): ParsedSyncProgressBody 
     }
   }
 
+  // The shape of SyncProgressRequest: stats and achievedAt go together (dependentRequired),
+  // and an endless result and levels never travel in the same body.
+  if (hasStatsField !== hasAchievedAtField) {
+    details.push({
+      field: hasStatsField ? 'achievedAt' : 'stats',
+      issue: 'stats and achievedAt must be provided together',
+    });
+  }
+  if (hasLevelsField && (hasStatsField || hasAchievedAtField)) {
+    details.push({ field: 'levels', issue: 'levels cannot be sent with stats and achievedAt' });
+  }
+
   if (details.length > 0) {
     throw new ValidationError(errorMessage, details);
   }
 
-  return {
-    gameId,
-    hasStatsField,
-    hasAchievedAtField,
-    hasLevelsField,
-    ...(stats !== undefined ? { stats } : {}),
-    ...(achievedAt !== undefined ? { achievedAt } : {}),
-    ...(levels !== undefined ? { levels } : {}),
-  };
+  if (levels !== undefined) {
+    return { gameId, levels };
+  }
+  if (stats !== undefined && achievedAt !== undefined) {
+    return { gameId, stats, achievedAt };
+  }
+  return { gameId };
 }

@@ -1,6 +1,6 @@
 import { DomainErrorDetail } from '../../../../shared/domain/domain-error';
-import { RegisterInput } from '../../application/use-cases/register.use-case';
-import { SignInInput } from '../../application/use-cases/sign-in.use-case';
+import { RegisterInput } from '../../application/ports/input/register.port';
+import { SignInInput } from '../../application/ports/input/sign-in.port';
 import { AccountValidationError } from '../../domain/account-errors';
 
 const REGISTER_ALLOWED_FIELDS: ReadonlySet<string> = new Set(['email', 'username', 'password']);

@@ -6,10 +6,10 @@ The rules in `AGENTS.md` apply first. This file adds how Claude Code works here.
 
 ## The task size picks the level
 
-| Task | Level | What you do |
-|---|---|---|
-| A question, an explanation, a review | **Chat** | Answer. Do not edit files. |
-| A small, understood change (one or two files, clear outcome) | **Agent** | Do it directly, test first, verify, done. No task document. |
+| Task                                                                                                 | Level          | What you do                                                                              |
+| ---------------------------------------------------------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------- |
+| A question, an explanation, a review                                                                 | **Chat**       | Answer. Do not edit files.                                                               |
+| A small, understood change (one or two files, clear outcome)                                         | **Agent**      | Do it directly, test first, verify, done. No task document.                              |
 | A substantial change (two or more meaningful steps, a design decision, or work worth resuming later) | **Agent team** | Open an ODD task document, then orchestrate `odd-explore` → `odd-worker` → `odd-verify`. |
 
 When in doubt between two levels, ask the user with one closed question.
@@ -20,7 +20,7 @@ ODD is the workflow of this repository. It applies spec-driven principles (Marti
 
 For a substantial task:
 
-1. **Explore.** Delegate read-only mapping to `odd-explore`. Read the requirement IDs the task touches in `docs/requirements.md`, the relevant ADRs and, when available, the assignment section they trace to (see *Course sources* in `AGENTS.md` §2).
+1. **Explore.** Delegate read-only mapping to `odd-explore`. Read the requirement IDs the task touches in `docs/requirements.md`, the relevant ADRs and, when available, the assignment section they trace to (see _The assignment and the course readings_ in `AGENTS.md` §2).
 2. **Resolve uncertainty.** If a real decision is open, ask the user. Use the `grill-me` skill for design questions and `weigh-options` when two options compete. Never decide architecture silently.
 3. **Track.** Create `odd/tasks/NNNN-<slug>.md` from `odd/_TEMPLATE.md` with the `odd-task` skill. Each spec `S#` links to requirement IDs. Copy the user's request verbatim into `## Log`.
 4. **Implement.** Delegate bounded work to `odd-worker`. Always pass `## Allowed edit surfaces` (exact paths) and `## Verification` (exact commands).
@@ -29,9 +29,9 @@ For a substantial task:
 
 Keep the task document current. Append every user decision and every verdict to `## Log` as it happens. The document is what survives a context reset.
 
-## Course sources and questions for the professor
+## Course sources
 
-See `AGENTS.md` §2 (*Course sources and questions for the professor*). Each teammate's personal `.claude/settings.local.json`, created by the workspace bootstrap, gives this session read-only access to those folders.
+See `AGENTS.md` §2 (_The assignment and the course readings_). Where your copy of the assignment and the readings lives is a personal setting: put it in your own `CLAUDE.local.md`, which Git ignores.
 
 ## Delegation routing
 
@@ -50,15 +50,15 @@ See `AGENTS.md` §2 (*Course sources and questions for the professor*). Each tea
 
 ## Skills of this repository
 
-| Skill | Use it to |
-|---|---|
-| `odd-task` | Create or update an ODD task document. |
+| Skill              | Use it to                                                                                          |
+| ------------------ | -------------------------------------------------------------------------------------------------- |
+| `odd-task`         | Create or update an ODD task document.                                                             |
 | `document-pattern` | Add a design pattern, SOLID example or aspect to the README with justification and a code excerpt. |
-| `log-ai-usage` | Write the `AI_USAGE.md` entry for the current task, with the real prompts. |
-| `ship` | Create the branch, make Conventional Commits and open the PR. |
-| `git-rescue` | Recover from a git mistake safely. |
-| `ci-local` | Run every CI check locally before a push. |
-| `weigh-options` | Compare design options against the code and requirements, and recommend one. |
+| `log-ai-usage`     | Write the `AI_USAGE.md` entry for the current task, with the real prompts.                         |
+| `ship`             | Create the branch, make Conventional Commits and open the PR.                                      |
+| `git-rescue`       | Recover from a git mistake safely.                                                                 |
+| `ci-local`         | Run every CI check locally before a push.                                                          |
+| `weigh-options`    | Compare design options against the code and requirements, and recommend one.                       |
 
 The `Mentor` output style (`.claude/output-styles/mentor.md`) is optional: turn it on with `/output-style mentor` when you want each design decision explained for the defense.
 

@@ -1,18 +1,19 @@
-import { Body, Controller, HttpCode, HttpStatus, Inject, Post } from '@nestjs/common';
-import { IUseCase } from '../../../../shared/application/ports/use-case';
+import { Body, Controller, HttpCode, HttpStatus, Inject, Post, UseGuards } from '@nestjs/common';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import { AuthOutput } from '../../application/use-cases/auth-output';
-import { RegisterInput } from '../../application/use-cases/register.use-case';
-import { SignInInput } from '../../application/use-cases/sign-in.use-case';
+import { IRegisterUseCase } from '../../application/ports/input/register.port';
+import { ISignInUseCase } from '../../application/ports/input/sign-in.port';
 import { parseLoginRequest, parseRegisterRequest } from '../dto/auth.dto';
 import { REGISTER_USE_CASE, SIGN_IN_USE_CASE } from '../tokens';
 
 @Controller('auth')
+@UseGuards(ThrottlerGuard)
 export class AuthController {
   constructor(
     @Inject(REGISTER_USE_CASE)
-    private readonly registerUseCase: IUseCase<RegisterInput, AuthOutput>,
+    private readonly registerUseCase: IRegisterUseCase,
     @Inject(SIGN_IN_USE_CASE)
-    private readonly signInUseCase: IUseCase<SignInInput, AuthOutput>,
+    private readonly signInUseCase: ISignInUseCase,
   ) {}
 
   @Post('register')

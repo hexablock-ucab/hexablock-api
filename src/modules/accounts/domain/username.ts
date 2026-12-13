@@ -3,10 +3,10 @@ import { AccountValidationError } from './account-errors';
 const USERNAME_PATTERN = /^[A-Za-z0-9_]{3,30}$/;
 
 export class Username {
-  private readonly _value: string;
+  private readonly rawValue: string;
 
   private constructor(value: string) {
-    this._value = value;
+    this.rawValue = value;
   }
 
   public static create(raw: string): Username {
@@ -24,11 +24,11 @@ export class Username {
   }
 
   public get value(): string {
-    return this._value;
+    return this.rawValue;
   }
 
   public normalized(): string {
-    return this._value.toLowerCase();
+    return this.rawValue.toLowerCase();
   }
 
   public equals(other: Username): boolean {
@@ -36,6 +36,6 @@ export class Username {
   }
 
   public toString(): string {
-    return this._value;
+    return this.rawValue;
   }
 }

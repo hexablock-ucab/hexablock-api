@@ -2,7 +2,6 @@ import {
   ActorExtractor,
   ActorRole,
   AuthenticatedActor,
-  AuthorizedInput,
   AuthorizingUseCaseDecorator,
   ForbiddenError,
   UnauthorizedError,
@@ -10,7 +9,8 @@ import {
 import { IUseCase } from '../../src/shared/application/ports/use-case';
 import { DomainError } from '../../src/shared/domain/domain-error';
 
-export interface SampleAuthorizedCommand extends AuthorizedInput {
+export interface SampleAuthorizedCommand {
+  readonly actor?: AuthenticatedActor | null;
   readonly resourceId: string;
 }
 
@@ -79,7 +79,7 @@ export class AuthorizingUseCaseTestApi<TInput = SampleAuthorizedCommand> {
     expect(this.output).toBeUndefined();
     expect(this.caughtError).toBeInstanceOf(DomainError);
     expect(this.caughtError).toBeInstanceOf(UnauthorizedError);
-    expect((this.caughtError as DomainError).code).toBe('UNAUTHORIZED');
+    expect((this.caughtError as DomainError).code()).toBe('UNAUTHORIZED');
     expect(this.stub.executions).toBe(0);
   }
 
@@ -87,7 +87,7 @@ export class AuthorizingUseCaseTestApi<TInput = SampleAuthorizedCommand> {
     expect(this.output).toBeUndefined();
     expect(this.caughtError).toBeInstanceOf(DomainError);
     expect(this.caughtError).toBeInstanceOf(ForbiddenError);
-    expect((this.caughtError as DomainError).code).toBe('FORBIDDEN');
+    expect((this.caughtError as DomainError).code()).toBe('FORBIDDEN');
     expect(this.stub.executions).toBe(0);
   }
 }

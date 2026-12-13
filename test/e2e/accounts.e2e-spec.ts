@@ -219,6 +219,17 @@ describe('Accounts endpoints, PrismaUserRepository, and JwtAuthGuard (e2e + PGli
     api.thenErrorEnvelopeWasReturned(401, 'UNAUTHORIZED');
   });
 
+  it('should_return_401_unauthorized_when_token_is_signed_with_another_secret', async () => {
+    api.givenBearerTokenSignedWithAnotherSecret({
+      sub: '550e8400-e29b-41d4-a716-446655440000',
+      role: 'PLAYER',
+    });
+
+    await api.whenProtectedRouteIsRequestedWithLastToken();
+
+    api.thenErrorEnvelopeWasReturned(401, 'UNAUTHORIZED');
+  });
+
   it('should_map_postgres_unique_email_constraint_to_email_taken_when_repository_saves_duplicate', async () => {
     await api.givenRegisteredUser({
       email: 'race@example.com',
@@ -273,5 +284,20 @@ describe('Accounts endpoints, PrismaUserRepository, and JwtAuthGuard (e2e + PGli
       [firstId, 'Hexa_Master'],
       [secondId, 'PuzzlePro'],
     ]);
+  });
+
+  it('should_return_400_with_a_fixed_message_when_the_json_body_is_malformed', async () => {
+    await api.whenRawJsonIsPosted('/api/v1/auth/login', '{bad json');
+
+    api.thenErrorEnvelopeWasReturned(400, 'VALIDATION_ERROR');
+    api.thenErrorMessageIs('Malformed JSON body');
+  });
+
+  it('should_return_413_payload_too_large_when_the_body_exceeds_the_limit', async () => {
+    const oversized = JSON.stringify({ email: 'player@example.com', padding: 'x'.repeat(200_000) });
+
+    await api.whenRawJsonIsPosted('/api/v1/auth/login', oversized);
+
+    api.thenErrorEnvelopeWasReturned(413, 'PAYLOAD_TOO_LARGE');
   });
 });

@@ -3,7 +3,7 @@
   "gameId": "hexa-sort",
   "levelId": "hexa-sort-002",
   "number": 2,
-  "version": 2,
+  "version": 3,
   "difficulty": 1,
   "board": {
     "topology": "hex",
@@ -19,6 +19,6 @@
       "colors": ["red", "cyan", "green"],
       "stackSize": { "min": 2, "max": 4 }
     },
-    "moveThresholds": [17, 12]
+    "moveThresholds": [17, 11]
   }
 }

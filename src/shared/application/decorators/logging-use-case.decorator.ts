@@ -36,6 +36,11 @@ export class LoggingUseCaseDecorator<TInput, TOutput> implements IUseCase<TInput
     const rawMetadata = this.extractMetadata ? this.extractMetadata(input) : input;
     const metadata = redactRecordForLog(rawMetadata);
 
+    this.logger.logStart({
+      useCase: this.useCaseName,
+      ...(metadata !== undefined ? { metadata } : {}),
+    });
+
     try {
       const result = await this.inner.execute(input);
       const durationMs = Math.max(0, this.clock.now().getTime() - startedAtMs);
@@ -47,7 +52,7 @@ export class LoggingUseCaseDecorator<TInput, TOutput> implements IUseCase<TInput
       return result;
     } catch (error: unknown) {
       const durationMs = Math.max(0, this.clock.now().getTime() - startedAtMs);
-      const errorCode = error instanceof DomainError ? error.code : UNEXPECTED_ERROR_CODE;
+      const errorCode = error instanceof DomainError ? error.code() : UNEXPECTED_ERROR_CODE;
       this.logger.logFailure({
         useCase: this.useCaseName,
         durationMs,

@@ -166,7 +166,7 @@ describe('GetLevelLeaderboardUseCase', () => {
     api.thenFailedWithCode('VALIDATION_ERROR', 'offset');
   });
 
-  it('should_fail_when_username_is_missing_for_ranked_level_player', async () => {
+  it('should_fail_with_a_domain_error_naming_the_user_when_username_is_missing_for_ranked_level_player', async () => {
     const api = new GetLevelLeaderboardUseCaseTestApi()
       .givenStandardCatalog()
       .givenLevelRows('hexa-fit-001', [
@@ -179,7 +179,7 @@ describe('GetLevelLeaderboardUseCase', () => {
 
     await api.whenExecuted({ gameId: 'hexa-fit', levelId: 'hexa-fit-001' });
 
-    api.thenFailedWithUnexpectedError(ProgressMother.DEFAULT_USER_ID);
+    api.thenFailedWithCode('INTERNAL_ERROR', 'userId');
   });
 
   it('should_log_execution_without_requiring_authentication_when_wrapped_with_aop_decorators', async () => {

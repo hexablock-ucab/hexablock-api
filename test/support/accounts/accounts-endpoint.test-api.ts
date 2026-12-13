@@ -6,13 +6,12 @@ import request, { Response } from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from '../../../src/app.module';
 import {
-  AccountsModule,
   AuthenticatedRequest,
-  FIND_USERNAMES_USE_CASE,
-  FindUsernamesInput,
+  IFindUsernamesUseCase,
   FindUsernamesOutput,
   JwtAuthGuard,
 } from '../../../src/modules/accounts';
+import { AccountsModule, FIND_USERNAMES_USE_CASE } from '../../../src/modules/accounts/frameworks';
 import { Email } from '../../../src/modules/accounts/domain/email';
 import { PasswordHash } from '../../../src/modules/accounts/domain/password-hash';
 import { UserAccount } from '../../../src/modules/accounts/domain/user-account';
@@ -20,7 +19,6 @@ import { Username } from '../../../src/modules/accounts/domain/username';
 import { PrismaUserRepository } from '../../../src/modules/accounts/interface-adapters/repositories/prisma-user.repository';
 import { JWT_CONFIG } from '../../../src/modules/accounts/interface-adapters/tokens';
 import { Clock } from '../../../src/shared/application/ports/clock';
-import { IUseCase } from '../../../src/shared/application/ports/use-case';
 import { DomainError } from '../../../src/shared/domain/domain-error';
 import { UserId } from '../../../src/shared/domain/user-id';
 import { PrismaDatabaseHealthCheck } from '../../../src/shared/frameworks/database/prisma-database-health-check';
@@ -28,6 +26,21 @@ import { PrismaService } from '../../../src/shared/frameworks/database/prisma.se
 import { configureApp } from '../../../src/shared/frameworks/http/configure-app';
 import { CLOCK, DATABASE_HEALTH_CHECK } from '../../../src/shared/interface-adapters/tokens';
 import { PGliteTestDatabase } from '../pglite-database';
+
+function setAuthRateLimitEnvironment(
+  limits: { ipLimit: number; emailLimit: number; windowSeconds: number } | undefined,
+): () => void {
+  if (limits === undefined) {
+    return () => undefined;
+  }
+  const previous = { ...process.env };
+  process.env.AUTH_RATE_LIMIT_IP_LIMIT = String(limits.ipLimit);
+  process.env.AUTH_RATE_LIMIT_EMAIL_LIMIT = String(limits.emailLimit);
+  process.env.AUTH_RATE_LIMIT_WINDOW_SECONDS = String(limits.windowSeconds);
+  return () => {
+    process.env = previous;
+  };
+}
 
 class MutableClock implements Clock {
   private instant: Date;
@@ -51,8 +64,8 @@ class ProtectedProbeController {
   @UseGuards(JwtAuthGuard)
   public me(@Req() req: AuthenticatedRequest): { userId: string; role: string } {
     return {
-      userId: req.user!.userId,
-      role: req.user!.role,
+      userId: req.user.userId,
+      role: req.user.role,
     };
   }
 }
@@ -102,7 +115,11 @@ export class AccountsEndpointTestApi {
 
   public static async start(
     database: PGliteTestDatabase,
-    options: { initialTimestamp?: string; jwtExpiresInSeconds?: number } = {},
+    options: {
+      initialTimestamp?: string;
+      jwtExpiresInSeconds?: number;
+      authRateLimit?: { ipLimit: number; emailLimit: number; windowSeconds: number };
+    } = {},
   ): Promise<AccountsEndpointTestApi> {
     const api = new AccountsEndpointTestApi(
       database,
@@ -110,6 +127,7 @@ export class AccountsEndpointTestApi {
       options.jwtExpiresInSeconds ?? 604_800,
     );
 
+    const restoreEnvironment = setAuthRateLimitEnvironment(options.authRateLimit);
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule, AccountsModule],
       controllers: [ProtectedProbeController],
@@ -125,7 +143,8 @@ export class AccountsEndpointTestApi {
       .useValue(database.prisma)
       .overrideProvider(DATABASE_HEALTH_CHECK)
       .useValue(new PrismaDatabaseHealthCheck(database.prisma))
-      .compile();
+      .compile()
+      .finally(restoreEnvironment);
 
     api.app = moduleRef.createNestApplication();
     configureApp(api.app);
@@ -149,7 +168,10 @@ export class AccountsEndpointTestApi {
     return this;
   }
 
-  public givenSignedBearerTokenWithClaims(claims: Record<string, unknown>): this {
+  public givenSignedBearerTokenWithClaims(
+    claims: Record<string, unknown>,
+    secret: string = this.jwtSecret,
+  ): this {
     const issuedAtSeconds = Math.floor(this.clock.now().getTime() / 1000);
     this.lastIssuedToken = sign(
       {
@@ -157,13 +179,17 @@ export class AccountsEndpointTestApi {
         exp: issuedAtSeconds + this.jwtExpiresInSeconds,
         ...claims,
       },
-      this.jwtSecret,
+      secret,
       {
         algorithm: 'HS256',
         noTimestamp: true,
       },
     );
     return this;
+  }
+
+  public givenBearerTokenSignedWithAnotherSecret(claims: Record<string, unknown>): this {
+    return this.givenSignedBearerTokenWithClaims(claims, 'another-signing-secret-of-32-bytes!');
   }
 
   public async givenRegisteredUser(payload: {
@@ -197,6 +223,14 @@ export class AccountsEndpointTestApi {
     if (this.response.status === 200 && parsed.data) {
       this.lastIssuedToken = parsed.data.accessToken;
     }
+  }
+
+  public async whenRawJsonIsPosted(path: string, rawBody: string): Promise<void> {
+    const server = this.requireApp().getHttpServer() as App;
+    this.response = await request(server)
+      .post(path)
+      .set('Content-Type', 'application/json')
+      .send(rawBody);
   }
 
   public async whenProtectedRouteIsRequested(authorizationHeader?: string): Promise<void> {
@@ -234,10 +268,7 @@ export class AccountsEndpointTestApi {
   }
 
   public async whenFindUsernamesUseCaseIsExecuted(rawIds: readonly string[]): Promise<void> {
-    const useCase =
-      this.requireApp().get<IUseCase<FindUsernamesInput, FindUsernamesOutput>>(
-        FIND_USERNAMES_USE_CASE,
-      );
+    const useCase = this.requireApp().get<IFindUsernamesUseCase>(FIND_USERNAMES_USE_CASE);
     this.resolvedUsernames = await useCase.execute({
       userIds: rawIds.map((id) => UserId.create(id)),
     });
@@ -320,9 +351,14 @@ export class AccountsEndpointTestApi {
     }
   }
 
+  public thenErrorMessageIs(expectedMessage: string): void {
+    const body = this.response?.body as AuthResponseBody;
+    expect(body.error?.message).toBe(expectedMessage);
+  }
+
   public thenRepositoryThrewDomainError(expectedCode: string): void {
     expect(this.thrownDomainError).toBeInstanceOf(DomainError);
-    expect((this.thrownDomainError as DomainError).code).toBe(expectedCode);
+    expect((this.thrownDomainError as DomainError).code()).toBe(expectedCode);
   }
 
   public thenUsernamesMapMatches(expectedEntries: ReadonlyArray<readonly [string, string]>): void {

@@ -1,15 +1,11 @@
-import { IUseCase } from '../../../../shared/application/ports/use-case';
 import { GameId, LevelId } from '../../../../shared/domain';
-import { FindLevelIdsOfGameInput, ListLevelsInput, ListLevelsOutput } from '../../../levels';
+import { IFindGamesOfLevelsUseCase, IFindLevelIdsOfGameUseCase } from '../../../levels';
 import { LevelCatalog } from '../../application';
 
 export class LevelsLevelCatalogAdapter implements LevelCatalog {
   constructor(
-    private readonly findLevelIdsOfGameUseCase: IUseCase<
-      FindLevelIdsOfGameInput,
-      readonly LevelId[]
-    >,
-    private readonly listLevelsUseCase: IUseCase<ListLevelsInput, ListLevelsOutput>,
+    private readonly findLevelIdsOfGameUseCase: IFindLevelIdsOfGameUseCase,
+    private readonly findGamesOfLevelsUseCase: IFindGamesOfLevelsUseCase,
   ) {}
 
   public async findLevelIdsOfGame(gameId: GameId): Promise<ReadonlySet<LevelId>> {
@@ -24,16 +20,19 @@ export class LevelsLevelCatalogAdapter implements LevelCatalog {
       return new Map();
     }
 
-    const requested = new Set(levelIds.map((id) => id.value));
-    const listed = await this.listLevelsUseCase.execute({});
+    const everyLevel = await this.findGameOfEveryLevel();
     const resolved = new Map<string, GameId>();
-
-    for (const level of listed.levels) {
-      if (requested.has(level.levelId)) {
-        resolved.set(level.levelId, GameId.restore(level.gameId));
+    for (const levelId of levelIds) {
+      const gameId = everyLevel.get(levelId.value);
+      if (gameId) {
+        resolved.set(levelId.value, gameId);
       }
     }
-
     return resolved;
+  }
+
+  public async findGameOfEveryLevel(): Promise<ReadonlyMap<string, GameId>> {
+    const pairs = await this.findGamesOfLevelsUseCase.execute({});
+    return new Map(pairs.map((pair) => [pair.levelId.value, pair.gameId]));
   }
 }

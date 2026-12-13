@@ -250,7 +250,7 @@ export class ProgressEndpointTestApi {
       {
         userId: UserId.create(params.userId),
         gameId: GameId.create(params.gameId),
-        mode: ProgressMode.ENDLESS,
+        mode: ProgressMode.endless(),
         levelsOfGame: new Set<LevelId>(),
         syncedAt: Timestamp.fromIsoString(this.fixedTimestamp),
       },

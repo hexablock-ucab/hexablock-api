@@ -61,6 +61,17 @@ describe('UpdateLevelUseCase', () => {
     api.thenFailedWithCode('VALIDATION_ERROR', 'levelId');
   });
 
+  it('should_fail_with_validation_error_and_keep_the_stored_level_when_document_breaks_the_schema', async () => {
+    const api = LevelsUseCasesTestApi.create()
+      .givenDocumentBreakingTheSchema()
+      .givenStoredLevels(LevelMother.hexaFitDefinition({ number: 1, version: 1 }));
+
+    await api.whenUpdatingLevel({ levelId: 'hexa-fit-001', document: { difficulty: 9 } });
+
+    api.thenFailedWithCode('VALIDATION_ERROR', 'difficulty');
+    api.thenRepositoryStoresLevel('hexa-fit-001', 1, LevelMother.DEFAULT_NOW);
+  });
+
   it('should_fail_with_level_not_found_when_target_level_does_not_exist', async () => {
     const api = LevelsUseCasesTestApi.create();
 

@@ -57,4 +57,30 @@ describe('Cross-module catalog query use cases', () => {
       api.thenFailedWithCode('GAME_NOT_FOUND', 'gameId');
     });
   });
+
+  describe('FindGamesOfLevelsUseCase', () => {
+    it('should_return_the_game_of_every_stored_level_when_levels_of_several_variants_exist', async () => {
+      const api = LevelsUseCasesTestApi.create().givenStoredLevels(
+        LevelMother.hexaSortDefinition({ number: 1, seed: 1001 }),
+        LevelMother.hexaFitDefinition({ number: 2 }),
+        LevelMother.hexaFitDefinition({ number: 1 }),
+      );
+
+      await api.whenFindingGamesOfLevels();
+
+      api.thenFoundGamesOfLevelsAre([
+        ['hexa-fit-001', 'hexa-fit'],
+        ['hexa-fit-002', 'hexa-fit'],
+        ['hexa-sort-001', 'hexa-sort'],
+      ]);
+    });
+
+    it('should_return_no_pair_when_no_level_is_stored', async () => {
+      const api = LevelsUseCasesTestApi.create();
+
+      await api.whenFindingGamesOfLevels();
+
+      api.thenFoundGamesOfLevelsAre([]);
+    });
+  });
 });

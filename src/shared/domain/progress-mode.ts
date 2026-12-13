@@ -3,13 +3,21 @@ import { ValidationError } from './validation-error';
 export type ProgressModeValue = 'ENDLESS' | 'LEVELS';
 
 export class ProgressMode {
-  public static readonly ENDLESS = new ProgressMode('ENDLESS');
-  public static readonly LEVELS = new ProgressMode('LEVELS');
+  private static readonly ENDLESS = new ProgressMode('ENDLESS');
+  private static readonly LEVELS = new ProgressMode('LEVELS');
 
   private readonly rawValue: ProgressModeValue;
 
   private constructor(value: ProgressModeValue) {
     this.rawValue = value;
+  }
+
+  public static endless(): ProgressMode {
+    return ProgressMode.ENDLESS;
+  }
+
+  public static levels(): ProgressMode {
+    return ProgressMode.LEVELS;
   }
 
   public static create(value: string, field = 'progressMode'): ProgressMode {

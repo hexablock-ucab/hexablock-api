@@ -3,7 +3,7 @@ export {
   type ActorExtractor,
   type ActorRole,
   type AuthenticatedActor,
-  type AuthorizedInput,
+  type AuthenticatedInput,
   type AuthorizingUseCaseOptions,
 } from './authorizing-use-case.decorator';
 export { decorateUseCase, type DecorateUseCaseOptions } from './decorate-use-case';

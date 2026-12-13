@@ -37,6 +37,15 @@ describe('CreateLevelUseCase', () => {
     api.thenRepositoryHasCount(1);
   });
 
+  it('should_fail_with_validation_error_and_store_nothing_when_document_breaks_the_schema', async () => {
+    const api = LevelsUseCasesTestApi.create().givenDocumentBreakingTheSchema();
+
+    await api.whenCreatingLevel({ document: { difficulty: 9 } });
+
+    api.thenFailedWithCode('VALIDATION_ERROR', 'difficulty');
+    api.thenRepositoryHasCount(0);
+  });
+
   it('should_fail_with_level_already_exists_when_level_id_is_duplicate', async () => {
     const api = LevelsUseCasesTestApi.create().givenStoredLevels(
       LevelMother.hexaFitDefinition({ number: 1 }),

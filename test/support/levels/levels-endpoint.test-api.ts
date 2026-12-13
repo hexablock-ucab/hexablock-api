@@ -9,15 +9,16 @@ import { AppModule } from '../../../src/app.module';
 import { JwtTokenIssuer } from '../../../src/modules/accounts/frameworks/security/jwt-token-issuer';
 import { JWT_CONFIG } from '../../../src/modules/accounts/interface-adapters/tokens';
 import {
+  IFindGameUseCase,
+  FindGameOutput,
+  IFindLevelIdsOfGameUseCase,
+} from '../../../src/modules/levels';
+import {
   FIND_GAME_USE_CASE,
   FIND_LEVEL_IDS_OF_GAME_USE_CASE,
-  FindGameInput,
-  FindGameOutput,
-  FindLevelIdsOfGameInput,
-} from '../../../src/modules/levels';
+} from '../../../src/modules/levels/frameworks';
 import { LevelDefinition, LevelDocumentObject } from '../../../src/modules/levels/domain';
 import { PrismaLevelRepository } from '../../../src/modules/levels/interface-adapters/repositories/prisma-level-repository';
-import { IUseCase } from '../../../src/shared/application/ports/use-case';
 import { DomainError, GameId, LevelId } from '../../../src/shared/domain';
 import { PrismaService } from '../../../src/shared/frameworks/database/prisma.service';
 import { configureApp } from '../../../src/shared/frameworks/http/configure-app';
@@ -30,8 +31,8 @@ export class LevelsEndpointTestApi {
   private readonly database: PGliteTestDatabase;
   private readonly app: INestApplication;
   private readonly fixedTimestamp: string;
-  private readonly findGameUseCase: IUseCase<FindGameInput, FindGameOutput>;
-  private readonly findLevelIdsUseCase: IUseCase<FindLevelIdsOfGameInput, readonly LevelId[]>;
+  private readonly findGameUseCase: IFindGameUseCase;
+  private readonly findLevelIdsUseCase: IFindLevelIdsOfGameUseCase;
   private readonly levelRepository: PrismaLevelRepository;
   private readonly playerBearerToken: string;
   private readonly adminBearerToken: string;
@@ -39,13 +40,14 @@ export class LevelsEndpointTestApi {
   private response: Response | undefined;
   private directResult: unknown;
   private directError: unknown;
+  private concurrentResponses: readonly Response[] = [];
 
   private constructor(params: {
     database: PGliteTestDatabase;
     app: INestApplication;
     fixedTimestamp: string;
-    findGameUseCase: IUseCase<FindGameInput, FindGameOutput>;
-    findLevelIdsUseCase: IUseCase<FindLevelIdsOfGameInput, readonly LevelId[]>;
+    findGameUseCase: IFindGameUseCase;
+    findLevelIdsUseCase: IFindLevelIdsOfGameUseCase;
     levelRepository: PrismaLevelRepository;
     playerBearerToken: string;
     adminBearerToken: string;
@@ -183,6 +185,20 @@ export class LevelsEndpointTestApi {
     this.response = await req.send(body);
   }
 
+  /** Sends every body at the same time, as two ADMIN sessions would. */
+  public async whenPostingAtTheSameTime(bodies: readonly Record<string, unknown>[]): Promise<void> {
+    const server = this.app.getHttpServer() as App;
+    this.concurrentResponses = await Promise.all(
+      bodies.map((body) => {
+        const req = request(server).post('/api/v1/levels');
+        if (this.authorizationHeader !== undefined) {
+          req.set('Authorization', this.authorizationHeader);
+        }
+        return req.send(body);
+      }),
+    );
+  }
+
   public async whenRepositoryUpdatesDirectly(level: LevelDefinition): Promise<void> {
     this.directResult = undefined;
     this.directError = undefined;
@@ -225,6 +241,26 @@ export class LevelsEndpointTestApi {
     } catch (error: unknown) {
       this.directError = error;
     }
+  }
+
+  public thenOneRequestWasCreatedAndTheOtherRejected(
+    rejectedStatus: number,
+    rejectedCode: string,
+  ): void {
+    const statuses = this.concurrentResponses.map((response) => response.status).sort();
+    expect(statuses).toEqual([201, rejectedStatus].sort());
+    const rejected = this.concurrentResponses.find((response) => response.status !== 201);
+    expect((rejected?.body as { error: { code: string } }).error.code).toBe(rejectedCode);
+  }
+
+  public async thenDatabaseStoresUniqueKey(
+    levelId: string,
+    expectedKey: string | null,
+  ): Promise<void> {
+    const rows = await this.database.prisma.$queryRaw<{ key: string | null }[]>`
+      SELECT "unique_payload_key" AS key FROM "levels" WHERE "level_id" = ${levelId}
+    `;
+    expect(rows).toEqual([{ key: expectedKey }]);
   }
 
   public thenListResponseReturnsLevels(expectedLevelIds: readonly string[]): void {
@@ -270,6 +306,16 @@ export class LevelsEndpointTestApi {
     expect(body.meta).toEqual({ timestamp: this.fixedTimestamp });
   }
 
+  public thenErrorResponseHasDetailOn(field: string): void {
+    const body = this.response?.body as { error: { details: readonly { field?: string }[] } };
+    expect(body.error.details.map((detail) => detail.field)).toContain(field);
+  }
+
+  public thenErrorResponseHasNoDetailOn(field: string): void {
+    const body = this.response?.body as { error: { details: readonly { field?: string }[] } };
+    expect(body.error.details.map((detail) => detail.field)).not.toContain(field);
+  }
+
   public async thenDatabaseStoresLevelVersion(
     levelId: string,
     expectedVersion: number,
@@ -282,9 +328,9 @@ export class LevelsEndpointTestApi {
   public thenDirectCallFailedWithCode(expectedCode: string, expectedField?: string): void {
     expect(this.directError).toBeInstanceOf(DomainError);
     const error = this.directError as DomainError;
-    expect(error.code).toBe(expectedCode);
+    expect(error.code()).toBe(expectedCode);
     if (expectedField !== undefined) {
-      expect(error.details.some((detail) => detail.field === expectedField)).toBe(true);
+      expect(error.details().some((detail) => detail.field === expectedField)).toBe(true);
     }
   }
 

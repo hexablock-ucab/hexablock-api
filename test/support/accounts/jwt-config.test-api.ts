@@ -27,10 +27,7 @@ export class JwtConfigTestApi {
     }
   }
 
-  public thenConfigEquals(
-    expectedSecret: string | undefined,
-    expectedExpiresInSeconds: number,
-  ): void {
+  public thenConfigEquals(expectedSecret: string, expectedExpiresInSeconds: number): void {
     expect(this.thrownError).toBeUndefined();
     expect(this.loadedConfig).toEqual({
       secret: expectedSecret,

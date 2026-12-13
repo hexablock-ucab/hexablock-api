@@ -6,11 +6,11 @@ export interface PageRequestInput {
 }
 
 export class PageRequest {
-  public static readonly DEFAULT_LIMIT = 50;
-  public static readonly MIN_LIMIT = 1;
-  public static readonly MAX_LIMIT = 100;
-  public static readonly DEFAULT_OFFSET = 0;
-  public static readonly MIN_OFFSET = 0;
+  private static readonly DEFAULT_LIMIT = 50;
+  private static readonly MIN_LIMIT = 1;
+  private static readonly MAX_LIMIT = 100;
+  private static readonly DEFAULT_OFFSET = 0;
+  private static readonly MIN_OFFSET = 0;
 
   private readonly limitValue: number;
   private readonly offsetValue: number;

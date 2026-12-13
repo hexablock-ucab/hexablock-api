@@ -8,22 +8,6 @@ export class GameNotFoundError extends DomainError {
   }
 }
 
-export class GameHasNoLevelsError extends DomainError {
-  constructor(gameId: string) {
-    super('GAME_HAS_NO_LEVELS', `Variant ${gameId} does not have levels`, [
-      { field: 'gameId', issue: 'Variant uses ENDLESS progress mode' },
-    ]);
-  }
-}
-
-export class LevelNotFoundError extends DomainError {
-  constructor(levelId: string) {
-    super('LEVEL_NOT_FOUND', `Level ${levelId} was not found`, [
-      { field: 'levelId', issue: 'Unknown level identifier' },
-    ]);
-  }
-}
-
 export class LevelAlreadyExistsError extends DomainError {
   constructor(message: string, details: readonly DomainErrorDetail[]) {
     super('LEVEL_ALREADY_EXISTS', message, details);

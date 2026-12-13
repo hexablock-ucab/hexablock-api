@@ -3,12 +3,17 @@ import { Timestamp, ValidationError } from '../../../shared/domain';
 const DEFAULT_MAX_FUTURE_SECONDS = 300;
 
 export class ClockSkewTolerance {
-  public static readonly DEFAULT = new ClockSkewTolerance(DEFAULT_MAX_FUTURE_SECONDS);
+  private static readonly DEFAULT = new ClockSkewTolerance(DEFAULT_MAX_FUTURE_SECONDS);
 
   private readonly maxFutureSeconds: number;
 
   private constructor(maxFutureSeconds: number) {
     this.maxFutureSeconds = maxFutureSeconds;
+  }
+
+  /** The 300 seconds of ADR-0008. */
+  public static default(): ClockSkewTolerance {
+    return ClockSkewTolerance.DEFAULT;
   }
 
   public static ofSeconds(seconds: number): ClockSkewTolerance {

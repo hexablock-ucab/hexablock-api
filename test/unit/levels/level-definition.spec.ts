@@ -69,66 +69,6 @@ describe('Levels domain entities and value objects', () => {
 
       api.thenDocumentMatches('hexa-fit-001', 1);
     });
-
-    it('should_reject_unknown_top_level_field_when_creating_level_document', () => {
-      const api = LevelDomainTestApi.create();
-
-      api.whenCreatingDocument({ ...LevelMother.validHexaFitRaw(), author: 'unknown' });
-
-      api.thenFailedWithCode('VALIDATION_ERROR', 'author');
-    });
-
-    it('should_reject_unsupported_format_version_when_creating_level_document', () => {
-      const api = LevelDomainTestApi.create();
-
-      api.whenCreatingDocument({ ...LevelMother.validHexaFitRaw(), formatVersion: 2 });
-
-      api.thenFailedWithCode('VALIDATION_ERROR', 'formatVersion');
-    });
-
-    it('should_reject_out_of_range_difficulty_when_creating_level_document', () => {
-      const api = LevelDomainTestApi.create();
-
-      api.whenCreatingDocument({ ...LevelMother.validHexaFitRaw(), difficulty: 6 });
-
-      api.thenFailedWithCode('VALIDATION_ERROR', 'difficulty');
-    });
-
-    it('should_reject_duplicate_board_cells_when_creating_level_document', () => {
-      const raw = LevelMother.validHexaFitRaw();
-      const api = LevelDomainTestApi.create();
-
-      api.whenCreatingDocument({
-        ...raw,
-        board: {
-          topology: 'hex',
-          shape: {
-            kind: 'cells',
-            cells: [
-              [0, 0],
-              [0, 0],
-            ],
-          },
-        },
-      });
-
-      api.thenFailedWithCode('VALIDATION_ERROR', 'board.shape.cells[1]');
-    });
-
-    it('should_reject_invalid_board_shape_kind_when_creating_level_document', () => {
-      const raw = LevelMother.validHexaFitRaw();
-      const api = LevelDomainTestApi.create();
-
-      api.whenCreatingDocument({
-        ...raw,
-        board: {
-          topology: 'hex',
-          shape: { kind: 'polygon', sides: 6 },
-        },
-      });
-
-      api.thenFailedWithCode('VALIDATION_ERROR', 'board.shape.kind');
-    });
   });
 
   describe('LevelDefinition aggregate', () => {

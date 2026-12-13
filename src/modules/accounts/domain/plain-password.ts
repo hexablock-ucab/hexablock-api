@@ -4,10 +4,10 @@ const MIN_PASSWORD_LENGTH = 12;
 const MAX_PASSWORD_LENGTH = 128;
 
 export class PlainPassword {
-  private readonly _value: string;
+  private readonly rawValue: string;
 
   private constructor(value: string) {
-    this._value = value;
+    this.rawValue = value;
   }
 
   public static create(raw: string): PlainPassword {
@@ -28,11 +28,11 @@ export class PlainPassword {
   }
 
   public get value(): string {
-    return this._value;
+    return this.rawValue;
   }
 
   public equals(other: PlainPassword): boolean {
-    return this._value === other._value;
+    return this.rawValue === other.rawValue;
   }
 
   public toString(): string {

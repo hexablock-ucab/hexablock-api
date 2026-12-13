@@ -37,3 +37,13 @@ NestJS is a **framework detail** (layer 4): its decorators and modules stay out 
 - NestJS's own interceptors are **not** our AOP mechanism: the assignment asks for aspects built with SOLID techniques (decorators/proxies around use cases), see C-08.
 - Integration tests create the database by running the Prisma migrations, never by synchronizing the schema (C-24a).
 - The API and the database must run on a public cloud host for the delivery and the defense (C-28). The provider is chosen in a later ADR.
+
+## Hardening of authentication (amendment, 2026-12-11)
+
+Audit findings API-27, API-30 and API-32 (task `odd/tasks/0024-aspects-and-security.md`).
+
+- **Argon2id parameters are explicit.** The adapter writes `m=19456` KiB (19 MiB), `t=2`, `p=1`, the minimum configuration that the OWASP *Password Storage Cheat Sheet* lists first (one of five equivalent trade-offs between memory and iterations; the page was checked on 2026-12-11). Of those, it costs the least CPU, which matters on the small instance of the host: hashing and verifying take about 40 ms on a developer laptop, against 90 ms for the library defaults (`m=65536`, `t=3`, `p=4`), so a verification stays well under the 1 s the team set as a ceiling. The parameters travel inside each hash, so hashes made with other parameters keep verifying (a test covers it). The API does not rehash on sign-in: accounts created before this change keep their old parameters.
+- **Unknown email costs the same time.** `SignInUseCase` verifies the password against a decoy hash, made by the same adapter with the same parameters, through the `PasswordHasher` port (`verifyAgainstDecoy`). Known limit: a verification of an older hash (library defaults) takes longer than the decoy, so the time equalization is exact only for accounts created after this change.
+- **Attempt limits.** `/auth/login` and `/auth/register` accept a limited number of attempts per client IP and per email in a window (`@nestjs/throttler`, the official Nest package, in layer 4; defaults 30 per IP and 10 per email in 600 s, configurable with `AUTH_RATE_LIMIT_*`). The counters live in the memory of the one instance (C-29); a restart resets them. A client that exceeds a limit gets `429` with code `TOO_MANY_REQUESTS`. The limit per IP needs the real client address: the API trusts one proxy hop (`TRUST_PROXY_HOPS`, default 1).
+- **`JWT_SECRET` is mandatory.** The API refuses to start if it is missing or shorter than 32 bytes (RFC 7518 §3.2: the key of HS256 is at least as long as the hash, 256 bits).
+

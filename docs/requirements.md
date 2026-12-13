@@ -19,7 +19,7 @@ Writing rules:
 - **shall** marks a mandatory requirement; **should** marks a recommendation.
 - Functional requirements use the EARS patterns: *The app shall…*, *When <event>, the app shall…*, *If <unwanted condition>, then the app shall…*.
 - `§` is the source of the requirement: the section of the assignment that states it, *header* when it comes from the header of the assignment (before §1), *clarification* when it comes from a clarification of the assignment received from the course, in class or in a meeting (dated in the revision history), or *derived* when the team inferred it from the cited sections or decided it where the assignment leaves the choice open (C-33); the team confirms derived requirements in review. Every requirement is stated for its own sake; the source only provides traceability.
-- IDs are grouped in ranges. The common range of the client, FR-01 to FR-19, is full: a new common requirement of the client takes the next free ID from FR-70.
+- IDs are grouped in ranges. The common range of the client, FR-01 to FR-19, is full: a new common requirement of the client takes the next free ID from FR-71.
 - `Repo`: **app** is the game client, **api** is the backend, **both** applies to both repositories.
 - This catalog states *what*. The acceptance criteria and examples of each piece of work live in its task document (`odd/tasks/`, specs `S#`), which cite these IDs.
 
@@ -61,7 +61,7 @@ Writing rules:
 | C-32 | Design | The client does not use value objects: its entities, engine and use cases check their invariants when an object is created (constructors, factories and builders), and its values may be primitives, enums or records. The API models its domain with tactical DDD (entities, aggregates that protect their rules, one repository per aggregate, value objects where they add a rule) and without strategic DDD; its ADR records this. Primitives in the API appear only where no rule applies to them. | both | derived (app ADR-0010, api ADR-0009) |
 | C-33 | Process | Game rules the assignment leaves open (for example the details of the Hexa Sort cascade, what counts as a line, the ranking criteria and tie-breaks) are decided by the team, and shall be documented in the README and covered by tests. | both | clarification |
 
-## Functional requirements — game client, common (FR-01 to FR-19)
+## Functional requirements — game client, common (FR-01 to FR-19, FR-70)
 
 | ID | Requirement | Repo | § |
 |---|---|---|---|
@@ -84,6 +84,7 @@ Writing rules:
 | FR-17 | Each variant shall offer "How to play": a short modal with the goal and the controls, in both languages (FR-10). In Hexa Fit, the modal shall stop the clock while it is open. | app | derived |
 | FR-18 | The settings shall offer a light and a dark theme, and symbols on the tiles. | app | derived |
 | FR-19 | The home screen shall offer "Continue", which opens the last game or the last level played and resumes its saved game (FR-16), and each game card shall indicate when that variant has a saved game in progress. | app | derived |
+| FR-70 | When a game is open and the player has made no move for 6 seconds since it started, the app should show an animated hint that demonstrates one valid move; the hint shall stop as soon as the player touches the screen and shall not appear again after the first move of that game. | app | derived |
 
 ## Functional requirements — backend (FR-20 to FR-29)
 
@@ -126,7 +127,7 @@ Writing rules:
 | ID | Requirement | Repo | § |
 |---|---|---|---|
 | FR-50 | Hexa Sort shall use a hexagonal board of radius 2 (19 cells), where each cell can hold a stack of colored tiles. | app | 1.3 |
-| FR-51 | The app shall let the player place the stack offered by the tray on an empty cell. | app | 1.3 |
+| FR-51 | The app shall offer 3 stacks in a tray, shall let the player place any of them on an empty cell, and shall offer 3 new stacks when the 3 are used. | app | 1.3 |
 | FR-52 | When a stack is placed, the same-color tiles on top of adjacent stacks shall transfer toward the stack with the most tiles of that color, in cascade, until no transfer is possible. | app | 1.3 |
 | FR-53 | When the top block of a stack reaches 10 or more tiles of the same color, the app shall remove that block and count one goal; the tiles below it stay on the board. | app | 1.3 |
 | FR-54 | When the player reaches the goal count of the level, the player shall win. If the board is full and no valid move remains, then the player shall lose. | app | 1.3 |
@@ -168,3 +169,5 @@ Writing rules:
 | 2026-11-25 | **Baseline**, agreed by the three members. C-05 records that the three chose Clean in both repositories. C-09h: the AOP section of the app describes its aspect, if any, or links to the API. C-17: the course moved the delivery earlier; the new date is pending. C-19a: the `int` of Hexa Merge is a value object (C-32). C-25: the game selector is part of home. FR-11: the account is optional. FR-12: sync merges, never replaces, and the app stores what the API returns. New FR-16 (save the game in progress, *should*), FR-17 ("How to play"), FR-18 (theme and tile symbols) and FR-19 ("Continue"). FR-20: registration returns the token and sign-in uses the email. FR-21: the API merges the progress. FR-23: only ADMIN creates or updates levels. FR-25 split into (a) error format and (b) success format. FR-53: only the top block is removed. NFR-06 split into items (a)–(f), with the password policy and HTTPS. New NFR-07 (usability). Legend: defines *header*, folds *class* into *clarification* and says where a new common client requirement goes. |
 | 2026-12-01 | C-17: delivery and defense on Monday 2026-12-14, the date the assignment gives, with a complete working version shown on Friday 2026-12-04. C-19a: the cell type of Hexa Merge is no longer required to be a value object; the design decides it (app ADR-0010). C-32: the client uses no value objects and checks its invariants when an object is created; the API models its domain with tactical DDD and without strategic DDD (app ADR-0010, api ADR). |
 | 2026-12-08 | FR-16: extended from Hexa Lines and Hexa Merge (*should*) to all four variants (*shall*), keeping one saved game per variant (the last level left for level-based variants) and offering to resume it with the same random sequence when opening the variant. FR-19: each game card on the home screen also indicates when that variant has a saved game in progress. |
+| 2026-12-10 | FR-51: the tray of Hexa Sort offers 3 stacks at a time instead of one, and offers 3 new stacks when the 3 are used, as the tray of Hexa Lines does (FR-31). The assignment (§1.3) asks the player to place "the stack the tray offers"; offering three still meets it and adds a choice, as in the genre. Decided by Eduard on 2026-12-08 (app SORT-6). |
+| 2026-12-12 | New FR-70 (idle hint, *should*). |

@@ -21,7 +21,7 @@ export class JwtTokenIssuer implements TokenIssuer, TokenVerifier {
   ) {}
 
   public issue(account: UserAccount): Promise<IssuedAccessToken> {
-    const secret = this.requireSecret();
+    const secret = this.config.secret;
     const issuedAtSeconds = Math.floor(this.clock.now().getTime() / 1000);
     const expiresAtSeconds = issuedAtSeconds + this.config.expiresInSeconds;
 
@@ -47,7 +47,7 @@ export class JwtTokenIssuer implements TokenIssuer, TokenVerifier {
   }
 
   public verify(token: string): Promise<VerifiedTokenPayload> {
-    const secret = this.requireSecret();
+    const secret = this.config.secret;
     const nowSeconds = Math.floor(this.clock.now().getTime() / 1000);
 
     let decoded: string | JwtPayload;
@@ -81,13 +81,5 @@ export class JwtTokenIssuer implements TokenIssuer, TokenVerifier {
     } catch {
       return Promise.reject(new UnauthorizedError('Authentication required'));
     }
-  }
-
-  private requireSecret(): string {
-    const secret = this.config.secret?.trim();
-    if (!secret) {
-      throw new Error('JWT_SECRET environment variable is required');
-    }
-    return secret;
   }
 }

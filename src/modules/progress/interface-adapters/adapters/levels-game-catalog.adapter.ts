@@ -1,10 +1,9 @@
-import { IUseCase } from '../../../../shared/application/ports/use-case';
 import { GameId } from '../../../../shared/domain';
-import { FindGameInput, FindGameOutput } from '../../../levels';
+import { IFindGameUseCase } from '../../../levels';
 import { GameCatalog, GameCatalogEntry } from '../../application';
 
 export class LevelsGameCatalogAdapter implements GameCatalog {
-  constructor(private readonly findGameUseCase: IUseCase<FindGameInput, FindGameOutput>) {}
+  constructor(private readonly findGameUseCase: IFindGameUseCase) {}
 
   public async findById(gameId: GameId): Promise<GameCatalogEntry> {
     const game = await this.findGameUseCase.execute({ gameId });

@@ -63,18 +63,6 @@ describe('Level schema validators and registry (Strategy)', () => {
       api.thenFailedWithCode('VALIDATION_ERROR', 'board.topology');
     });
 
-    it('should_reject_regular_board_shape_when_validating_hexa_fit_level', () => {
-      const raw = LevelMother.validHexaFitRaw();
-      const api = LevelDomainTestApi.create();
-
-      api.whenValidatingWith(validator, {
-        ...raw,
-        board: { topology: 'hex', shape: { kind: 'regular', radius: 2 } },
-      });
-
-      api.thenFailedWithCode('VALIDATION_ERROR', 'board.shape.kind');
-    });
-
     it('should_reject_invalid_coordinate_dimension_when_rule_l2_is_violated', () => {
       const raw = LevelMother.validHexaFitRaw();
       const api = LevelDomainTestApi.create();
@@ -376,78 +364,6 @@ describe('Level schema validators and registry (Strategy)', () => {
 
       api.thenFailedWithCode('VALIDATION_ERROR', 'payload.moveThresholds');
     });
-
-    it('should_reject_unknown_color_when_validating_hexa_sort_tray', () => {
-      const raw = LevelMother.validHexaSortRaw();
-      const api = LevelDomainTestApi.create();
-
-      api.whenValidatingWith(validator, {
-        ...raw,
-        payload: {
-          ...raw.payload,
-          tray: {
-            seed: 1001,
-            colors: ['red', 'magenta'],
-            stackSize: { min: 1, max: 4 },
-          },
-        },
-      });
-
-      api.thenFailedWithCode('VALIDATION_ERROR', 'payload.tray.colors[1]');
-    });
-
-    it('should_reject_duplicate_colors_when_validating_hexa_sort_tray', () => {
-      const raw = LevelMother.validHexaSortRaw();
-      const api = LevelDomainTestApi.create();
-
-      api.whenValidatingWith(validator, {
-        ...raw,
-        payload: {
-          ...raw.payload,
-          tray: {
-            seed: 1001,
-            colors: ['red', 'red'],
-            stackSize: { min: 1, max: 4 },
-          },
-        },
-      });
-
-      api.thenFailedWithCode('VALIDATION_ERROR', 'payload.tray.colors[1]');
-    });
-
-    it('should_reject_out_of_range_seed_when_validating_hexa_sort_tray', () => {
-      const raw = LevelMother.validHexaSortRaw();
-      const api = LevelDomainTestApi.create();
-
-      api.whenValidatingWith(validator, {
-        ...raw,
-        payload: {
-          ...raw.payload,
-          tray: {
-            seed: -5,
-            colors: ['red', 'cyan'],
-            stackSize: { min: 1, max: 4 },
-          },
-        },
-      });
-
-      api.thenFailedWithCode('VALIDATION_ERROR', 'payload.tray.seed');
-    });
-
-    it('should_reject_unknown_payload_property_when_validating_hexa_sort_level', () => {
-      const raw = LevelMother.validHexaSortRaw();
-      const api = LevelDomainTestApi.create();
-
-      api.whenValidatingWith(validator, {
-        ...raw,
-        payload: {
-          ...raw.payload,
-          extraField: true,
-        },
-      });
-
-      api.thenFailedWithCode('VALIDATION_ERROR', 'payload.extraField');
-    });
   });
 
   describe('Repository level files and invalid fixtures parity', () => {
@@ -459,7 +375,7 @@ describe('Level schema validators and registry (Strategy)', () => {
       api.thenAllBundledFilesPassed(27);
     });
 
-    it('should_reject_every_invalid_json_fixture_when_validated_by_domain', () => {
+    it('should_reject_every_invalid_json_fixture_when_validated_by_schema_and_domain', () => {
       const api = LevelDomainTestApi.create();
 
       api.whenValidatingAllInvalidLevelFixtures();

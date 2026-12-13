@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
-import { AccountsModule } from './modules/accounts';
-import { LevelsModule } from './modules/levels';
-import { ProgressModule } from './modules/progress';
+import { AccountsModule } from './modules/accounts/frameworks';
+import { LevelsModule } from './modules/levels/frameworks';
+import { ProgressModule } from './modules/progress/frameworks';
 import { SharedModule } from './shared/frameworks/shared.module';
 
 @Module({

@@ -1,33 +1,28 @@
-import { AuthorizedInput } from '../../../../shared/application/decorators';
 import { Clock } from '../../../../shared/application/ports/clock';
-import { IUseCase } from '../../../../shared/application/ports/use-case';
-import { Timestamp } from '../../../../shared/domain';
+import { GameHasNoLevelsError, Timestamp } from '../../../../shared/domain';
 import {
-  GameHasNoLevelsError,
   GameNotFoundError,
   LevelDefinition,
   LevelDocument,
   LevelDocumentObject,
-  LevelValidationError,
   LevelValidatorRegistry,
 } from '../../domain';
+import { LevelDocumentChecker } from '../ports/level-document-checker';
 import { GameCatalogReader } from '../ports/game-catalog-reader';
 import { LevelRepository } from '../ports/level-repository';
+import { CreateLevelInput, ICreateLevelUseCase } from '../ports/input/create-level.port';
 
-export interface CreateLevelInput extends AuthorizedInput {
-  readonly document: unknown;
-}
-
-export class CreateLevelUseCase implements IUseCase<CreateLevelInput, LevelDocumentObject> {
+export class CreateLevelUseCase implements ICreateLevelUseCase {
   constructor(
     private readonly gameCatalogReader: GameCatalogReader,
     private readonly levelRepository: LevelRepository,
     private readonly validatorRegistry: LevelValidatorRegistry,
+    private readonly documentChecker: LevelDocumentChecker,
     private readonly clock: Clock,
   ) {}
 
   public async execute(input: CreateLevelInput): Promise<LevelDocumentObject> {
-    const document = LevelDocument.create(input.document);
+    const document = LevelDocument.create(this.documentChecker.check(input.document));
 
     const game = await this.gameCatalogReader.findById(document.gameId);
     if (!game) {
@@ -40,22 +35,6 @@ export class CreateLevelUseCase implements IUseCase<CreateLevelInput, LevelDocum
     const validator = this.validatorRegistry.validatorFor(document.gameId);
     const now = Timestamp.fromDate(this.clock.now());
     const level = LevelDefinition.create(document, validator, now);
-
-    const uniqueKey = validator.uniquePayloadKey(document);
-    if (uniqueKey !== null) {
-      const existingLevels = await this.levelRepository.findByGameId(document.gameId);
-      const duplicate = existingLevels.find(
-        (stored) => validator.uniquePayloadKey(stored.document) === uniqueKey,
-      );
-      if (duplicate) {
-        throw new LevelValidationError('Invalid level definition', [
-          {
-            field: 'payload',
-            issue: `Duplicate unique payload key (${uniqueKey}) already used by level ${duplicate.levelId.value}`,
-          },
-        ]);
-      }
-    }
 
     await this.levelRepository.create(level);
     return level.document.toPlainObject();

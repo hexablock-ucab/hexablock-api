@@ -128,7 +128,7 @@ export class ResilientUseCaseTestApi {
   ): void {
     expect(this.output).toBeUndefined();
     expect(this.caughtError).toBeInstanceOf(DomainError);
-    expect((this.caughtError as DomainError).code).toBe(expectedCode);
+    expect((this.caughtError as DomainError).code()).toBe(expectedCode);
     expect((this.caughtError as DomainError).message).toBe(expectedMessage);
     expect(this.inner?.attempts).toBe(expectedAttempts);
   }
@@ -141,7 +141,7 @@ export class ResilientUseCaseTestApi {
     expect(this.caughtError).toBeInstanceOf(DomainError);
     expect(this.caughtError).toBeInstanceOf(UnexpectedError);
     const domainError = this.caughtError as DomainError;
-    expect(domainError.code).toBe('INTERNAL_ERROR');
+    expect(domainError.code()).toBe('INTERNAL_ERROR');
     expect(domainError.message).toBe('An unexpected error occurred');
     expect(domainError.message).not.toContain(secretTextThatMustNotLeak);
     expect(this.inner?.attempts).toBe(expectedAttempts);
