@@ -101,7 +101,9 @@ function place(b, stacks, cell, stack) {
     if (!pairs.length) return removed;
     const touching = pairs.filter(([a, n]) => a === last || n === last);
     const [a, n] = touching.length
-      ? touching.map(([x, y]) => (x === last ? [x, y] : [y, x])).sort((p, q) => p[1] - q[1])[0]
+      ? touching
+          .map(([x, y]) => (x === last ? [x, y] : [y, x]))
+          .sort((p, q) => topBlock(stacks[p[1]]) - topBlock(stacks[q[1]]) || p[1] - q[1])[0]
       : pairs.sort((p, q) => p[0] - q[0] || p[1] - q[1])[0];
     const ka = topBlock(stacks[a]);
     const kn = topBlock(stacks[n]);

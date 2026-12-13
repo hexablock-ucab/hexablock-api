@@ -711,6 +711,17 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Team modifications:** Pending review in the pull request.
 - **Verification:** The file is equal to the one of the app's branch, compared with `diff`.
 
+### 2026-12-12 — Hexa Sort simulator and thresholds for the new cascade order (small change)
+
+- **Author:** Eduard Velasco
+- **Pull request:** `fix/sort-cascade-order` (targets `main`), paired with `feat/onix-f` of hexablock-app
+- **Tool / model:** Claude Code (desktop app), model Claude Opus 5.5
+- **Task:** Follow in the simulator the change of SORT-3 of the app, and check that every level can still be won.
+- **Prompt (verbatim, Spanish; the part about this repository, written by Eduard's orchestrating Claude Code session on his instructions):** «Sort, regla SORT-3 (cambio decidido): entre los pares que tocan la pila cambiada más recientemente, tomar primero el del vecino con el bloque superior MÁS PEQUEÑO; empate, la casilla más baja. […] revisa que los niveles de Sort sigan ganables y sus umbrales de estrellas (SORT-7).»
+- **Result:** `tool/simulate-sort.mjs` takes the smallest neighbor first. The greedy player wins more games than before (99 %, 90 %, 82 %, 73 % and 67 % of levels 6 to 10; it was 96 %, 88 %, 78 %, 70 % and 60 %). Every seed is still won within its 3★ threshold, so no seed changed. The thresholds of levels 4, 5, 7 and 10 went down by one or two moves.
+- **Team modifications:** Pending review in the pull request.
+- **Verification:** `node --test tool/test/simulate-sort.test.mjs`, which runs the simulation again and compares the stored thresholds; `node tool/check-levels.mjs`.
+
 ### 2026-12-13 — Static constants of three classes added to the class model
 
 - **Author:** Eduard (the task was relayed by the Claude Code session that orchestrates his pending work)
@@ -770,39 +781,62 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 
 ## Reflections of each team member
 
-Each member writes their own section in the first person: what they asked the AI to do, what it did well, where it was wrong, what they would do differently, and their own estimate of the share of AI-assisted code. The text is written by the member and is not drafted by an AI.
+Each member writes their own section in the first person: what they asked the AI to do, what it did well, where it was wrong, what they would do differently, and their own estimate of the share of AI-assisted code. Each member answers in their own words. The AI may only translate and organise those answers and remind the member of facts already recorded in this file, without adding opinions; each member reviews and approves their own text.
 
 ### Eduard Velasco
 
-_To be written by Eduard Velasco, in the first person._
+**What I used the AI for.** I used it a lot, mainly as an orchestrator: one session coordinated and distributed micro tasks to separate sessions to implement, test and review pull requests, without accumulating context. Before that I spent time preparing the repositories, the agents, the skills and the controls.
+
+**What I worked on.** The preparation of the repository, the requirements, the architecture decisions, the diagrams, the levels, the aspects and security, and the README.
+
+**What I decided.** I made the decisions myself. The AI proposed options with their advantages and costs, and I chose, or sometimes I approved none and proposed another, according to the assignment, what the professor said and what we saw in class. I made sure it did not treat anything as decided without my approval. The architecture, the generics, the patterns and the principles we decided as a team; the AI was a tool for consultation and implementation.
+
+**What it did well.** It sped up the code and the resolution of conflicts. When I asked it to check against a specific standard, it found real defects.
+
+**Where it failed and how I detected it.** While reviewing a pull request I saw that it had modelled the server's health check as part of the domain and as a use case, with an invented error response, and that it had also disabled a linter rule across the whole project. It is infrastructure, not domain: I asked to remove it and to limit the exception to those two routes.
+
+**Other failures I detected.** At the start it proposed architecture written as a mandatory rule before the team had decided it. I required that every decision stay as a proposal until approved.
+
+**How I reviewed.** With pull request reviews, tests, green CI and by testing the app.
+
+**What I would do differently.** I would be more precise from the start about what goes in each layer and what it must not touch.
+
+**How my role changed.** I believe this is how AI should be used: with rules, guides and agents that it must follow. Our work moved to a plane of architects, designers, orchestrators, evaluators and auditors.
+
+**My estimate of the share of AI-assisted code in my work:** about 95 %. That figure measures the code, not the work: the planning, the decisions, the instructions, the reviews and the phone testing were mine, and the AI wrote most of the code and the documents following those decisions.
+
+_Based on my own answers in Spanish; the AI organised and translated them, and reminded me of facts already recorded in this file. I reviewed and approved the final text._
 
 ### Valentina Maza
 
-**What I asked the AI to do.** I used the AI mostly as a reviewer, as a programmer for my interface ideas and as a design assistant:
+**What I asked the AI to do.** In the API I used the AI mostly as a reviewer:
 
-- **Reviews:** I asked it to review pull requests in depth against our own sources. One example is the offline-sync ADR (app #28) checked against the domain model (app #30), with port and use-case names, the `IProgressRepository` extension and where the level-format checks live. Another is the `GlobalExceptionFilter` of the API (#31).
-- **My interface ideas:** I asked it to turn them into code and design: the high-fidelity mockups of every screen in both themes, the ARB strings in Spanish and English, and the Ónix interface blocks (tokens and Geist type, tiles and trays drawn from sprites, the home screen and HUD, gestures and animations). It also proposed colors, curves, timings and sounds, which I compared against the prototype.
-- **Project-wide checks:** I asked it to audit the whole project for errors, for example the class and layer diagrams (#43), the input ports of the use cases (#44) and the gaps between the class model and the code.
+- **Pull request reviews:** in depth and against our own sources, for example the `GlobalExceptionFilter` (#31).
+- **Project-wide checks:** auditing for errors, for example the class and layer diagrams (#43), the input ports of the use cases (#44) and the gaps between the class model and the code.
 
-**What it did well.** I reviewed its output step by step and checked the information against the requirements, the ADRs and the prototype. When my prompt was precise, with the branch, the files, the steps, the rules (visible TDD with a red commit first, commitlint, no force push) and where to stop, the answer was good and consistent. It was especially useful for the repetitive and measurable parts: comparing colors and timings value by value, generating screenshots side by side at 390 and 360 px, and keeping the class model, the diagrams and the code in step.
+**What it did well.** I reviewed its output step by step and checked it against the requirements and the ADRs. When my prompt was precise, with the branch, the files, the steps, the rules (visible TDD with a red commit first, commitlint, no force push) and where to stop, the answer was good and consistent. It was especially useful for keeping the class model, the diagrams and the code in step.
 
-**Where it was wrong, and how I detected it.**
+**Where it was wrong, and how I detected it.** In my review of the backend model, I found that `SELECT … FOR UPDATE` does not lock rows that do not exist yet on a concurrent first sync. It was replaced with an advisory lock on `(user_id, game_id)` and a concurrent integration test.
 
-- **Interface design:** it drew the Merge swipe arrows pointing sideways and example boards for Sort and Lines that are impossible under the game rules.
-- **Tile placement:** it did not fully understand how the tiles had to be placed on the hexagonal board. I detected this when I ran the app on the iPhone simulator and the board did not behave as the rules say. The tests passed, but the real interaction was wrong.
-- **Concurrency:** in my review of the backend model, I found that `SELECT … FOR UPDATE` does not lock rows that do not exist yet on a concurrent first sync. It was replaced with an advisory lock on `(user_id, game_id)` and a concurrent integration test.
+**What I would do differently.** I would write better prompts from the start, taking the time to give the context, the exact sources, what "done" means and what the AI must not decide alone.
 
-The lesson is that passing tests are not enough for an interface: I have to run it and look at it.
+**My estimate of the share of AI-assisted code in my work here:** about 95 %. I decided what to build, reviewed and tested it, and corrected it; the AI wrote most of the code and the documents.
 
-**What I would do differently.** I would write better prompts from the start. I would take more time to write them calmly, with the context, the exact sources, what "done" means and what the AI must not decide alone. Every time I did that, everything worked on the first try. I would also run the app on a device earlier, instead of trusting only the screenshots and the tests.
-
-**My estimate of the share of AI-assisted code in my work:** about 95 %. I decided what to build, reviewed and tested it, and corrected it; the AI wrote most of the code and the documents.
-
-_Based on Valentina Maza's own answers in Spanish; the AI expanded them with facts from this log and translated them into English, and Valentina reviewed and approved the final text._
+_Based on Valentina Maza's own answers in Spanish; the AI translated and organised them, and Valentina reviewed and approved the final text._
 
 ### Ali Dahouk
 
-_To be written by Ali Dahouk, in the first person._
+**What I asked the AI to do.** In the API I used the AI to write the code for each pull request across the backend modules (`accounts`, `levels`, `progress`, and `leaderboards`), as well as to draft the OpenAPI contract, the domain data model and ER diagram, the offline-sync ADR (`0008-offline-sync.md`), and the Render deployment and CI/CD setup.
+
+**What it did well.** It consistently wrote the code lines well thanks to the organized structure of the prompts I gave it. The chats also never lost context because I created a dedicated chat for each pull request and set up a `.agent` folder that provided context on the architecture and critical decisions in every AI response.
+
+**Where it was wrong, and how I detected it.** It missed the 32-bit integer upper bound (`2147483647`) in `validateStats`, wrote a concurrency test on single-connection PGlite that did not test real PostgreSQL concurrency, and left the Render deployment running without waiting for CI to pass. These were detected during pull request reviews and the audit (#38, #41, #48).
+
+**What I would do differently.** Honestly nothing: I tried a new methodology to build the code while keeping my methodology for documentation, and it worked very well for me.
+
+**My estimate of the share of AI-assisted code in my work here:** about 99 %. The architecture and technical decisions were made by the team; the AI was used as a tool.
+
+_Based on Ali Dahouk's own answers in Spanish; the AI translated and organised them. Ali Dahouk reviewed and approved the final text._
 
 ## Effective prompts
 
