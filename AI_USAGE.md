@@ -802,7 +802,17 @@ _Based on Valentina Maza's own answers in Spanish; the AI translated and organis
 
 ### Ali Dahouk
 
-_To be written by Ali Dahouk, in the first person._
+**What I asked the AI to do.** In the API I used the AI to write the code for each pull request across the backend modules (`accounts`, `levels`, `progress`, and `leaderboards`), as well as to draft the OpenAPI contract, the domain data model and ER diagram, the offline-sync ADR (`0008-offline-sync.md`), and the Render deployment and CI/CD setup.
+
+**What it did well.** It consistently wrote the code lines well thanks to the organized structure of the prompts I gave it. The chats also never lost context because I created a dedicated chat for each pull request and set up a `.agent` folder that provided context on the architecture and critical decisions in every AI response.
+
+**Where it was wrong, and how I detected it.** It missed the 32-bit integer upper bound (`2147483647`) in `validateStats`, wrote a concurrency test on single-connection PGlite that did not test real PostgreSQL concurrency, and left the Render deployment running without waiting for CI to pass. These were detected during pull request reviews and the audit (#38, #41, #48).
+
+**What I would do differently.** Honestly nothing: I tried a new methodology to build the code while keeping my methodology for documentation, and it worked very well for me.
+
+**My estimate of the share of AI-assisted code in my work here:** about 99 %. The architecture and technical decisions were made by the team; the AI was used as a tool.
+
+_Based on Ali Dahouk's own answers in Spanish; the AI translated and organised them. Ali Dahouk reviewed and approved the final text._
 
 ## Effective prompts
 
