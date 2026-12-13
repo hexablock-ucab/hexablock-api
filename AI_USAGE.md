@@ -722,6 +722,19 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Team modifications:** Pending review in the pull request.
 - **Verification:** `node --test tool/test/simulate-sort.test.mjs`, which runs the simulation again and compares the stored thresholds; `node tool/check-levels.mjs`.
 
+### 2026-12-13 — Static constants of three classes added to the class model
+
+- **Author:** Eduard (the task was relayed by the Claude Code session that orchestrates his pending work)
+- **Tool / model:** Claude Code (desktop app), model Claude Sonnet 5.5 (`claude-sonnet-5-5`).
+- **Task:** The class model lacked the static constants of `ClockSkewTolerance`, `PageRequest` and `ProgressMode`.
+- **Prompt (translated from Spanish):**
+  > Small fix in `hexablock-api`, new branch from the current `origin/main` (your previous branch was already merged): the class model lacks the static constants of `ClockSkewTolerance` (`DEFAULT`), `PageRequest` (`DEFAULT_LIMIT`, `MIN_LIMIT`, `MAX_LIMIT`, `DEFAULT_OFFSET`, `MIN_OFFSET`) and `ProgressMode` (`ENDLESS`, `LEVELS`). Add them as static attributes following the UML rules of `AGENTS.md`, regenerate and look at the images, leave CI green and open a PR without merging. Do not weaken controls or skip hooks.
+- **Result:** Eight private static attributes in `class-model.json`, underlined in the class diagram. `check-code.mjs` no longer skips private static fields, so a missing constant now fails the check, and it reads the base type of a constant (`number`, not `50`).
+- **Team modifications:** Pending review in the pull request.
+- **Errors and corrections:** The model was incomplete because the checker excluded private static fields on purpose; the checker was made stricter, with a test for each change.
+- **Verification:** `check-code.mjs`, `generate.mjs --check`, the tests of `tool/class-model`, lint, format, build and the unit tests; the three changed classes looked at in the PNG at full size.
+- **Lessons:** What a checker skips is not checked: an exclusion needs the same review as a rule.
+
 ## Critical evaluation
 
 - **Share of code with AI assistance:** most of the backend was written with AI assistance, and every module of `src/` has at least one entry in this file. The only measurable figure is a lower bound: on 2026-12-11, `git blame` on `main` attributed to commits whose squash message carries an AI `Co-Authored-By` trailer 14 % of the lines of `src/` (1198 of 8296), 6 % of `test/` and 90 % of `tool/`; 25 of the 40 commits on `main` carry such a trailer. Work done with Antigravity often has no trailer, so the real share is higher. Each member adds their own estimate in their section below.

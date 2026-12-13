@@ -201,3 +201,21 @@ export class Board {
   const has = code.find((c) => c.name === 'Board').methods.find((m) => m.name === 'has');
   assert.deepEqual(has.parameters.map((p) => p.name), ['boardCoordinate']);
 });
+
+test('should_report_a_private_static_constant_when_the_model_lacks_it', () => {
+  const files = { ...CODE, 'src/modules/shop/domain/price.ts': CODE['src/modules/shop/domain/price.ts'].replace('export class Price {', 'export class Price {\n  private static readonly MIN_CENTS = 0;') };
+
+  const differences = run(model(), files);
+
+  assert.ok(differences.some((d) => d.includes('Price.MIN_CENTS: attribute in the code, not in the model')));
+});
+
+test('should_read_the_base_type_of_a_constant_when_its_type_is_inferred_from_a_literal', () => {
+  const files = { ...CODE, 'src/modules/shop/domain/price.ts': CODE['src/modules/shop/domain/price.ts'].replace('export class Price {', 'export class Price {\n  private static readonly MIN_CENTS = 0;') };
+  const m = model();
+  m.classes[0].attributes.unshift({ name: 'MIN_CENTS', type: 'number', visibility: 'private', static: true });
+
+  const differences = run(m, files);
+
+  assert.deepEqual(differences, []);
+});

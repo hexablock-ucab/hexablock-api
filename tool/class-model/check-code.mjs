@@ -74,10 +74,9 @@ export function compare(model, code) {
     }
     if (modelGen.sort().join(' ') !== heritage(codeGenList)) diff(at, `generalizes ${modelGen.join(', ') || 'nothing'} in the model, ${heritage(codeGenList) || 'nothing'} in the code`);
     if (modelReal.sort().join(' ') !== heritage(codeRealList)) diff(at, `realizes ${modelReal.join(', ') || 'nothing'} in the model, ${heritage(codeRealList) || 'nothing'} in the code`);
-    // Attributes: every field but the private static ones (implementation constants).
-    const codeAttrs = d.attributes.filter((a) => !(a.static && a.visibility === 'private'));
+    // Attributes: every field, the private static constants included (UML 2.5: a static attribute).
     for (const a of c.attributes) {
-      const x = codeAttrs.find((y) => y.name === a.name);
+      const x = d.attributes.find((y) => y.name === a.name);
       if (!x) diff(at, `attribute ${a.name} is in the model, not in the code`);
       else {
         const line = `${d.file}:${x.line} ${c.name}.${a.name}`;
@@ -86,7 +85,7 @@ export function compare(model, code) {
         if (!!x.static !== !!a.static) diff(line, `static ${!!a.static} in the model, ${!!x.static} in the code`);
       }
     }
-    for (const x of codeAttrs) if (!c.attributes.some((a) => a.name === x.name)) diff(`${d.file}:${x.line} ${c.name}.${x.name}`, 'attribute in the code, not in the model');
+    for (const x of d.attributes) if (!c.attributes.some((a) => a.name === x.name)) diff(`${d.file}:${x.line} ${c.name}.${x.name}`, 'attribute in the code, not in the model');
     // Constructors.
     const modelCtors = c.operations.filter((o) => o.kind === 'constructor');
     if (modelCtors.length !== d.constructors.length) diff(at, `${modelCtors.length} constructor(s) in the model, ${d.constructors.length} in the code`);
