@@ -36,6 +36,8 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 
 ## Usage log
 
+*Team modifications* come from the GitHub history: the pull request, its recorded reviews and its commits. AI sessions also publish from the members' accounts, so an account on a review or a commit does not show that a person typed it.
+
 <!-- Entries are added with the log-ai-usage skill. Newest last. -->
 
 | Date                     | Entry                                                                                                                                                                                                                                                  |
@@ -640,7 +642,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   > 3. Readability of the class diagram in the README. Do NOT create new views or more files. Check that the README embeds the whole PNG and links to the whole file; if the PNG weighs more than about 5 MB, reduce the weight without losing legibility, checking by zones. Check again that there are no anemic classes, no interfaces with attributes, no `{readOnly}`, no `[0..1]`, no attributes that are not private.
   > 4. Update docs/diagrams/README.md and the README so they list exactly the files that remain and how to regenerate them. Record the work in AI_USAGE.md.
 - **Result:** `class-explorer.html`, its template and its generator code are gone (ELK stays: the layout uses it). The layers diagram draws every relation of the model between two drawn classes as a line routed around the other boxes (realization, generalization, composition with the diamond on the whole, association), each technology linked to its user, each Nest module to what it wires, and a new check `floatingChips` (`[layers-floating-box]`) with tests; `linesThroughChips` now checks every bend of a route. The kinds of tests moved from six floating chips to the legend. The class diagram PNG is rendered at 1.15x (5.0 MB instead of 6.8 MB).
-- **Team modifications:** Pending review in the pull request.
+- **Team modifications:** PR #49. Ali approved it (2026-12-12); its commits, apart from merges, carry an AI co-author line, so the history shows no manual edit.
 - **Errors and corrections:**
   - The first version drew every association: a hairball. Associations to plain classes (attributes, already in the class diagram) are now drawn only where a box would otherwise have no line, and the boxes are ordered by the angle of the boxes they join.
   - Eduard found the layers diagram still had lines crossing the whole circle, which read as pointing outward. Links between two sectors (a module using the shared kernel) and the app module's lines to the other modules are no longer drawn, except to give a box with no line its one link.
@@ -657,7 +659,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   - "Lee y ejecuta completo, en este orden, estos dos archivos (rutas absolutas): 1) `hexablock-workspace/prompts/2026-12-11/3-api-niveles-un-esquema-una-regla.md` 2) `hexablock-workspace/prompts/2026-12-11/00-comun-api.md` (bloque común: reglas de TDD, hooks, modelo de clases, PR sin fusionar). Trabaja en tu worktree de hexablock-api, rama nueva desde origin/main. Si no puedes leer esos archivos, párate y dilo; no improvises la tarea."
   - The two files, summarized: four points in order, each with a red commit and a green commit (API-11 one schema, API-08 seed uniqueness, API-12 the seed, API-13 the Prisma policy); done means no duplicated level rule, a reversible migration, the seed tested twice, the class model regenerated, CI green, a PR that is not merged.
 - **Result:** `LevelDocumentSchema` (layer 3, behind the output port `LevelDocumentChecker` that the two use cases call first, so authorization runs before the schema check; Ajv 2020 with `ajv-formats`, now runtime dependencies) on `POST` and `PUT /levels`; slimmer `LevelDocument` and validators (L1, L2, F1 to F5, FIT-2, S1, S2); `tool/check-levels.mjs` loads the same schema and validators through `tsx`; migration `20261211000000_level_unique_payload_key` with `down.sql`, `LevelDefinition.uniquePayloadKey`, a repository that turns the violation into `LevelValidationError`; the seed on `UserAccount.createAdmin`; `Role.canChangeLevels` removed; `isTransientDatabaseError` and `translateDatabaseError` in `src/shared/interface-adapters/database/`; `docs/domain-model.md`, `class-model.json` and the diagrams updated.
-- **Team modifications:** Pending review in the pull request.
+- **Team modifications:** PR #52. Ali approved it (2026-12-12). Three commits from Eduard's account carry no AI co-author line (the ODD task, a test of the level schema and a CI fix for Windows); the other commits, apart from merges, carry it.
 - **Errors and corrections:**
   - The first design made the Prisma policy a class with static methods; the lint rule `unbound-method` forced `this: void`, which UML cannot draw, so it became two plain functions.
   - Python rewrote files with Windows line endings; Prettier and the pre-commit hook caught it.
@@ -692,7 +694,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Prompts (verbatim in Spanish in the task prompt file; English translation here):**
   - "Task 4 of the api: aspects and security (API-09, 27 to 32). One red commit and one green commit per point." followed by six points: `logStart` in the logging aspect; attempt limit and equal time on `/auth/*`; contract codes `413` and `429` and a fixed message for malformed JSON; mandatory `JWT_SECRET` of at least 32 bytes; explicit Argon2id parameters from OWASP; the role in the token documented in ADR-0006 or read from the repository.
 - **Result:** `UseCaseLogger.logStart` and the event `use_case.started`; a decoy-hash verification in `PasswordHasher`; `@nestjs/throttler` with one counter per IP and one per email on `/auth/*`; filter and contract with `PAYLOAD_TOO_LARGE` and `TOO_MANY_REQUESTS`; start-up failure without a 32-byte secret; Argon2id `m=19456, t=2, p=1`; ADR-0002 and ADR-0006 amended; `TRUST_PROXY_HOPS` so the limit per IP sees the client behind the host's proxy.
-- **Team modifications:** Pending review in the pull request.
+- **Team modifications:** PR #53. Ali approved it (2026-12-12). Two commits from Eduard's account carry no AI co-author line (a test of the logging aspect and the documentation of the rate limit variables); the other commits, apart from merges, carry it.
 - **Errors and corrections:**
   - A first decoy attribute typed `Promise<string> | undefined` broke the UML rule of the class model; it became a `Promise<string>` created with the adapter.
   - The scripts that edited files on Windows wrote CRLF and failed the format check; they now keep LF.
@@ -709,7 +711,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Task:** Keep `docs/requirements.md` the same in both repositories when the app gets its idle hint.
 - **Prompt (verbatim, Spanish; the part about this repository, written by Eduard's orchestrating Claude Code session on his instructions):** «16 (FR-70 en los dos requirements.md = tambien en hexablock-api, par de PR, y la pista a los 6 s) […] Para FR-70 en la api usa un worktree aparte de hexablock-api desde origin/main y abre PR sin fusionar, con el mismo slug.»
 - **Result:** The row FR-70 and its line in the revision history, with the wording of the interface specification (§13). No code changes: the requirement belongs to the app.
-- **Team modifications:** Pending review in the pull request.
+- **Team modifications:** PR #54. Ali approved it (2026-12-12); its commits, apart from merges, carry an AI co-author line, so the history shows no manual edit.
 - **Verification:** The file is equal to the one of the app's branch, compared with `diff`.
 
 ### 2026-12-09 — API test suite hardening and shared OpenAPI contract alignment ([odd/tasks/0021-api-tests-and-openapi-contract.md](odd/tasks/0021-api-tests-and-openapi-contract.md))
@@ -797,7 +799,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Task:** Follow in the simulator the change of SORT-3 of the app, and check that every level can still be won.
 - **Prompt (verbatim, Spanish; the part about this repository, written by Eduard's orchestrating Claude Code session on his instructions):** «Sort, regla SORT-3 (cambio decidido): entre los pares que tocan la pila cambiada más recientemente, tomar primero el del vecino con el bloque superior MÁS PEQUEÑO; empate, la casilla más baja. […] revisa que los niveles de Sort sigan ganables y sus umbrales de estrellas (SORT-7).»
 - **Result:** `tool/simulate-sort.mjs` takes the smallest neighbor first. The greedy player wins more games than before (99 %, 90 %, 82 %, 73 % and 67 % of levels 6 to 10; it was 96 %, 88 %, 78 %, 70 % and 60 %). Every seed is still won within its 3★ threshold, so no seed changed. The thresholds of levels 4, 5, 7 and 10 went down by one or two moves.
-- **Team modifications:** Pending review in the pull request.
+- **Team modifications:** PR #55. Ali approved it (2026-12-13); its commits, apart from merges, carry an AI co-author line, so the history shows no manual edit.
 - **Verification:** `node --test tool/test/simulate-sort.test.mjs`, which runs the simulation again and compares the stored thresholds; `node tool/check-levels.mjs`.
 
 ### 2026-12-13 — Static constants of three classes added to the class model
@@ -808,7 +810,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Prompt (translated from Spanish):**
   > Small fix in `hexablock-api`, new branch from the current `origin/main` (your previous branch was already merged): the class model lacks the static constants of `ClockSkewTolerance` (`DEFAULT`), `PageRequest` (`DEFAULT_LIMIT`, `MIN_LIMIT`, `MAX_LIMIT`, `DEFAULT_OFFSET`, `MIN_OFFSET`) and `ProgressMode` (`ENDLESS`, `LEVELS`). Add them as static attributes following the UML rules of `AGENTS.md`, regenerate and look at the images, leave CI green and open a PR without merging. Do not weaken controls or skip hooks.
 - **Result:** Eight private static attributes in `class-model.json`, underlined in the class diagram. `check-code.mjs` no longer skips private static fields, so a missing constant now fails the check, and it reads the base type of a constant (`number`, not `50`).
-- **Team modifications:** Pending review in the pull request.
+- **Team modifications:** PR #58. Valentina approved it (2026-12-13); its commits, apart from merges, carry an AI co-author line, so the history shows no manual edit.
 - **Errors and corrections:** The model was incomplete because the checker excluded private static fields on purpose; the checker was made stricter, with a test for each change.
 - **Verification:** `check-code.mjs`, `generate.mjs --check`, the tests of `tool/class-model`, lint, format, build and the unit tests; the three changed classes looked at in the PNG at full size.
 - **Lessons:** What a checker skips is not checked: an exclusion needs the same review as a rule.
