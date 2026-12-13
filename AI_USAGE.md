@@ -711,6 +711,17 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Team modifications:** Pending review in the pull request.
 - **Verification:** The file is equal to the one of the app's branch, compared with `diff`.
 
+### 2026-12-12 — Hexa Sort simulator and thresholds for the new cascade order (small change)
+
+- **Author:** Eduard Velasco
+- **Pull request:** `fix/sort-cascade-order` (targets `main`), paired with `feat/onix-f` of hexablock-app
+- **Tool / model:** Claude Code (desktop app), model Claude Opus 5.5
+- **Task:** Follow in the simulator the change of SORT-3 of the app, and check that every level can still be won.
+- **Prompt (verbatim, Spanish; the part about this repository, written by Eduard's orchestrating Claude Code session on his instructions):** «Sort, regla SORT-3 (cambio decidido): entre los pares que tocan la pila cambiada más recientemente, tomar primero el del vecino con el bloque superior MÁS PEQUEÑO; empate, la casilla más baja. […] revisa que los niveles de Sort sigan ganables y sus umbrales de estrellas (SORT-7).»
+- **Result:** `tool/simulate-sort.mjs` takes the smallest neighbor first. The greedy player wins more games than before (99 %, 90 %, 82 %, 73 % and 67 % of levels 6 to 10; it was 96 %, 88 %, 78 %, 70 % and 60 %). Every seed is still won within its 3★ threshold, so no seed changed. The thresholds of levels 4, 5, 7 and 10 went down by one or two moves.
+- **Team modifications:** Pending review in the pull request.
+- **Verification:** `node --test tool/test/simulate-sort.test.mjs`, which runs the simulation again and compares the stored thresholds; `node tool/check-levels.mjs`.
+
 ## Critical evaluation
 
 - **Share of code with AI assistance:** most of the backend was written with AI assistance, and every module of `src/` has at least one entry in this file. The only measurable figure is a lower bound: on 2026-12-11, `git blame` on `main` attributed to commits whose squash message carries an AI `Co-Authored-By` trailer 14 % of the lines of `src/` (1198 of 8296), 6 % of `test/` and 90 % of `tool/`; 25 of the 40 commits on `main` carry such a trailer. Work done with Antigravity often has no trailer, so the real share is higher. Each member adds their own estimate in their section below.

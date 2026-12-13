@@ -39,18 +39,19 @@ Each piece reaches the tray turned 1 to 3 rotation steps away from its place in 
 | 1 | 1 | 1 | 3 | 1–4 | 15 / 10 |
 | 2 | 1 | 2 | 3 | 2–4 | 17 / 11 |
 | 3 | 2 | 2 | 4 | 2–4 | 24 / 16 |
-| 4 | 2 | 3 | 4 | 2–5 | 26 / 18 |
-| 5 | 3 | 5 | 4 | 2–5 | 34 / 25 |
+| 4 | 2 | 3 | 4 | 2–5 | 25 / 17 |
+| 5 | 3 | 5 | 4 | 2–5 | 34 / 24 |
 | 6 | 3 | 2 | 5 | 1–3 | 42 / 29 |
-| 7 | 4 | 3 | 5 | 2–4 | 38 / 26 |
+| 7 | 4 | 3 | 5 | 2–4 | 37 / 25 |
 | 8 | 4 | 4 | 5 | 2–5 | 41 / 28 |
 | 9 | 5 | 5 | 5 | 3–5 | 41 / 28 |
-| 10 | 5 | 8 | 5 | 2–5 | 58 / 42 |
+| 10 | 5 | 8 | 5 | 2–5 | 56 / 41 |
 
 How the thresholds were set: `node tool/simulate-sort.mjs` plays each level 400 times with a greedy player, drawing the stacks exactly as the app does (SORT-8; the generator and its test vector are in [`docs/level-format.md`](../docs/level-format.md#how-the-tray-draws-a-stack)).
 The tray offers three stacks at a time and draws three more when the three are used (SORT-6, app task 0031), so the greedy player tries every offered stack on every empty cell and keeps the best result.
+A cascade runs in the order of SORT-3: of the neighbors that touch the changed stack, the one with the smallest top block goes first, and the lowest cell breaks a tie.
 The 3★ threshold is the median number of moves of its winning games; the 2★ threshold is 1.3 times the 70th percentile, at least the 3★ threshold + 2, so most players earn 2 stars.
-The greedy player wins every game of levels 1–5 and fewer as the levels go on (96%, 88%, 78%, 70% and 60% for levels 6–10); a person plans ahead, so these are upper bounds of the moves a good game needs.
+The greedy player wins every game of levels 1–5 and fewer as the levels go on (99%, 90%, 82%, 73% and 67% for levels 6–10); a person plans ahead, so these are upper bounds of the moves a good game needs.
 Each level's seed is one the greedy player wins within the 3★ threshold. When a level's seed no longer was, the simulator printed the first seed after it, not used by another level, that is; levels 1, 4, 6, 8 and 10 took that seed (1007, 1010, 1601, 1802, 2002).
 `tool/test/simulate-sort.test.mjs` checks in CI the generator's test vector, that every seed is won within its 3★ threshold, and that running the simulation again gives the stored thresholds.
 
