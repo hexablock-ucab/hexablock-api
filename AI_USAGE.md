@@ -757,7 +757,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 
 ## Reflections of each team member
 
-Each member writes their own section in the first person: what they asked the AI to do, what it did well, where it was wrong, what they would do differently, and their own estimate of the share of AI-assisted code. The text is written by the member and is not drafted by an AI.
+Each member writes their own section in the first person: what they asked the AI to do, what it did well, where it was wrong, what they would do differently, and their own estimate of the share of AI-assisted code. Each member answers in their own words. The AI may only translate and organise those answers, without adding opinions or facts, and each member reviews and approves their own text.
 
 ### Eduard Velasco
 
