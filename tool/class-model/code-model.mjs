@@ -85,7 +85,8 @@ export function readCode(root) {
         const sig = checker.getSignatureFromDeclaration(node);
         return sig ? typeText(checker.typeToString(checker.getReturnTypeOfSignature(sig), undefined, ts.TypeFormatFlags.NoTruncation)) : 'unknown';
       }
-      return typeText(checker.typeToString(checker.getTypeAtLocation(node), undefined, ts.TypeFormatFlags.NoTruncation));
+      // A constant has the literal as its type (`= 50` is `50`); UML names the type, so it is widened.
+      return typeText(checker.typeToString(checker.getBaseTypeOfLiteralType(checker.getTypeAtLocation(node)), undefined, ts.TypeFormatFlags.NoTruncation));
     } catch {
       return 'unknown';
     }

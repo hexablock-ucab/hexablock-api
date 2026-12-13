@@ -7849,6 +7849,12 @@
       "typeParameters": [],
       "attributes": [
         {
+          "name": "DEFAULT",
+          "type": "ClockSkewTolerance",
+          "visibility": "private",
+          "static": true
+        },
+        {
           "name": "maxFutureSeconds",
           "type": "number",
           "visibility": "private",
@@ -10341,6 +10347,36 @@
       "typeParameters": [],
       "attributes": [
         {
+          "name": "DEFAULT_LIMIT",
+          "type": "number",
+          "visibility": "private",
+          "static": true
+        },
+        {
+          "name": "MIN_LIMIT",
+          "type": "number",
+          "visibility": "private",
+          "static": true
+        },
+        {
+          "name": "MAX_LIMIT",
+          "type": "number",
+          "visibility": "private",
+          "static": true
+        },
+        {
+          "name": "DEFAULT_OFFSET",
+          "type": "number",
+          "visibility": "private",
+          "static": true
+        },
+        {
+          "name": "MIN_OFFSET",
+          "type": "number",
+          "visibility": "private",
+          "static": true
+        },
+        {
           "name": "limitValue",
           "type": "number",
           "visibility": "private",
@@ -11081,6 +11117,18 @@
       "scope": "shared",
       "typeParameters": [],
       "attributes": [
+        {
+          "name": "ENDLESS",
+          "type": "ProgressMode",
+          "visibility": "private",
+          "static": true
+        },
+        {
+          "name": "LEVELS",
+          "type": "ProgressMode",
+          "visibility": "private",
+          "static": true
+        },
         {
           "name": "rawValue",
           "type": "ProgressModeValue",
