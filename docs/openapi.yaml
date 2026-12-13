@@ -18,7 +18,7 @@ info:
     Every endpoint uses one of two consistent JSON envelopes:
     - **Success (`200`, `201`)**: `{ "success": true, "data": ..., "meta": { "timestamp": "...", "pagination"?: ... } }`,
       assembled by a single global response interceptor in layer 3.
-    - **Error (`400`, `401`, `403`, `404`, `409`, `500`, `503`)**: `{ "success": false, "error": { "code": "...", "message": "...", "details": [...] }, "meta": { "timestamp": "..." } }`,
+    - **Error (`400`, `401`, `403`, `404`, `409`, `413`, `429`, `500`, `503`)**: `{ "success": false, "error": { "code": "...", "message": "...", "details": [...] }, "meta": { "timestamp": "..." } }`,
       assembled by a single global exception filter in layer 3 from domain and application errors.
 
     ### Authentication and authorization (FR-20, ADR-0006, C-08, NFR-06)
@@ -230,6 +230,8 @@ paths:
                           issue: Username is already registered
                     meta:
                       timestamp: '2026-11-28T18:00:00.000Z'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeResponse'
         '429':
           $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
@@ -299,6 +301,8 @@ paths:
                       details: []
                     meta:
                       timestamp: '2026-11-28T18:00:00.000Z'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeResponse'
         '429':
           $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
@@ -368,6 +372,8 @@ paths:
           $ref: '#/components/responses/GameNotFoundResponse'
         '500':
           $ref: '#/components/responses/InternalErrorResponse'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableResponse'
 
   /progress/sync:
     put:
@@ -566,8 +572,12 @@ paths:
                           issue: Unknown level identifier
                     meta:
                       timestamp: '2026-11-28T18:00:00.000Z'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeResponse'
         '500':
           $ref: '#/components/responses/InternalErrorResponse'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableResponse'
 
   /leaderboards/{gameId}:
     get:
@@ -690,6 +700,8 @@ paths:
           $ref: '#/components/responses/GameNotFoundResponse'
         '500':
           $ref: '#/components/responses/InternalErrorResponse'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableResponse'
 
   /leaderboards/{gameId}/levels/{levelId}:
     get:
@@ -801,6 +813,8 @@ paths:
           $ref: '#/components/responses/LevelNotFoundResponse'
         '500':
           $ref: '#/components/responses/InternalErrorResponse'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableResponse'
 
   /levels:
     get:
@@ -909,6 +923,8 @@ paths:
           $ref: '#/components/responses/GameNotFoundResponse'
         '500':
           $ref: '#/components/responses/InternalErrorResponse'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableResponse'
 
     post:
       operationId: createLevel
@@ -934,6 +950,7 @@ paths:
           application/json:
             schema:
               $ref: './schemas/level.schema.json'
+              description: Full level definition document validated against level.schema.json.
             examples:
               hexaSortLevel:
                 summary: Create Hexa Sort level 1
@@ -1045,8 +1062,12 @@ paths:
                           issue: Duplicate level identifier
                     meta:
                       timestamp: '2026-11-28T18:00:00.000Z'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeResponse'
         '500':
           $ref: '#/components/responses/InternalErrorResponse'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableResponse'
 
   /levels/{levelId}:
     put:
@@ -1078,6 +1099,7 @@ paths:
           application/json:
             schema:
               $ref: './schemas/level.schema.json'
+              description: Full updated level definition document with a strictly greater version.
             examples:
               hexaFitUpdate:
                 summary: Update Hexa Fit level 1 to version 3
@@ -1215,8 +1237,12 @@ paths:
                           issue: Received version 2, must be strictly greater than 2
                     meta:
                       timestamp: '2026-11-28T18:00:00.000Z'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeResponse'
         '500':
           $ref: '#/components/responses/InternalErrorResponse'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableResponse'
 
 components:
   securitySchemes:
@@ -1328,6 +1354,23 @@ components:
                 error:
                   code: TOO_MANY_REQUESTS
                   message: Too many requests, try again later
+                  details: []
+                meta:
+                  timestamp: '2026-11-28T18:00:00.000Z'
+    PayloadTooLargeResponse:
+      description: The request body exceeds the size the API accepts (NFR-06).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponseEnvelope'
+          examples:
+            payloadTooLarge:
+              summary: Body over the limit
+              value:
+                success: false
+                error:
+                  code: PAYLOAD_TOO_LARGE
+                  message: Request body is too large
                   details: []
                 meta:
                   timestamp: '2026-11-28T18:00:00.000Z'

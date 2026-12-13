@@ -206,7 +206,7 @@ Every test is named `should_<expected_result>_when_<condition>` and has Arrange 
 - **Unit:** aggregates through their roots, and use cases with every port replaced by an in-memory fake. Tests check the saved state, not the calls.
 - **Integration:** use cases with the real repositories on PostgreSQL in memory (PGlite), created by the production migrations.
 - **Endpoints:** `supertest` against the running API, including the `gameId` filter, validation errors and authorization.
-- **Contract:** `test/e2e/openapi-contract.e2e-spec.ts` validates every request, every response and every example against `docs/openapi.yaml`.
+- **Contract:** `test/e2e/openapi-contract.e2e-spec.ts` validates every request, every response and every example against `docs/openapi.yaml` (C-26). `hexablock-app` validates its HTTP adapters against a CI-synced copy of the same file.
 
 ### Test-driven development: what the history shows
 

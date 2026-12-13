@@ -63,7 +63,7 @@ describe('Progress endpoints and PrismaProgressRepository (e2e + PGlite)', () =>
 
   it('should_merge_endless_progress_keeping_better_score_and_earlier_tie_when_syncing_hexa_lines', async () => {
     api.givenAuthenticatedAsPlayerA();
-    await api.whenPutProgressSync({
+    await api.givenSyncedProgress({
       gameId: 'hexa-lines',
       stats: { score: 5100 },
       achievedAt: '2026-11-27T11:15:00.000Z',
@@ -89,7 +89,7 @@ describe('Progress endpoints and PrismaProgressRepository (e2e + PGlite)', () =>
 
   it('should_merge_level_progress_union_and_best_result_when_syncing_hexa_fit', async () => {
     api.givenAuthenticatedAsPlayerA();
-    await api.whenPutProgressSync({
+    await api.givenSyncedProgress({
       gameId: 'hexa-fit',
       levels: [
         {
@@ -141,7 +141,7 @@ describe('Progress endpoints and PrismaProgressRepository (e2e + PGlite)', () =>
 
   it('should_apply_informative_score_merge_tie_breaker_when_syncing_hexa_sort_levels', async () => {
     api.givenAuthenticatedAsPlayerA();
-    await api.whenPutProgressSync({
+    await api.givenSyncedProgress({
       gameId: 'hexa-sort',
       levels: [
         {
@@ -178,12 +178,12 @@ describe('Progress endpoints and PrismaProgressRepository (e2e + PGlite)', () =>
 
   it('should_return_mixed_endless_and_level_progress_when_get_progress_is_called_without_filter', async () => {
     api.givenAuthenticatedAsPlayerA();
-    await api.whenPutProgressSync({
+    await api.givenSyncedProgress({
       gameId: 'hexa-lines',
       stats: { score: 4250 },
       achievedAt: '2026-11-27T15:30:00.000Z',
     });
-    await api.whenPutProgressSync({
+    await api.givenSyncedProgress({
       gameId: 'hexa-fit',
       levels: [
         {
@@ -193,7 +193,7 @@ describe('Progress endpoints and PrismaProgressRepository (e2e + PGlite)', () =>
         },
       ],
     });
-    await api.whenPutProgressSync({
+    await api.givenSyncedProgress({
       gameId: 'hexa-sort',
       levels: [
         {
@@ -242,12 +242,12 @@ describe('Progress endpoints and PrismaProgressRepository (e2e + PGlite)', () =>
 
   it('should_return_only_requested_variant_when_get_progress_filters_by_game_id', async () => {
     api.givenAuthenticatedAsPlayerA();
-    await api.whenPutProgressSync({
+    await api.givenSyncedProgress({
       gameId: 'hexa-lines',
       stats: { score: 4250 },
       achievedAt: '2026-11-27T15:30:00.000Z',
     });
-    await api.whenPutProgressSync({
+    await api.givenSyncedProgress({
       gameId: 'hexa-fit',
       levels: [
         {
@@ -279,7 +279,7 @@ describe('Progress endpoints and PrismaProgressRepository (e2e + PGlite)', () =>
 
   it('should_save_and_recover_hexa_merge_progress_for_the_same_player_when_syncing_and_reading', async () => {
     api.givenAuthenticatedAsPlayerA();
-    await api.whenPutProgressSync({
+    await api.givenSyncedProgress({
       gameId: 'hexa-merge',
       stats: { score: 2048 },
       achievedAt: '2026-11-28T17:45:00.000Z',
@@ -301,7 +301,7 @@ describe('Progress endpoints and PrismaProgressRepository (e2e + PGlite)', () =>
 
   it('should_isolate_progress_between_different_users_when_another_player_queries_progress', async () => {
     api.givenAuthenticatedAsPlayerA();
-    await api.whenPutProgressSync({
+    await api.givenSyncedProgress({
       gameId: 'hexa-merge',
       stats: { score: 2048 },
       achievedAt: '2026-11-28T17:45:00.000Z',
@@ -436,6 +436,64 @@ describe('Progress endpoints and PrismaProgressRepository (e2e + PGlite)', () =>
     });
 
     api.thenErrorEnvelopeMatches(400, 'VALIDATION_ERROR', ['unexpectedField']);
+  });
+
+  describe('ErrorDetail.field indexed paths for level sync', () => {
+    it('should_report_indexed_stats_field_when_second_level_has_out_of_range_stars', async () => {
+      api.givenAuthenticatedAsPlayerA();
+
+      await api.whenPutProgressSync({
+        gameId: 'hexa-fit',
+        levels: [
+          {
+            levelId: 'hexa-fit-001',
+            stats: { stars: 3, moves: 4, seconds: 22 },
+            achievedAt: '2026-11-28T16:10:00.000Z',
+          },
+          {
+            levelId: 'hexa-fit-002',
+            stats: { stars: 4, moves: 5, seconds: 25 },
+            achievedAt: '2026-11-28T16:15:00.000Z',
+          },
+        ],
+      });
+
+      api.thenErrorEnvelopeMatches(400, 'VALIDATION_ERROR', ['levels[1].stats.stars']);
+    });
+
+    it('should_report_indexed_level_id_field_when_first_level_id_is_malformed', async () => {
+      api.givenAuthenticatedAsPlayerA();
+
+      await api.whenPutProgressSync({
+        gameId: 'hexa-fit',
+        levels: [
+          {
+            levelId: 'not-a-valid-level-id',
+            stats: { stars: 3, moves: 4, seconds: 22 },
+            achievedAt: '2026-11-28T16:10:00.000Z',
+          },
+        ],
+      });
+
+      api.thenErrorEnvelopeMatches(400, 'VALIDATION_ERROR', ['levels[0].levelId']);
+    });
+
+    it('should_report_indexed_achieved_at_field_when_first_level_timestamp_exceeds_clock_skew', async () => {
+      api.givenAuthenticatedAsPlayerA();
+
+      await api.whenPutProgressSync({
+        gameId: 'hexa-fit',
+        levels: [
+          {
+            levelId: 'hexa-fit-001',
+            stats: { stars: 3, moves: 4, seconds: 22 },
+            achievedAt: '2026-11-28T18:05:01.000Z',
+          },
+        ],
+      });
+
+      api.thenErrorEnvelopeMatches(400, 'VALIDATION_ERROR', ['levels[0].achievedAt']);
+    });
   });
 
   it('should_execute_pg_advisory_xact_lock_inside_sync_transaction_when_persisting_on_pglite', async () => {
